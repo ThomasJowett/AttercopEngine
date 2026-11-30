@@ -59,7 +59,14 @@ public:
 	virtual bool HasSelection() const override;
 	virtual bool IsReadOnly() const override { return false; }
 
+	// The window's ImGui ID, which stays the same when the scene in its title changes
+	static constexpr const char* k_WindowId = "###Viewport";
+
 private:
+	// The title, with the open scene's file name
+	std::string GetWindowName();
+	// Docks the window where a layout saved under its old title had it
+	void KeepOldLayoutPlace();
 	void HandleKeyboardInputs();
 
 	// Bounds of what the entity draws, in its own space before its transform
@@ -159,4 +166,5 @@ private:
 	Ref<SceneHistory> m_History;
 
 	bool m_Fullscreen = false;
+	bool m_CheckedOldLayout = false;
 };

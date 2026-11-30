@@ -30,6 +30,7 @@
 #include "Scene/Components.h"
 
 #include "ImGui/ImGuizmo.h"
+#include "imgui/imgui_internal.h"
 #include "Math/MathUtils.h"
 
 #include "Events/SceneEvent.h"
@@ -480,6 +481,29 @@ void ViewportPanel::OnUpdate(float deltaTime)
 	}
 }
 
+std::string ViewportPanel::GetWindowName()
+{
+	std::string name = ICON_FA_BORDER_ALL" Viewport";
+	const std::filesystem::path& scenePath = SceneManager::CurrentScene()->GetFilepath();
+	if (!scenePath.empty())
+		name += " | " + scenePath.stem().string();
+	return name + k_WindowId;
+}
+
+void ViewportPanel::KeepOldLayoutPlace()
+{
+	if (m_CheckedOldLayout)
+		return;
+	m_CheckedOldLayout = true;
+
+	// Takes the dock that a saved layout gives the old title, when the new ID has no settings yet
+	if (ImGui::FindWindowByID(ImHashStr(k_WindowId)) || ImGui::FindWindowSettingsByID(ImHashStr(k_WindowId)))
+		return;
+	ImGuiWindowSettings* oldSettings = ImGui::FindWindowSettingsByID(ImHashStr(ICON_FA_BORDER_ALL" Viewport"));
+	if (oldSettings && oldSettings->DockId)
+		ImGui::SetNextWindowDockID(oldSettings->DockId);
+}
+
 void ViewportPanel::OnImGuiRender()
 {
 	PROFILE_FUNCTION();
@@ -512,7 +536,8 @@ void ViewportPanel::OnImGuiRender()
 	}
 	else {
 		ImGui::SetNextWindowSize(ImVec2(800, 800), ImGuiCond_FirstUseEver);
-		shown = ImGui::Begin(ICON_FA_BORDER_ALL" Viewport", m_Show, flags);
+		KeepOldLayoutPlace();
+		shown = ImGui::Begin(GetWindowName().c_str(), m_Show, flags);
 	}
 
 	if (shown)
