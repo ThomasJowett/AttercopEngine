@@ -17,6 +17,7 @@ struct SpotLightComponent
 	bool castsShadows = true;
 	SpotLightComponent() = default;
 	SpotLightComponent(const SpotLightComponent&) = default;
+	SpotLightComponent& operator=(const SpotLightComponent&) = default;
 
 	// The outer angle clamped to at most 89 degrees
 	float GetClampedOuterAngle() const;

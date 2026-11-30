@@ -14,6 +14,7 @@ struct StaticMeshComponent
 
 	StaticMeshComponent() = default;
 	StaticMeshComponent(const StaticMeshComponent&) = default;
+	StaticMeshComponent& operator=(const StaticMeshComponent&) = default;
 	StaticMeshComponent(Ref<StaticMesh> mesh)
 		:mesh(mesh) {}
 

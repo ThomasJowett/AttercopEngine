@@ -11,6 +11,7 @@ struct AudioSourceComponent
 {
 	AudioSourceComponent() = default;
 	AudioSourceComponent(const AudioSourceComponent&) = default;
+	AudioSourceComponent& operator=(const AudioSourceComponent&) = default;
 
 	Ref<AudioClip> audioClip;
 

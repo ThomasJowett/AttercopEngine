@@ -232,7 +232,7 @@ void OpenGLShader::Compile(const std::unordered_map<Shader::ShaderTypes, std::st
 	CheckShaderError(m_RendererID, GL_VALIDATE_STATUS, true, "ERROR: Program is invalid: ");
 
 	// Always detach shaders after a successful link.
-	for (int i = 0; i < shaderSources.size(); i++)
+	for (size_t i = 0; i < shaderSources.size(); i++)
 	{
 		glDetachShader(m_RendererID, GLShaderIDs[i]);
 		glDeleteShader(GLShaderIDs[i]);

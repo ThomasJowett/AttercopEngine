@@ -629,8 +629,8 @@ public:
 			}
 		}
 
-		int total_success = 0;
-		int total_fail = 0;
+		size_t total_success = 0;
+		size_t total_fail = 0;
 
 		for (auto& child : m_Children) {
 			auto status = child->tick(deltaTime);

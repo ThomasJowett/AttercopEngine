@@ -7,7 +7,7 @@ class OpenGLVertexArray
 {
 public:
 	OpenGLVertexArray();
-	~OpenGLVertexArray();
+	virtual ~OpenGLVertexArray();
 
 	virtual void Bind() const;
 	virtual void UnBind() const;

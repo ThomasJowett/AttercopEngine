@@ -96,6 +96,7 @@ struct PrimitiveComponent
 	}
 
 	PrimitiveComponent(const PrimitiveComponent&) = default;
+	PrimitiveComponent& operator=(const PrimitiveComponent&) = default;
 
 	void SetCube(float width, float depth, float height)
 	{

@@ -139,8 +139,8 @@ struct TilemapComponent
 	}
 
 	TilemapComponent(Orientation orientation, uint32_t tilesWide, uint32_t tilesHigh)
-		:orientation(orientation), tilesWide(tilesWide), tilesHigh(tilesHigh),
-		tiles(tilesHigh)
+		:tiles(tilesHigh), tilesWide(tilesWide), tilesHigh(tilesHigh),
+		orientation(orientation)
 	{
 		for (auto& row : tiles)
 		{

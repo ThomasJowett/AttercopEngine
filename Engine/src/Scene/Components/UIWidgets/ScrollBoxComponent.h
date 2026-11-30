@@ -9,6 +9,7 @@ struct ScrollBoxComponent
 {
 	ScrollBoxComponent() = default;
 	ScrollBoxComponent(const ScrollBoxComponent&) = default;
+	ScrollBoxComponent& operator=(const ScrollBoxComponent&) = default;
 
 	Vector2f scrollOffset = Vector2f(0.0f, 0.0f);
 	bool horizontalScroll = false;

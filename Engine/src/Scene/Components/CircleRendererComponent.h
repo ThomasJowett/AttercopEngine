@@ -12,5 +12,6 @@ struct CircleRendererComponent
 
 	CircleRendererComponent() = default;
 	CircleRendererComponent(const CircleRendererComponent&) = default;
+	CircleRendererComponent& operator=(const CircleRendererComponent&) = default;
 	static void Describe(Reflection::Builder<CircleRendererComponent>& c);
 };

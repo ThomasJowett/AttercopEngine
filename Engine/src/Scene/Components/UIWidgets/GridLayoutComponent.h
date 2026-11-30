@@ -7,6 +7,7 @@ struct GridLayoutComponent
 {
 	GridLayoutComponent() = default;
 	GridLayoutComponent(const GridLayoutComponent&) = default;
+	GridLayoutComponent& operator=(const GridLayoutComponent&) = default;
 
 	int columns = 2;
 	Vector2f cellSpacing = Vector2f(0.0f, 0.0f);

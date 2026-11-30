@@ -7,8 +7,8 @@
 struct IDComponent
 {
 	IDComponent() = default;
-	IDComponent(const IDComponent& other)
-		:ID(other.ID) {}
+	IDComponent(const IDComponent&) = default;
+	IDComponent& operator=(const IDComponent&) = default;
 	IDComponent(Uuid id)
 		:ID(id) {}
 

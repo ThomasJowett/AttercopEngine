@@ -12,6 +12,7 @@ struct CameraComponent
 
 	CameraComponent() = default;
 	CameraComponent(const CameraComponent&) = default;
+	CameraComponent& operator=(const CameraComponent&) = default;
 
 	operator SceneCamera& () { return camera; }
 	operator const SceneCamera& () const { return camera; }

@@ -9,6 +9,7 @@ struct NameComponent
 
 	NameComponent() = default;
 	NameComponent(const NameComponent& name) = default;
+	NameComponent& operator=(const NameComponent&) = default;
 	NameComponent(const std::string& name)
 		:name(name) {}
 

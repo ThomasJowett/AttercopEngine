@@ -10,6 +10,7 @@ public:
 	BoundingBox();
 	BoundingBox(const Vector3f& min, const Vector3f& max);
 	BoundingBox(const BoundingBox& other) = default;
+	BoundingBox& operator=(const BoundingBox&) = default;
 
 	void EnclosePoints(const float* vertices, uint32_t vertexCount, int stride);
 

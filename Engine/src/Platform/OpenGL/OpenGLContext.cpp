@@ -2,7 +2,9 @@
 #include "Logging/Instrumentor.h"
 #include <glad/glad.h>
 
+#ifdef _MSC_VER
 #pragma comment(lib, "opengl32.lib")
+#endif
 
 int s_Version;
 

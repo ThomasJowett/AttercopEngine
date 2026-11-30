@@ -26,6 +26,7 @@ struct AnimatedSpriteComponent
 
 	AnimatedSpriteComponent() = default;
 	AnimatedSpriteComponent(const AnimatedSpriteComponent& other) = default;
+	AnimatedSpriteComponent& operator=(const AnimatedSpriteComponent&) = default;
 
 	// Returns the events crossed this call in frame order, plus Finished each time the last frame ends
 	std::vector<FiredAnimationEvent> Animate(float deltaTime);

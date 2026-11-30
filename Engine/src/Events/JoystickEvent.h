@@ -9,7 +9,7 @@ public:
 		:m_JoystickID(jid)
 	{}
 
-	const int GetJoystickID() const { return m_JoystickID; }
+	int GetJoystickID() const { return m_JoystickID; }
 
 	std::string to_string() const override
 	{

@@ -387,7 +387,7 @@ bool Window::Init(const WindowProps& props)
 	{
 		PROFILE_SCOPE("glfw init");
 		ENGINE_INFO("Initializing GLFW");
-		int success = glfwInit();
+		[[maybe_unused]] int success = glfwInit();
 		CORE_ASSERT(success == GLFW_TRUE, "Could not initialize GLFW!");
 		glfwSetErrorCallback(GLFWErrorCallback);
 	}

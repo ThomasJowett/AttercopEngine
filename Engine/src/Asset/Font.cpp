@@ -89,10 +89,7 @@ bool Font::Load(const std::filesystem::path& filepath)
 	m_MSDFData->fontGeometry = msdf_atlas::FontGeometry(&m_MSDFData->glyphs);
 	m_Version = ++s_NextVersion;
 
-	int glyphsLoaded = -1;
-
-	glyphsLoaded = m_MSDFData->fontGeometry.loadCharset(fontHandle, 1.0f, msdf_atlas::Charset::ASCII);
-
+	[[maybe_unused]] int glyphsLoaded = m_MSDFData->fontGeometry.loadCharset(fontHandle, 1.0f, msdf_atlas::Charset::ASCII);
 	ASSERT(glyphsLoaded >= 0, "Could not load any glyphs from the font");
 
 	m_MSDFData->fontGeometry.setName(m_Filepath.string().c_str());
@@ -195,7 +192,7 @@ bool Font::Load(const std::filesystem::path& filepath, const std::vector<uint8_t
 	m_MSDFData->fontGeometry = msdf_atlas::FontGeometry(&m_MSDFData->glyphs);
 	m_Version = ++s_NextVersion;
 
-	int glyphsLoaded = m_MSDFData->fontGeometry.loadCharset(fontHandle, 1.0f, msdf_atlas::Charset::ASCII);
+	[[maybe_unused]] int glyphsLoaded = m_MSDFData->fontGeometry.loadCharset(fontHandle, 1.0f, msdf_atlas::Charset::ASCII);
 	ASSERT(glyphsLoaded >= 0, "Could not load any glyphs from the font");
 
 	m_MSDFData->fontGeometry.setName(m_Filepath.string().c_str());

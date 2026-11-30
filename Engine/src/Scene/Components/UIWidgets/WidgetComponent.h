@@ -8,6 +8,7 @@ struct WidgetComponent
 {
 	WidgetComponent() = default;
 	WidgetComponent(const WidgetComponent& other) = default;
+	WidgetComponent& operator=(const WidgetComponent&) = default;
 
 	bool disabled = false;
 

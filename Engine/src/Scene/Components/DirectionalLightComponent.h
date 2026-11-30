@@ -12,6 +12,7 @@ struct DirectionalLightComponent
 	bool castsShadows = true;
 	DirectionalLightComponent() = default;
 	DirectionalLightComponent(const DirectionalLightComponent&) = default;
+	DirectionalLightComponent& operator=(const DirectionalLightComponent&) = default;
 
 	static void Describe(Reflection::Builder<DirectionalLightComponent>& c);
 };

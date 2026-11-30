@@ -393,7 +393,7 @@ void Scene::OnRuntimeStop()
 	PROFILE_FUNCTION();
 
 	m_Registry.view<AudioSourceComponent>().each(
-		[this](const auto entity, auto& audioSourceComponent)
+		[](const auto entity, auto& audioSourceComponent)
 		{
 			if (audioSourceComponent.audioClip)
 			{

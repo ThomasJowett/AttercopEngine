@@ -19,7 +19,7 @@ enum class FrameBufferTextureFormat
 	Depth = DEPTH24STENCIL8
 };
 
-static Texture::Format FrameBufferFormatToTextureFormat(FrameBufferTextureFormat format) {
+inline Texture::Format FrameBufferFormatToTextureFormat(FrameBufferTextureFormat format) {
 	switch (format)
 	{
 	case FrameBufferTextureFormat::RGBA8: return Texture::Format::RGBA;

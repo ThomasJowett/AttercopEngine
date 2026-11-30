@@ -24,6 +24,7 @@ public:
 
 	// Construct a new Entity object from another
 	Entity(const Entity& other) = default;
+	Entity& operator=(const Entity&) = default;
 
 	// Destroy the Entity object
 	~Entity() = default;
