@@ -273,6 +273,27 @@ void PropertiesPanel::OnImGuiRender()
 			int pixels = scene.GetPixelsPerUnit();
 			if (ImGui::InputInt("Pixels per unit", &pixels, 1, 16, ImGuiInputTextFlags_CharsDecimal))
 				SetSceneSetting(scene, Setting::PixelsPerUnit, (uint32_t)std::max(pixels, 1));
+
+			ImGui::SeparatorText("Lighting");
+			const LightingSettings defaults;
+			LightingSettings lighting = scene.GetLighting();
+			// A right-click on a number puts its default back, as in the component inspector
+			auto resetClicked = []() { return ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Right); };
+			if (ImGui::ColorEdit3("Ambient Colour", &lighting.ambientColour.r))
+				SetSceneSetting(scene, Setting::AmbientColour, lighting.ambientColour);
+			ImGui::Tooltip("Colour of the light that reaches every surface equally");
+			bool changed = ImGui::DragFloat("Ambient Illuminance", &lighting.ambientIlluminance, 10.0f, 0.0f, 200000.0f, "%.0f lux");
+			if (resetClicked())
+				SetSceneSetting(scene, Setting::AmbientIlluminance, defaults.ambientIlluminance);
+			else if (changed)
+				SetSceneSetting(scene, Setting::AmbientIlluminance, std::max(lighting.ambientIlluminance, 0.0f));
+			ImGui::Tooltip("Strength of the ambient light in lux: an overcast sky is about 1,000 to 20,000");
+			changed = ImGui::DragFloat("Exposure", &lighting.exposure, 0.05f, -6.0f, 24.0f, "%.2f EV100");
+			if (resetClicked())
+				SetSceneSetting(scene, Setting::Exposure, defaults.exposure);
+			else if (changed)
+				SetSceneSetting(scene, Setting::Exposure, lighting.exposure);
+			ImGui::Tooltip("How much light makes a white surface white, in EV100: 15 for a sunny day, about 7 for a room indoors");
 		}
 	}
 	ImGui::End();

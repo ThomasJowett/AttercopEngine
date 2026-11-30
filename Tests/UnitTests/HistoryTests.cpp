@@ -1286,6 +1286,50 @@ TEST_CASE("Scene settings undo and redo")
 	CHECK(scene.GetPixelsPerUnit() == 32);
 }
 
+TEST_CASE("Lighting settings undo and redo, a drag of one being one step")
+{
+	RegisterComponents();
+	using Setting = SetSceneSettingCommand::Setting;
+	Scene scene("");
+	const LightingSettings defaults;
+	SceneHistory history;
+
+	// A drag of the exposure is one step
+	for (float exposure : { 12.0f, 9.5f, 7.0f })
+	{
+		if (!history.IsOpen(SetSceneSettingCommand::KeyOf(Setting::Exposure)))
+			history.Begin(scene, SetSceneSettingCommand::KeyOf(Setting::Exposure), CreateScope<SetSceneSettingCommand>(scene, Setting::Exposure));
+		SetSceneSettingCommand::Set(scene, Setting::Exposure, exposure);
+	}
+
+	const Colour warm(1.0f, 0.75f, 0.5f, 1.0f);
+	Scope<SetSceneSettingCommand> colourCommand = CreateScope<SetSceneSettingCommand>(scene, Setting::AmbientColour);
+	SetSceneSettingCommand::Set(scene, Setting::AmbientColour, warm);
+	history.Push(scene, std::move(colourCommand));
+
+	Scope<SetSceneSettingCommand> illuminanceCommand = CreateScope<SetSceneSettingCommand>(scene, Setting::AmbientIlluminance);
+	SetSceneSettingCommand::Set(scene, Setting::AmbientIlluminance, 300.0f);
+	history.Push(scene, std::move(illuminanceCommand));
+	REQUIRE(history.GetStepCount() == 3);
+	CHECK(SetSceneSettingCommand(scene, Setting::AmbientColour).GetName() == "Edit Ambient Colour");
+	CHECK(SetSceneSettingCommand(scene, Setting::AmbientIlluminance).GetName() == "Edit Ambient Illuminance");
+	CHECK(SetSceneSettingCommand(scene, Setting::Exposure).GetName() == "Edit Exposure");
+
+	history.Undo(scene);
+	CHECK(scene.GetLighting().ambientIlluminance == defaults.ambientIlluminance);
+	history.Undo(scene);
+	CHECK(scene.GetLighting().ambientColour == defaults.ambientColour);
+	history.Undo(scene);
+	CHECK(scene.GetLighting() == defaults);
+
+	history.Redo(scene);
+	CHECK(scene.GetLighting().exposure == 7.0f);
+	history.Redo(scene);
+	CHECK(scene.GetLighting().ambientColour == warm);
+	history.Redo(scene);
+	CHECK(scene.GetLighting().ambientIlluminance == 300.0f);
+}
+
 TEST_CASE("The eye button undoes and redoes, adding the Hidden component in the same step")
 {
 	RegisterComponents();

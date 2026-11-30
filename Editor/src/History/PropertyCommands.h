@@ -111,7 +111,7 @@ private:
 class SetSceneSettingCommand : public SceneCommand
 {
 public:
-	enum class Setting { Gravity, PixelsPerUnit };
+	enum class Setting { Gravity, PixelsPerUnit, AmbientColour, AmbientIlluminance, Exposure };
 
 	// Construct before the change
 	SetSceneSettingCommand(Scene& scene, Setting setting);
