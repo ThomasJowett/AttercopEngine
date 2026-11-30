@@ -68,6 +68,11 @@ struct SceneData
 
 	Ref<UniformBuffer> constantUniformBuffer;
 
+	// Written once per scene: it doesn't change between draws in a pass, so needs no pool
+	Lighting::GpuLighting lighting = {};
+	Ref<UniformBuffer> lightingUniformBuffer;
+	bool lightingWritten = false;
+
 	// One shared modelUniformBuffer, rewritten per draw via queue.writeBuffer(), does not work on
 	// WebGPU: writeBuffer calls apply immediately relative to the queue, but every draw in a render
 	// pass is recorded into one command encoder and only submitted once, as a batch, at the end - by
@@ -152,6 +157,8 @@ void RenderCommandForQueue(const std::vector<Command>& renderQueue)
 		Ref<Shader> shader = s_ShaderLibrary.Load(command.material->GetShader());
 		if (!shader)
 			continue;
+		// WebGPU's automatic layout needs exactly the bindings the shader uses, and only Standard reads the lights
+		const bool lit = shader->GetName() == "Standard";
 
 		Ref<Pipeline> pipeline = GetPipeline(shader, command.mesh->GetVertexLayout(), command.material->IsTransparent(), command.material->IsTwoSided());
 		// pipeline is never null here - Pipeline::Create always returns an object even when the
@@ -166,6 +173,15 @@ void RenderCommandForQueue(const std::vector<Command>& renderQueue)
 		pipeline->Bind();
 		pipeline->SetUniformBuffer(s_SceneData.constantUniformBuffer, BINDING_CAMERA);
 		pipeline->SetUniformBuffer(modelUniformBuffer, BINDING_MODEL);
+		if (lit)
+		{
+			if (!s_SceneData.lightingWritten)
+			{
+				s_SceneData.lightingUniformBuffer->SetData(&s_SceneData.lighting, sizeof(Lighting::GpuLighting));
+				s_SceneData.lightingWritten = true;
+			}
+			pipeline->SetUniformBuffer(s_SceneData.lightingUniformBuffer, BINDING_LIGHTS);
+		}
 
 		s_SceneData.modelBuffer.modelMatrix = command.transform.GetTranspose();
 		s_SceneData.modelBuffer.colour = command.material->GetTint();
@@ -199,6 +215,7 @@ void RenderCommandForQueue(const std::vector<Command>& renderQueue)
 bool Renderer::Init()
 {
 	s_SceneData.constantUniformBuffer = UniformBuffer::Create(sizeof(SceneData::ConstantBuffer), BINDING_CAMERA);
+	s_SceneData.lightingUniformBuffer = UniformBuffer::Create(sizeof(Lighting::GpuLighting), BINDING_LIGHTS);
 
 	uint32_t whiteTextureData = Colour(Colours::WHITE).HexValue();
 	s_RendererData.whiteTexture = Texture2D::Create(1, 1, Texture2D::Format::RGBA, 1u, &whiteTextureData);
@@ -252,6 +269,10 @@ void Renderer::BeginScene(const Matrix4x4& transform, const Matrix4x4& projectio
 
 	s_SceneData.constantUniformBuffer->SetData(&s_SceneData.constantBuffer, sizeof(SceneData::ConstantBuffer));
 
+	// Unlit until SetLights
+	s_SceneData.lighting = {};
+	s_SceneData.lightingWritten = false;
+
 	// The Y flip doesn't change what's visible, so the frustum uses the unflipped projection
 	s_SceneData.frustum = Frustum(projection * view);
 	Renderer2D::SetFrustum(s_SceneData.frustum);
@@ -296,6 +317,15 @@ void Renderer::EndScene()
 
 	s_OpaqueRenderQueue.clear();
 	s_TransparentRenderQueue.clear();
+}
+
+void Renderer::SetLights(const std::vector<Lighting::SceneLight>& lights, const LightingSettings& settings, ViewportShadingMode shading)
+{
+	const Lighting::Choice choice = Lighting::Choose(lights, s_SceneData.frustum, s_SceneData.constantBuffer.eyePosition, shading);
+	s_SceneData.lighting = Lighting::Build(lights, choice.drawn, settings, Lighting::IsLit(lights, shading));
+	s_SceneData.lightingWritten = false;
+	s_RendererData.stats.lightsInView = (uint32_t)choice.inView;
+	s_RendererData.stats.lightsDrawn = (uint32_t)choice.drawn.size();
 }
 
 Ref<UniformBuffer> Renderer::GetConstantUniformBuffer()
@@ -392,10 +422,10 @@ void Renderer::RenderScene(Scene* scene)
 	s_RenderPipeline->Render(scene, view, projection, nullptr);
 }
 
-void Renderer::RenderScene(Scene* scene, const Matrix4x4& view, const Matrix4x4& projection, Ref<FrameBuffer> finalOutputTarget)
+void Renderer::RenderScene(Scene* scene, const Matrix4x4& view, const Matrix4x4& projection, Ref<FrameBuffer> finalOutputTarget, ViewportShadingMode shading)
 {
 	PROFILE_FUNCTION();
-	s_RenderPipeline->Render(scene, view, projection, finalOutputTarget);
+	s_RenderPipeline->Render(scene, view, projection, finalOutputTarget, shading);
 }
 
 Ref<Shader> Renderer::GetShader(const std::string& name)

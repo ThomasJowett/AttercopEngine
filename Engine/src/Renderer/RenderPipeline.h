@@ -9,7 +9,8 @@ public:
 	RenderPipeline();
 	~RenderPipeline();
 
-	void Render(Scene* scene, const Matrix4x4& view, const Matrix4x4& projection, Ref<FrameBuffer> finalOutput);
+	void Render(Scene* scene, const Matrix4x4& view, const Matrix4x4& projection, Ref<FrameBuffer> finalOutput,
+		ViewportShadingMode shading = ViewportShadingMode::Lit);
 
 	void Resize(uint32_t width, uint32_t height);
 

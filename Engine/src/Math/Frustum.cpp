@@ -71,6 +71,16 @@ bool Frustum::Intersects(const Vector3f* points, size_t count) const
 	return true;
 }
 
+bool Frustum::Intersects(const Vector3f& centre, float radius) const
+{
+	for (const Plane& plane : m_Planes)
+	{
+		if (plane.SignedDistance(centre) + radius < 0.0f)
+			return false;
+	}
+	return true;
+}
+
 bool Frustum::IntersectsCentreExtents(const Vector3f& centre, const Vector3f& extents) const
 {
 	for (const Plane& plane : m_Planes)

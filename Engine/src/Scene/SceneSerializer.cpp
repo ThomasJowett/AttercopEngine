@@ -35,6 +35,19 @@ namespace
 		element->SetAttribute("Y", Reflection::SceneXml::FloatToText(vector.y).c_str());
 	}
 
+	// <Lighting AmbientIlluminance="10000" Exposure="15"><AmbientColour R="1" G="1" B="1" A="1"/></Lighting>
+	void WriteLighting(tinyxml2::XMLElement* element, const LightingSettings& lighting)
+	{
+		using Reflection::SceneXml::FloatToText;
+		element->SetAttribute("AmbientIlluminance", FloatToText(lighting.ambientIlluminance).c_str());
+		element->SetAttribute("Exposure", FloatToText(lighting.exposure).c_str());
+		tinyxml2::XMLElement* colour = element->InsertNewChildElement("AmbientColour");
+		colour->SetAttribute("R", FloatToText(lighting.ambientColour.r).c_str());
+		colour->SetAttribute("G", FloatToText(lighting.ambientColour.g).c_str());
+		colour->SetAttribute("B", FloatToText(lighting.ambientColour.b).c_str());
+		colour->SetAttribute("A", FloatToText(lighting.ambientColour.a).c_str());
+	}
+
 	void CheckAttributes(const tinyxml2::XMLElement* element, std::initializer_list<const char*> known, const std::filesystem::path& file)
 	{
 		for (const tinyxml2::XMLAttribute* attribute = element->FirstAttribute(); attribute; attribute = attribute->Next())
@@ -45,6 +58,28 @@ namespace
 			if (!isKnown)
 				ENGINE_WARN("Unknown attribute {0} on <{1}>, ignored{2}", attribute->Name(), element->Name(),
 					Reflection::SceneXml::Where(file, element->GetLineNum()));
+		}
+	}
+
+	void ReadLighting(const tinyxml2::XMLElement* element, LightingSettings& lighting, const std::filesystem::path& file)
+	{
+		CheckAttributes(element, { "AmbientIlluminance", "Exposure" }, file);
+		for (auto [name, value] : { std::pair{ "AmbientIlluminance", &lighting.ambientIlluminance }, std::pair{ "Exposure", &lighting.exposure } })
+		{
+			const char* text = element->Attribute(name);
+			if (text && !tinyxml2::XMLUtil::ToFloat(text, value))
+				ENGINE_WARN("<Lighting> {0}=\"{1}\" isn't a number, ignored{2}", name, text, Reflection::SceneXml::Where(file, element->GetLineNum()));
+		}
+
+		for (const tinyxml2::XMLElement* child = element->FirstChildElement(); child; child = child->NextSiblingElement())
+		{
+			if (std::strcmp(child->Name(), "AmbientColour") != 0)
+				ENGINE_WARN("Unknown element <{0}> in <Lighting>, ignored{1}", child->Name(), Reflection::SceneXml::Where(file, child->GetLineNum()));
+		}
+		if (const tinyxml2::XMLElement* colour = element->FirstChildElement("AmbientColour"))
+		{
+			CheckAttributes(colour, { "R", "G", "B", "A" }, file);
+			SerializationUtils::Decode(colour, lighting.ambientColour);
 		}
 	}
 
@@ -221,6 +256,7 @@ bool SceneSerializer::Serialize(const std::filesystem::path& filepath) const
 	pRoot->SetAttribute("FormatVersion", Migration::CurrentVersion(Migration::FileType::Scene));
 
 	WriteVector(pRoot->InsertNewChildElement("Gravity"), m_Scene->GetGravity());
+	WriteLighting(pRoot->InsertNewChildElement("Lighting"), m_Scene->GetLighting());
 
 	doc.InsertFirstChild(pRoot);
 
@@ -281,13 +317,18 @@ bool SceneSerializer::LoadXML(tinyxml2::XMLDocument& doc, const std::filesystem:
 	CheckAttributes(pRoot, { "FormatVersion" }, filepath);
 	for (const tinyxml2::XMLElement* child = pRoot->FirstChildElement(); child; child = child->NextSiblingElement())
 	{
-		if (std::strcmp(child->Name(), "Gravity") != 0 && std::strcmp(child->Name(), "Entity") != 0)
+		if (std::strcmp(child->Name(), "Gravity") != 0 && std::strcmp(child->Name(), "Lighting") != 0 && std::strcmp(child->Name(), "Entity") != 0)
 			ENGINE_WARN("Unknown element <{0}> in <Scene>, ignored{1}", child->Name(), Reflection::SceneXml::Where(filepath, child->GetLineNum()));
 	}
 
 	Vector2f gravity = m_Scene->GetGravity();
 	SerializationUtils::Decode(pRoot->FirstChildElement("Gravity"), gravity);
 	m_Scene->SetGravity(gravity);
+
+	LightingSettings lighting;
+	if (const tinyxml2::XMLElement* lightingElement = pRoot->FirstChildElement("Lighting"))
+		ReadLighting(lightingElement, lighting, filepath);
+	m_Scene->SetLighting(lighting);
 
 	// Made last to first, so the registry lists them in file order; each goes before the
 	// one after it, so the roots keep the file's order
@@ -340,6 +381,8 @@ void SceneSerializer::WriteSnapshot(Scene* scene, tinyxml2::XMLDocument& documen
 	document.Clear();
 	tinyxml2::XMLElement* pRoot = document.NewElement("Scene");
 	document.InsertFirstChild(pRoot);
+	// Scripts can change the lighting in Play
+	WriteLighting(pRoot->InsertNewChildElement("Lighting"), scene->GetLighting());
 	for (Entity root : SceneGraph::GetRoots(*scene))
 		WriteEntity(pRoot->InsertNewChildElement("Entity"), root, true);
 }
@@ -351,6 +394,13 @@ void SceneSerializer::ReadSnapshot(Scene* scene, const tinyxml2::XMLDocument& do
 	const tinyxml2::XMLElement* pRoot = document.FirstChildElement("Scene");
 	if (!pRoot)
 		return;
+
+	if (const tinyxml2::XMLElement* lightingElement = pRoot->FirstChildElement("Lighting"))
+	{
+		LightingSettings lighting;
+		ReadLighting(lightingElement, lighting, k_Snapshot);
+		scene->SetLighting(lighting);
+	}
 
 	// Made last to first, as a load does, each going before the one after it
 	ReadState state;

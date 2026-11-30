@@ -6,6 +6,7 @@
 #include "Asset/Material.h"
 #include "Mesh.h"
 #include "PostProcess.h"
+#include "Lighting.h"
 
 #include "Scene/Components/StaticMeshComponent.h"
 
@@ -21,6 +22,9 @@ public:
 	static void BeginScene(const Matrix4x4& transform, const Matrix4x4& projection);
 	static void EndScene();
 
+	// The lights Standard draws with until the next BeginScene; Unlit or a scene with no lights draws unlit
+	static void SetLights(const std::vector<Lighting::SceneLight>& lights, const LightingSettings& settings, ViewportShadingMode shading);
+
 	static Ref<UniformBuffer> GetConstantUniformBuffer();
 
 	// Camera frustum of the current scene, set by BeginScene
@@ -35,7 +39,8 @@ public:
 	static void Submit(const Ref<Mesh> mesh, const std::vector<Ref<Material>>& materials, const Matrix4x4& transform = Matrix4x4(), int entityId = -1);
 
 	static void RenderScene(Scene* scene);
-	static void RenderScene(Scene* scene, const Matrix4x4& view, const Matrix4x4& projection, Ref<FrameBuffer> finalOutputTarget = nullptr);
+	static void RenderScene(Scene* scene, const Matrix4x4& view, const Matrix4x4& projection, Ref<FrameBuffer> finalOutputTarget = nullptr,
+		ViewportShadingMode shading = ViewportShadingMode::Lit);
 
 	static Ref<Shader> GetShader(const std::string& name);
 
@@ -51,6 +56,9 @@ public:
 		uint32_t meshCount = 0;
 		// Meshes and submeshes skipped for being off screen
 		uint32_t culledMeshCount = 0;
+		// From the last SetLights: directional lights plus point and spot lights in view, and how many of them were drawn
+		uint32_t lightsInView = 0;
+		uint32_t lightsDrawn = 0;
 	};
 
 	static const Stats& GetStats();

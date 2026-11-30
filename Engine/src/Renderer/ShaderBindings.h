@@ -6,6 +6,7 @@
 #define BINDING_CAMERA 0
 #define BINDING_MODEL 1
 #define BINDING_ALBEDO 2
+#define BINDING_LIGHTS 4 // after the albedo's WebGPU sampler at 3
 
 #define BINDING_TEXTURE_SLOTS 1 // TEXTURE_SLOT_COUNT textures at 1, 3, 5...
 #define TEXTURE_SLOT_COUNT 8

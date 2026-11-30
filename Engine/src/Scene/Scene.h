@@ -10,6 +10,7 @@
 #include "math/Vector2f.h"
 #include "Physics/PhysicsEngine2D.h"
 #include "Reflection/Reflection.h"
+#include "Renderer/Lighting.h"
 
 class Entity;
 
@@ -51,7 +52,7 @@ public:
 	void OnRuntimeStop();
 
 	// Render the scene to the render target from the camera transform and projection
-	void Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection);
+	void Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection, ViewportShadingMode shading = ViewportShadingMode::Lit);
 
 	// Render the scene to the render target from the primary camera entity in the scene
 	void Render();
@@ -120,6 +121,13 @@ public:
 
 	uint32_t GetPixelsPerUnit()const { return m_PixelsPerUnit; }
 	void SetPixelsPerUnit(uint32_t pixels) { m_PixelsPerUnit = pixels; }
+
+	LightingSettings& GetLighting() { return m_Lighting; }
+	const LightingSettings& GetLighting() const { return m_Lighting; }
+	void SetLighting(const LightingSettings& lighting) { m_Lighting = lighting; }
+
+	// Every light with a transform that isn't hidden, in registration order: directional, point, then spot
+	std::vector<Lighting::SceneLight> GatherLights();
 
 	HitResult2D RayCast2D(Vector2f begin, Vector2f end);
 
@@ -196,6 +204,8 @@ private:
 	std::vector<OneShotSound> m_OneShotSounds;
 
 	uint32_t m_PixelsPerUnit = 16;
+
+	LightingSettings m_Lighting;
 
 	// Written at Play and read back at Stop
 	Scope<tinyxml2::XMLDocument> m_Snapshot;

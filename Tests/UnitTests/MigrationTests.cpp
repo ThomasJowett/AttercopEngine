@@ -503,6 +503,9 @@ namespace MigrationTests
 		Scene scene("");
 		tinyxml2::XMLElement* entity = document.RootElement()->FirstChildElement("Entity");
 		REQUIRE(entity);
+		const tinyxml2::XMLElement* pointLight = entity->FirstChildElement("PointLight");
+		REQUIRE(pointLight);
+		CHECK_FALSE(pointLight->Attribute("Attenuation"));
 		ComponentFixture::Check(SceneSerializer::DeserializeEntity(&scene, entity), false);
 	}
 
@@ -609,6 +612,13 @@ namespace MigrationTests
 				R"(<StaticMesh Filepath="m.staticmesh"><Material Slot="0" Filepath="a.material"/><Material Slot="1" Filepath="b.material"/></StaticMesh>)", 1);
 			CheckStep(R"(<StaticMesh Filepath="m.staticmesh"><Material Slot="2" Filepath="a.material"/></StaticMesh>)",
 				R"(<StaticMesh Filepath="m.staticmesh"><Material Slot="2" Filepath="a.material"/></StaticMesh>)");
+		}
+
+		SUBCASE("PointLight: Attenuation dropped")
+		{
+			CheckStep(R"(<PointLight Range="25" Attenuation="2.5" CastShadows="false"><Colour R="1" G="0.75" B="0.5" A="1"/></PointLight>)",
+				R"(<PointLight Range="25" CastShadows="false"><Colour R="1" G="0.75" B="0.5" A="1"/></PointLight>)");
+			CheckStep(R"(<PointLight/>)", R"(<PointLight/>)");
 		}
 
 		SUBCASE("An unknown number is kept, with a warning, for the loader to report")
