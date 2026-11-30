@@ -24,7 +24,9 @@ An entity is just an ID and a name. Everything else it does comes from the compo
 | [Primitive](rendering/PrimitiveComponent.md) | `<Primitive>` | Draws a generated 3D shape: cube, sphere, plane, cylinder, cone or torus. |
 | [Tilemap](rendering/TilemapComponent.md) | `<Tilemap>` | A grid of tiles drawn from a tileset, with optional collision. |
 | [Text](rendering/TextComponent.md) | `<Text>` | Draws a string, in the world or in in-game UI. |
+| [Directional Light](rendering/DirectionalLightComponent.md) | `<DirectionalLight>` | A light that shines along the entity's -Z from far away, like the sun. |
 | [Point Light](rendering/PointLightComponent.md) | `<PointLight>` | A light that shines in every direction from the entity's position. |
+| [Spot Light](rendering/SpotLightComponent.md) | `<SpotLight>` | A light that shines in a cone along the entity's -Z. |
 | [Billboard](rendering/BillboardComponent.md) | `<Billboard>` | Keeps an entity facing the camera. |
 
 ## Physics 2D

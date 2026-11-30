@@ -8,5 +8,7 @@ nav:
   - PrimitiveComponent.md
   - TilemapComponent.md
   - TextComponent.md
+  - DirectionalLightComponent.md
   - PointLightComponent.md
+  - SpotLightComponent.md
   - BillboardComponent.md
