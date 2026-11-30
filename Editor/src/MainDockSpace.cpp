@@ -488,7 +488,7 @@ void MainDockSpace::OnImGuiRender()
 			ImGui::MenuItem(ICON_FA_MOUNTAIN" Landscape", "", &m_ShowLandscapeToolbar, false); //TODO: create landscape tool
 			ImGui::MenuItem(ICON_FA_SEEDLING" Foliage", "", &m_ShowFoliageToolbar, false); //TODO: create a foliage tool
 			ImGui::MenuItem(ICON_FA_NETWORK_WIRED" Multiplayer", "", &m_ShowMultiplayerToolbar, false); //TODO: Create multiplayer tool
-			ImGui::MenuItem(ICON_FA_FLOPPY_DISK" Save/Open", "", &m_ShowSaveOpenToolbar); //TODO: Create Save/openTool
+			ImGui::MenuItem(ICON_FA_FLOPPY_DISK" Save/Open", "", &m_ShowSaveOpenToolbar);
 			ImGui::MenuItem(ICON_FA_STEAM" Target Platform", "", &m_ShowTargetPlatformToolbar, false); //TODO: Create target Platform tool
 			ImGui::EndMenu();
 		}

@@ -281,7 +281,6 @@ void WebGPUTexture2D::SetData(const void* data)
 void WebGPUTexture2D::Bind(uint32_t slot) const
 {
 	PROFILE_FUNCTION();
-	// TODO: set Bind group
 }
 
 void* WebGPUTexture2D::GetRendererID() const
