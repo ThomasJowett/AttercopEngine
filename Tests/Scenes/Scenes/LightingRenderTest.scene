@@ -1,0 +1,96 @@
+<Scene FormatVersion="2">
+    <Gravity X="0" Y="-9.8"/>
+    <Lighting AmbientIlluminance="50" Exposure="8">
+        <AmbientColour R="1" G="1" B="1" A="1"/>
+    </Lighting>
+    <Entity Name="Camera" ID="4410925583719282307-9137262201845163930">
+        <Transform>
+            <Position X="0" Y="2.5" Z="7"/>
+            <Rotation X="-18" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Camera Primary="true" FixedAspectRatio="false" Projection="Perspective" OrthoSize="18" OrthoNear="-10" OrthoFar="10" PerspectiveNear="0.1" PerspectiveFar="100" Fov="45"/>
+    </Entity>
+    <Entity Name="Floor" ID="11815408542719437861-2304750283417352519">
+        <Transform>
+            <Position X="0" Y="-0.75" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Primitive Type="Plane">
+            <Material Filepath="Materials/White.material"/>
+            <Plane Width="12" Length="8" WidthLines="2" LengthLines="2" TileU="1" TileV="1"/>
+        </Primitive>
+    </Entity>
+    <Entity Name="Cube" ID="6024174339926305742-15596620870462203873">
+        <Transform>
+            <Position X="-2.2" Y="0" Z="0"/>
+            <Rotation X="0" Y="30" Z="0"/>
+            <Scale X="1.5" Y="1.5" Z="1.5"/>
+        </Transform>
+        <Primitive Type="Cube">
+            <Material Filepath="Materials/Colours.material"/>
+            <Cube Width="1" Height="1" Depth="1"/>
+        </Primitive>
+    </Entity>
+    <Entity Name="Sphere" ID="16624009497826380174-3906779316658331745">
+        <Transform>
+            <Position X="0.3" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Primitive Type="Sphere">
+            <Material Filepath="Materials/White.material"/>
+            <Sphere Radius="0.75" LongitudeLines="32" LatitudeLines="32"/>
+        </Primitive>
+    </Entity>
+    <Entity Name="Cylinder" ID="2833641066905542378-12717839506367893502">
+        <Transform>
+            <Position X="2.6" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Primitive Type="Cylinder">
+            <Material Filepath="Materials/White.material"/>
+            <Cylinder BottomRadius="0.5" TopRadius="0.5" Height="1.5" SliceCount="32" StackCount="1"/>
+        </Primitive>
+    </Entity>
+    <Entity Name="Sun" ID="8329462913374102875-4682094180745229931">
+        <Transform>
+            <Position X="0" Y="4" Z="0"/>
+            <Rotation X="-60" Y="40" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <DirectionalLight Intensity="250" CastShadows="true">
+            <Colour R="1" G="0.9" B="0.75" A="1"/>
+        </DirectionalLight>
+    </Entity>
+    <Entity Name="Bulb" ID="13450275360098457211-7741990524301265870">
+        <Transform>
+            <Position X="-0.9" Y="0.6" Z="1.4"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <PointLight Intensity="12000" Range="4" CastShadows="true">
+            <Colour R="0.4" G="0.6" B="1" A="1"/>
+        </PointLight>
+    </Entity>
+    <Entity Name="Spot" ID="9806354270185619637-17391820367511829340">
+        <Transform>
+            <Position X="2.6" Y="2.5" Z="1.2"/>
+            <Rotation X="-90" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <SpotLight Intensity="60000" Range="6" InnerAngle="20" OuterAngle="30" CastShadows="true">
+            <Colour R="1" G="0.35" B="0.25" A="1"/>
+        </SpotLight>
+    </Entity>
+    <Entity Name="Lighting" ID="15218036693051824746-5130772460318954617">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <LuaScript Filepath="Scripts/Screenshot.lua"/>
+    </Entity>
+</Scene>
