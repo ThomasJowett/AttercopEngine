@@ -41,8 +41,8 @@
 #include <optional>
 
 ViewportPanel::ViewportPanel(bool* show, Ref<HierarchyPanel> hierarchyPanel, Ref<EntitySelection> selection, Ref<TilemapEditor> tilemapEditor, Ref<SceneHistory> history)
-	:m_Show(show), Layer("Viewport"), m_HierarchyPanel(hierarchyPanel), m_Selection(selection), m_TilemapEditor(tilemapEditor), m_History(history),
-	m_Operation(OperationMode::Select), m_Translation(TranslationMode::Local)
+	:Layer("Viewport"), m_Show(show), m_Operation(OperationMode::Select), m_Translation(TranslationMode::Local),
+	m_HierarchyPanel(hierarchyPanel), m_Selection(selection), m_TilemapEditor(tilemapEditor), m_History(history)
 {
 	FrameBufferSpecification frameBufferSpecificationEditorCamera = { 1920, 1080 };
 	frameBufferSpecificationEditorCamera.attachments = { FrameBufferTextureFormat::RGBA8, FrameBufferTextureFormat::RED_INTEGER, FrameBufferTextureFormat::Depth };
@@ -118,7 +118,6 @@ void ViewportPanel::OnUpdate(float deltaTime)
 		return;
 
 	bool rightMouseDown = Input::IsMouseButtonPressed(MOUSE_BUTTON_RIGHT);
-	bool leftMouseDown = Input::IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 
 	m_CameraController.OnUpdate(deltaTime, m_ViewportHovered);
 

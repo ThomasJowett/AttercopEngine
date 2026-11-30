@@ -911,14 +911,12 @@ void ComponentInspector::DrawAddComponentMenu(const Entities& entities)
 			if (!IsShown(*type) || type->category != category)
 				continue;
 
-			size_t lacking = 0;
 			size_t addable = 0;
 			const ComponentType* excluded = nullptr;
 			for (Entity entity : entities)
 			{
 				if (type->tryGet(scene.GetRegistry(), entity.GetHandle()))
 					continue;
-				++lacking;
 				if (const ComponentType* by = ExcludedBy(scene.GetRegistry(), entity.GetHandle(), *type))
 					excluded = excluded ? excluded : by;
 				else

@@ -11,7 +11,7 @@
 #include "Input/MouseButtonCodes.h"
 
 JoystickInfoPanel::JoystickInfoPanel(bool* show)
-	:m_Show(show), Layer("JoystickInfo")
+	:Layer("JoystickInfo"), m_Show(show)
 {
 }
 

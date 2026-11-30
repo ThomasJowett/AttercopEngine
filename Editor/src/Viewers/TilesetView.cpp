@@ -416,7 +416,6 @@ void TilesetView::OnImGuiRender()
 				{
 					static float beginClickPosX;
 					static float beginClickPosY;
-					static bool beginClick = false;
 					if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 					{
 						beginClickPosX = ImGui::GetMousePos().x - p.x;
@@ -431,12 +430,6 @@ void TilesetView::OnImGuiRender()
 						}
 						m_SelectedXCoord = cellX;
 						m_SelectedYCoord = cellY;
-						beginClick = true;
-					}
-
-					if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
-					{
-						beginClick = false;
 					}
 				}
 

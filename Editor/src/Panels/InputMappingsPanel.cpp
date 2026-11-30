@@ -156,7 +156,7 @@ namespace
 }
 
 InputMappingsPanel::InputMappingsPanel(bool* show)
-	:m_Show(show), Layer("Input Mappings Panel")
+	:Layer("Input Mappings Panel"), m_Show(show)
 {
 }
 

@@ -82,8 +82,6 @@ private:
 	float m_PerspectiveFarDepth = 1000.0f;
 
 	float m_ZoomLevel = 2.0f;
-	float m_OrthographicNearDepth = -1.0f;
-	float m_OrthoGraphicFarDepth = 1.0f;
 
 	Vector3f m_Up = { 0.0,1.0,0.0 };
 	Vector3f m_Right = { 1.0, 0.0, 0.0 };

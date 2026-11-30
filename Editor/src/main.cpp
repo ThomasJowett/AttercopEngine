@@ -39,7 +39,7 @@ int main(int argc, char* argv[])
 		return EXIT_SUCCESS;
 	}
 
-	if (!generateDocsPath.empty())
+	if (hasGenerateDocs && !generateDocsPath.empty())
 	{
 		DocGenerator::Generate(std::filesystem::path(generateDocsPath));
 		std::cout << "OK" << std::endl;

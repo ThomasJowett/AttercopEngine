@@ -27,8 +27,6 @@ private:
 
 	std::filesystem::path m_FilePath;
 
-	bool m_WindowHovered = false;
-	bool m_WindowFocussed = false;
 
 	bool m_Dirty = false;
 

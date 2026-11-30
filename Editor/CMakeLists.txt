@@ -90,6 +90,10 @@ endif()
 
 file(GLOB FONT_SOURCES "src/Fonts/*.cpp")
 set_source_files_properties(${FONT_SOURCES} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+# The font data files are included by Fonts.cpp, not compiled on their own
+set(FONT_DATA ${FONT_SOURCES})
+list(FILTER FONT_DATA EXCLUDE REGEX "/Fonts\\.cpp$")
+set_source_files_properties(${FONT_DATA} PROPERTIES HEADER_FILE_ONLY ON)
 
 group_files_by_directory("SOURCES")
 group_files_by_directory("HEADERS")
