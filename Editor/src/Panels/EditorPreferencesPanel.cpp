@@ -18,7 +18,7 @@
 #include "ImGui/ImGuiUtilities.h"
 
 EditorPreferencesPanel::EditorPreferencesPanel(bool* show)
-	:m_Show(show), Layer("Editor Preferences")
+	:Layer("Editor Preferences"), m_Show(show)
 {
 	m_VSnyc = Settings::GetBool("Display", "V-Sync");
 

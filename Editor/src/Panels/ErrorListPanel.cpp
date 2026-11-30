@@ -13,7 +13,7 @@
 #include <Events/SceneEvent.h>
 
 ErrorListPanel::ErrorListPanel(bool* show)
-	: m_Show(show), Layer("ErrorList")
+	:Layer("ErrorList"), m_Show(show)
 {
 }
 

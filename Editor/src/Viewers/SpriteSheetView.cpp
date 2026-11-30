@@ -234,7 +234,7 @@ void SpriteSheetView::OnImGuiRender()
 						}
 					}
 
-					for (int i = 0; i < m_AnimationsSorted.size(); ++i)
+					for (int i = 0; i < (int)m_AnimationsSorted.size(); ++i)
 					{
 						if (m_AnimationsSorted[i].first == m_PreviewSprite.animation)
 						{
@@ -255,7 +255,7 @@ void SpriteSheetView::OnImGuiRender()
 						if (m_ActiveIndex != index)
 						{
 							memset(m_InputBuffer, 0, sizeof(m_InputBuffer));
-							for (int i = 0; i < name.length(); i++)
+							for (size_t i = 0; i < name.length(); i++)
 							{
 								m_InputBuffer[i] = name[i];
 							}
@@ -616,6 +616,6 @@ void SpriteSheetView::GetListOfAnimations()
 	{
 		m_AnimationsSorted.emplace_back(name, &animation);
 	}
-	while (m_SelectedAnimation >= m_AnimationsSorted.size() && m_SelectedAnimation > 0)
+	while (m_SelectedAnimation >= (int)m_AnimationsSorted.size() && m_SelectedAnimation > 0)
 		m_SelectedAnimation--;
 }

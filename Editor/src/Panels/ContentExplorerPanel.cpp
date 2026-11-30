@@ -248,7 +248,7 @@ bool ContentExplorerPanel::Rename()
 	std::string nameToEdit = isFile ? m_CurrentSelectedPath.stem().string() : m_CurrentSelectedPath.filename().string();
 
 	memset(m_RenameInputBuffer, 0, sizeof(m_RenameInputBuffer));
-	for (int i = 0; i < nameToEdit.length(); i++)
+	for (size_t i = 0; i < nameToEdit.length(); i++)
 	{
 		m_RenameInputBuffer[i] = nameToEdit[i];
 	}
@@ -562,8 +562,6 @@ void ContentExplorerPanel::HandleKeyboardInputs()
 
 void ContentExplorerPanel::RightClickMenu()
 {
-	ImGuiStyle* style = &ImGui::GetStyle();
-
 	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
 	ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.0f, 0.0f));
@@ -941,7 +939,7 @@ void ContentExplorerPanel::OnImGuiRender()
 
 		//set the input buffer as the current path
 		memset(m_CurrentPathInputBuffer, 0, sizeof(m_CurrentPathInputBuffer));
-		for (int i = 0; i < m_CurrentPath.string().length(); i++)
+		for (size_t i = 0; i < m_CurrentPath.string().length(); i++)
 		{
 			m_CurrentPathInputBuffer[i] = m_CurrentPath.string()[i];
 		}
@@ -1187,8 +1185,6 @@ void ContentExplorerPanel::OnImGuiRender()
 			int startTab = std::min((int)rootSplitPath.size() - 1, numTabs > 0 ? numTabs - 1 : 0);
 			if (startTab < 0) startTab = 0;
 
-			int pushpop = 0;
-
 			for (int t = startTab; t < numTabs; t++)
 			{
 				if (t == numTabs - 1)
@@ -1228,7 +1224,7 @@ void ContentExplorerPanel::OnImGuiRender()
 
 						auto directories = Directory::GetDirectories(path, m_SortingMode);
 
-						for (int n = 0; n < directories.size(); n++)
+						for (size_t n = 0; n < directories.size(); n++)
 						{
 							std::filesystem::path directory = directories[n].filename();
 							const bool is_selected = false;
@@ -1346,18 +1342,18 @@ void ContentExplorerPanel::OnImGuiRender()
 						{
 							if (m_LastSelectedDir != -1)
 							{
-								for (int j = 0; j < m_Dirs.size(); j++)
+								for (int j = 0; j < (int)m_Dirs.size(); j++)
 								{
 									m_SelectedDirs[j] = (j >= std::min(m_LastSelectedDir, (int)i) && j <= std::max(m_LastSelectedDir, (int)i));
 								}
 							}
 							else if (m_LastSelectedFile != -1)
 							{
-								for (int j = 0; j < m_Dirs.size(); j++)
+								for (int j = 0; j < (int)m_Dirs.size(); j++)
 								{
-									m_SelectedDirs[j] = j >= i;
+									m_SelectedDirs[j] = j >= (int)i;
 								}
-								for (int j = 0; j < m_Files.size(); j++)
+								for (int j = 0; j < (int)m_Files.size(); j++)
 								{
 									m_SelectedFiles[j] = j <= m_LastSelectedFile;
 								}
@@ -1396,7 +1392,7 @@ void ContentExplorerPanel::OnImGuiRender()
 				}
 
 				//Files -----------------------------------------------------------------------------------
-				for (int i = 0; i < m_Files.size(); i++)
+				for (int i = 0; i < (int)m_Files.size(); i++)
 				{
 					if (!std::filesystem::exists(m_Files[i]))
 					{
@@ -1429,18 +1425,18 @@ void ContentExplorerPanel::OnImGuiRender()
 						{
 							if (m_LastSelectedFile != -1)
 							{
-								for (int j = 0; j < m_Files.size(); j++)
+								for (int j = 0; j < (int)m_Files.size(); j++)
 								{
 									m_SelectedFiles[j] = (j >= std::min(m_LastSelectedFile, (int)i) && j <= std::max(m_LastSelectedFile, (int)i));
 								}
 							}
 							else if (m_LastSelectedDir != -1)
 							{
-								for (int j = 0; j < m_Dirs.size(); j++)
+								for (int j = 0; j < (int)m_Dirs.size(); j++)
 								{
 									m_SelectedDirs[j] = j >= m_LastSelectedDir;
 								}
-								for (int j = 0; j < m_Files.size(); j++)
+								for (int j = 0; j < (int)m_Files.size(); j++)
 								{
 									m_SelectedFiles[j] = j <= i;
 								}

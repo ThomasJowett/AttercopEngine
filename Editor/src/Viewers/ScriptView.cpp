@@ -548,7 +548,7 @@ void ScriptView::FindNext() {
 
 	for (size_t i = cursor.mLine; i < lines.size(); ++i)
 	{
-		size_t startPos = (i == cursor.mLine) ? cursor.mColumn : 0;
+		size_t startPos = (i == (size_t)cursor.mLine) ? cursor.mColumn : 0;
 		size_t pos = lines[i].find(searchStr, startPos);
 
 		if (pos != std::string::npos)
@@ -560,7 +560,7 @@ void ScriptView::FindNext() {
 	}
 
 	// wrap around
-	for (size_t i = 0; i <= cursor.mLine && i < lines.size(); ++i)
+	for (size_t i = 0; i <= (size_t)cursor.mLine && i < lines.size(); ++i)
 	{
 		size_t pos = lines[i].find(searchStr, 0);
 
@@ -588,7 +588,7 @@ void ScriptView::FindPrevious() {
 			cursor.mColumn = 0;
 	}
 
-	if (cursor.mLine < lines.size())
+	if (cursor.mLine < (int)lines.size())
 	{
 		std::string linePrefix = lines[cursor.mLine].substr(0, std::max(0, cursor.mColumn));
 		size_t pos = linePrefix.rfind(searchStr);

@@ -14,7 +14,7 @@ bool ImGui::FileEdit(const char* label, std::filesystem::path& filepath, const s
 	static char inputBuffer[1024] = "";
 
 	memset(inputBuffer, 0, sizeof(inputBuffer));
-	for (int i = 0; i < filepath.string().length(); i++)
+	for (size_t i = 0; i < filepath.string().length(); i++)
 	{
 		inputBuffer[i] = filepath.string()[i];
 	}

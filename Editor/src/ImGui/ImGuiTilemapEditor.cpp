@@ -154,7 +154,6 @@ void TilemapEditor::OnImGuiRender()
 			{
 				static float beginClickPosX;
 				static float beginClickPosY;
-				static bool beginClick = false;
 				if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 				{
 					beginClickPosX = ImGui::GetMousePos().x - p.x;
@@ -169,12 +168,6 @@ void TilemapEditor::OnImGuiRender()
 						}
 					}
 					m_SelectedTiles[cellY][cellX] = !m_SelectedTiles[cellY][cellX];
-					beginClick = true;
-				}
-
-				if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
-				{
-					beginClick = false;
 				}
 
 				if (ImGui::IsMouseDragging(ImGuiMouseButton_Left))
@@ -235,7 +228,7 @@ void TilemapEditor::OnEvent(Event& e)
 		return false;
 		});
 
-	dispatcher.Dispatch<MouseButtonPressedEvent>([this](MouseButtonPressedEvent& event) {
+	dispatcher.Dispatch<MouseButtonPressedEvent>([](MouseButtonPressedEvent& event) {
 		return false;
 		});
 

@@ -733,13 +733,11 @@ void AssetPacker::DrawAssetTree(Ref<AssetNode> node)
 	if (node->isDirectory)
 	{
 		bool allSelected = true;
-		bool anySelected = false;
 		for (const auto& child : node->children)
 		{
 			if (!child->isDirectory)
 			{
 				bool selected = m_SelectedAssets.find(child->fullPath) != m_SelectedAssets.end();
-				anySelected |= selected;
 				allSelected &= selected;
 			}
 		}

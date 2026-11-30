@@ -108,7 +108,7 @@ Entity LoadObjectGroup(tinyxml2::XMLElement* pObjectGroup)
 	{
 		const char* objectName = pObject->Attribute("name");
 		Entity entity = SceneManager::CurrentScene()->CreateEntity(objectName ? objectName : "Tiled Object");
-		TransformComponent& transformComp = entity.GetOrAddComponent<TransformComponent>();
+		entity.GetOrAddComponent<TransformComponent>();
 		groupEntity.AddChild(entity);
 
 		pObject = pObject->NextSiblingElement("object");

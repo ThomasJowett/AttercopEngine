@@ -82,7 +82,7 @@ namespace
 }
 
 FindInFilesPanel::FindInFilesPanel(bool* show)
-	: m_Show(show), Layer("FindInFiles")
+	:Layer("FindInFiles"), m_Show(show)
 {
 }
 

@@ -18,7 +18,7 @@
 #include <algorithm>
 
 ProjectsStartScreen::ProjectsStartScreen(bool createProject)
-	:m_CreateProject(createProject), Layer("Project Start Screen")
+	:Layer("Project Start Screen"), m_CreateProject(createProject)
 {
 	m_CanGoBack = !createProject;
 }

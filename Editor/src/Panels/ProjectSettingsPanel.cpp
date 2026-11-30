@@ -19,7 +19,7 @@
 #include "TinyXml2/tinyxml2.h"
 
 ProjectSettingsPanel::ProjectSettingsPanel(bool* show)
-	:m_Show(show), Layer("Project Settings Panel")
+	:Layer("Project Settings Panel"), m_Show(show)
 {
 }
 
@@ -129,7 +129,7 @@ void ProjectSettingsPanel::ReadProjectFile()
 	m_DefaultScenePath = m_ProjectData.defaultScene;
 
 	memset(m_DescriptionBuffer, 0, sizeof(m_DescriptionBuffer));
-	for (int i = 0; i < m_ProjectData.description.length(); i++)
+	for (size_t i = 0; i < m_ProjectData.description.length(); i++)
 	{
 		m_DescriptionBuffer[i] = m_ProjectData.description[i];
 	}
