@@ -59,12 +59,16 @@ list(APPEND _shaderModules "${PROJECT_SOURCE_DIR}/Engine/src/Renderer/ShaderBind
 function(_attercop_compile_shader name output)
 	set(source "${ATTERCOP_SHADER_SOURCE_DIR}/${name}.slang")
 	set(header "${PROJECT_SOURCE_DIR}/cmake/FinishGeneratedShader.cmake")
+	set(warnings)
+	if (ATTERCOP_WARNINGS_AS_ERRORS)
+		set(warnings -warnings-as-errors all)
+	endif()
 	add_custom_command(
 		OUTPUT "${ATTERCOP_SHADER_OUTPUT_DIR}/${output}"
 		COMMAND "${SLANGC}" "${source}"
 			-I "${ATTERCOP_SHADER_SOURCE_DIR}/Common" -I "${PROJECT_SOURCE_DIR}/Engine/src/Renderer"
 			-matrix-layout-column-major -line-directive-mode none
-			${ARGN}
+			${warnings} ${ARGN}
 			-o "${ATTERCOP_SHADER_OUTPUT_DIR}/${output}"
 		COMMAND "${CMAKE_COMMAND}" "-DFILE=${ATTERCOP_SHADER_OUTPUT_DIR}/${output}" "-DSOURCE=Engine/shaders/${name}.slang" -P "${header}"
 		DEPENDS "${source}" ${_shaderModules} "${header}"

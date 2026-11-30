@@ -15,6 +15,8 @@ env:
   # Newer releases replace -sUSE_WEBGPU=1 with the emdawnwebgpu port
   EMSCRIPTEN_VERSION: 3.1.74
   BUILD_TYPE: Release
+  # Fails the build on a warning in the engine's own code, its shaders or the build log
+  WARNINGS_AS_ERRORS: OFF
 
 jobs:
   build:
@@ -52,17 +54,27 @@ jobs:
           sudo apt-get install -y --fix-missing xvfb libgl1-mesa-dri mesa-vulkan-drivers libvulkan1
 
       - name: Configure CMake
+        shell: bash
         run: >
           cmake -B ${{ steps.strings.outputs.build-output-dir }}
           -Werror=dev -Werror=deprecated
           -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
           -DATTERCOP_ENABLE_UNITY_BUILD=ON
           -DATTERCOP_STRICT_RENDER_TESTS=ON
+          -DATTERCOP_WARNINGS_AS_ERRORS=${{ env.WARNINGS_AS_ERRORS }}
           -S ${{ github.workspace }}
+          2>&1 | tee configure.log
 
       - name: Build
         id: build
-        run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --config ${{ env.BUILD_TYPE }}
+        shell: bash
+        run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --config ${{ env.BUILD_TYPE }} 2>&1 | tee build.log
+
+      # Catches the linker and CMake warnings the compiler options don't
+      - name: Check the build log for warnings
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: ${{ runner.os == 'Windows' && 'python' || 'python3' }} .github/scripts/check-build-log.py ${{ env.WARNINGS_AS_ERRORS == 'ON' && '--fail' || '' }} configure.log build.log
 
       - name: Unit tests
         working-directory: ${{ steps.strings.outputs.build-output-dir }}
@@ -112,11 +124,20 @@ jobs:
           actions-cache-folder: emsdk-cache
 
       - name: Configure CMake
-        run: emcmake cmake -B build_web -Werror=dev -Werror=deprecated -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -S ${{ github.workspace }}
+        shell: bash
+        run: >
+          emcmake cmake -B build_web -Werror=dev -Werror=deprecated -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+          -DATTERCOP_WARNINGS_AS_ERRORS=${{ env.WARNINGS_AS_ERRORS }} -S ${{ github.workspace }}
+          2>&1 | tee configure.log
 
       # Building Editor builds Runtime too, and copies it next to the Editor for Export Game
       - name: Build
-        run: cmake --build build_web --config ${{ env.BUILD_TYPE }} --target Editor --parallel 4
+        shell: bash
+        run: cmake --build build_web --config ${{ env.BUILD_TYPE }} --target Editor --parallel 4 2>&1 | tee build.log
+
+      - name: Check the build log for warnings
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check-build-log.py ${{ env.WARNINGS_AS_ERRORS == 'ON' && '--fail' || '' }} configure.log build.log
 
       - name: Collect output
         run: |
