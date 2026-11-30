@@ -56,19 +56,19 @@ jobs:
       - name: Configure CMake
         shell: bash
         run: >
-          cmake -B ${{ steps.strings.outputs.build-output-dir }}
+          cmake -B '${{ steps.strings.outputs.build-output-dir }}'
           -Werror=dev -Werror=deprecated
           -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
           -DATTERCOP_ENABLE_UNITY_BUILD=ON
           -DATTERCOP_STRICT_RENDER_TESTS=ON
           -DATTERCOP_WARNINGS_AS_ERRORS=${{ env.WARNINGS_AS_ERRORS }}
-          -S ${{ github.workspace }}
+          -S '${{ github.workspace }}'
           2>&1 | tee configure.log
 
       - name: Build
         id: build
         shell: bash
-        run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --config ${{ env.BUILD_TYPE }} 2>&1 | tee build.log
+        run: cmake --build '${{ steps.strings.outputs.build-output-dir }}' --config ${{ env.BUILD_TYPE }} 2>&1 | tee build.log
 
       # Catches the linker and CMake warnings the compiler options don't
       - name: Check the build log for warnings
