@@ -121,6 +121,14 @@ public:
 		paths.clear();
 		currentPathIndex = 0;
 	}
+
+	// Calls rename on every folder in the history, which may change it
+	template<typename F>
+	void RenamePaths(F rename)
+	{
+		for (std::filesystem::path& path : paths)
+			rename(path);
+	}
 };
 
 class ContentExplorerPanel
@@ -175,6 +183,8 @@ private:
 	void CreateNewMenu();
 	bool Rename();
 	void UpdateReferencesAfterRename(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
+	// Points the selection, history and current folder at the new path; both paths are project-relative
+	void OnAssetRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 
 	void OpenAllSelectedItems();
 	void OpenItem(size_t index);
@@ -205,6 +215,8 @@ private:
 
 	int m_NumberSelected;
 	std::filesystem::path m_CurrentSelectedPath;
+	// Selected again after the next rescan, so the selection follows a rename
+	std::vector<std::filesystem::path> m_PathsToSelect;
 
 	Sorting m_SortingMode = Sorting::ALPHABETIC;
 	ZoomLevel m_ZoomLevel = ZoomLevel::List;

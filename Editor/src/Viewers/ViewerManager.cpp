@@ -14,6 +14,7 @@
 #include "StateMachineView.h"
 #include "Scene/SceneManager.h"
 #include "AudioView.h"
+#include "Utilities/FileUtils.h"
 
 std::map<std::filesystem::path, std::pair<Ref<View>, bool*>> s_AssetViewers;
 Ref<FileWatcher> s_FileWatcher = nullptr;
@@ -45,6 +46,57 @@ static const char* FontExtensions[] =
 {
   ".ttf", ".otf"
 };
+
+// The path the viewer was opened with, made unique among the open viewers
+static std::string MakeWindowId(const std::filesystem::path& assetPath)
+{
+	const std::string base = assetPath.generic_string();
+	std::string id = base;
+	auto inUse = [&id]()
+	{
+		for (const auto& [path, viewer] : s_AssetViewers)
+		{
+			if (viewer.first->GetWindowId() == id)
+				return true;
+		}
+		return false;
+	};
+	for (int suffix = 2; inUse(); ++suffix)
+		id = base + "#" + std::to_string(suffix);
+	return id;
+}
+
+View::View(const std::string& name, const std::filesystem::path& filepath)
+	:Layer(name), m_Filepath(filepath), m_WindowId(MakeWindowId(filepath))
+{
+}
+
+void View::OnFileRenamed(const std::filesystem::path& newPath)
+{
+	m_Filepath = newPath;
+	if (!m_WindowName.empty())
+		m_WindowName = GetDisplayTitle() + "###" + m_WindowId;
+}
+
+void View::OnReferenceRenamed(const std::filesystem::path&, const std::filesystem::path&)
+{
+}
+
+void View::SetWindowName(const char* icon)
+{
+	m_Icon = icon;
+	m_WindowName = GetDisplayTitle() + "###" + m_WindowId;
+}
+
+std::string View::GetPopupName(const char* label) const
+{
+	return std::string(label) + " " + GetDisplayTitle() + "###" + label + m_WindowId;
+}
+
+std::string View::GetDisplayTitle() const
+{
+	return m_Icon + " " + m_Filepath.filename().string();
+}
 
 template<typename T>
 void OpenAssetViewer(const std::filesystem::path& assetPath)
@@ -138,6 +190,15 @@ void ViewerManager::CloseAll()
 	{
 		CloseViewer(s_AssetViewers.begin()->first);
 	}
+}
+
+void ViewerManager::OnAssetRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+{
+	for (const std::filesystem::path& renamed : FileUtils::RenameKeys(s_AssetViewers, oldPath, newPath, Application::GetOpenDocumentDirectory()))
+		s_AssetViewers.at(renamed).first->OnFileRenamed(renamed);
+
+	for (auto& [path, viewer] : s_AssetViewers)
+		viewer.first->OnReferenceRenamed(oldPath, newPath);
 }
 
 std::optional<std::string> ViewerManager::GetUnsavedText(const std::filesystem::path& assetPath)

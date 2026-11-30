@@ -1164,20 +1164,8 @@ bool Scene::Load(const std::vector<uint8_t>& data)
 void Scene::SetFilepath(std::filesystem::path filepath)
 {
 	filepath.replace_extension(".scene");
-
-	if (Application::GetOpenDocument().empty())
-	{
-		if (std::filesystem::exists(Application::GetWorkingDirectory() / filepath))
-		{
-			m_Filepath = filepath;
-			m_Filepath.make_preferred();
-		}
-		else if (std::filesystem::exists(Application::GetOpenDocumentDirectory() / filepath))
-		{
-			m_Filepath = filepath;
-			m_Filepath.make_preferred();
-		}
-	}
+	m_Filepath = filepath;
+	m_Filepath.make_preferred();
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */

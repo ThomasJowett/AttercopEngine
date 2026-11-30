@@ -16,6 +16,8 @@
 #include "Migration/Migration.h"
 #include "Reflection/SceneXml.h"
 
+#include "Events/ApplicationEvent.h"
+
 #include "TinyXml2/tinyxml2.h"
 
 ProjectSettingsPanel::ProjectSettingsPanel(bool* show)
@@ -107,6 +109,11 @@ void ProjectSettingsPanel::OnEvent(Event& event)
 {
 	EventDispatcher dispatcher(event);
 	dispatcher.Dispatch<AppOpenDocumentChangedEvent>(BIND_EVENT_FN(ProjectSettingsPanel::OnOpenDocumentChanged));
+	dispatcher.Dispatch<AssetRenamedEvent>([this](AssetRenamedEvent&)
+		{
+			ReadPathsFromProjectFile();
+			return false;
+		});
 }
 
 void ProjectSettingsPanel::ReadProjectFile()
@@ -134,6 +141,16 @@ void ProjectSettingsPanel::ReadProjectFile()
 		m_DescriptionBuffer[i] = m_ProjectData.description[i];
 	}
 	m_Loaded = true;
+}
+
+void ProjectSettingsPanel::ReadPathsFromProjectFile()
+{
+	ProjectData saved;
+	if (!m_Loaded || !ProjectSerializer::Deserialize(saved, Application::GetOpenDocument()))
+		return;
+
+	m_DefaultScenePath = saved.defaultScene;
+	m_ProjectData.icon = saved.icon;
 }
 
 void ProjectSettingsPanel::SaveProjectFile()

@@ -8,6 +8,8 @@
 #include "Scene/AssetManager.h"
 #include "Scene/Components/SpriteComponent.h"
 #include "Scene/Components/AnimatedSpriteComponent.h"
+#include "Scene/Components/BehaviourTreeComponent.h"
+#include "Scene/Components/StateMachineComponent.h"
 #include "Scene/Components/UIWidgets/ButtonComponent.h"
 #include "Utilities/FileUtils.h"
 #include "Utilities/MeshSerializer.h"
@@ -213,6 +215,26 @@ namespace AssetReferenceUtils
 
 		if (changed)
 			currentScene->MakeDirty();
+	}
+
+	void UpdateScenePaths(Scene& scene, const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+	{
+		PROFILE_FUNCTION();
+
+		const std::filesystem::path& projectDirectory = Application::GetOpenDocumentDirectory();
+		auto followRename = [&](std::filesystem::path& path)
+		{
+			if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(path, oldPath, newPath, projectDirectory))
+				path = *renamed;
+		};
+
+		entt::registry& registry = scene.GetRegistry();
+		registry.view<SpriteComponent>().each([&](SpriteComponent& sprite) { followRename(sprite.texturePath); });
+		registry.view<BehaviourTreeComponent>().each([&](BehaviourTreeComponent& behaviourTree) { followRename(behaviourTree.filepath); });
+		registry.view<StateMachineComponent>().each([&](StateMachineComponent& stateMachine) { followRename(stateMachine.filepath); });
+
+		if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(scene.GetFilepath(), oldPath, newPath, projectDirectory))
+			scene.SetFilepath(*renamed);
 	}
 
 	void UpdateCurrentSceneAnimationReferences(const Ref<SpriteSheet>& spriteSheet, const std::string& oldName, const std::string& newName)

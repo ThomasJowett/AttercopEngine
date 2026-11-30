@@ -40,6 +40,7 @@ enum class EventType
 	SCENE_STATE_CHANGED,
 
 	FILE_DROP,
+	ASSET_RENAMED,
 
 	LUA_ERROR
 };

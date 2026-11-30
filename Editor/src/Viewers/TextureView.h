@@ -15,12 +15,8 @@ public :
 	virtual void OnAttach() override;
 	virtual void OnImGuiRender() override;
 
-	const std::string& GetWindowName() { return m_WindowName; }
-
 private:
 	bool* m_Show;
-
-	std::filesystem::path m_FilePath;
 
 	Ref<Texture2D> m_Texture;
 

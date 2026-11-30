@@ -19,7 +19,6 @@ public:
 
 private:
 	bool* m_Show;
-	std::filesystem::path m_Filepath;
 	Ref<AudioClip> m_Audio;
 
 	std::vector<float> m_VolumeHistory;

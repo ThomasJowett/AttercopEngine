@@ -14,13 +14,13 @@
 #include "ImGui/ImGuiShortcut.h"
 
 TilesetView::TilesetView(bool* show, std::filesystem::path filepath)
-	:View("TilesetView"), m_Show(show), m_Filepath(filepath)
+	:View("TilesetView", filepath), m_Show(show)
 {
 }
 
 void TilesetView::OnAttach()
 {
-	m_WindowName = ICON_FA_GRIP + std::string(" " + m_Filepath.filename().string());
+	SetWindowName(ICON_FA_GRIP);
 
 	m_Tileset = AssetManager::GetAsset<Tileset>(m_Filepath);
 	if (!m_Tileset || m_Tileset->IsMissing())
@@ -47,10 +47,10 @@ void TilesetView::OnImGuiRender()
 	{
 		if (m_Dirty)
 		{
-			ImGui::OpenPopup(("Save Prompt " + m_WindowName).c_str());
+			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
 		}
 
-		if (ImGui::BeginPopupModal(("Save Prompt " + m_WindowName).c_str()))
+		if (ImGui::BeginPopupModal(GetPopupName("Save Prompt").c_str()))
 		{
 			ImGui::TextUnformatted("Save unsaved changes?");
 			if (ImGui::Button("Save"))
@@ -473,4 +473,11 @@ void TilesetView::SaveAs()
 		m_LocalTileset->SaveAs(filepath);
 		m_Dirty = false;
 	}
+}
+
+void TilesetView::OnFileRenamed(const std::filesystem::path& newPath)
+{
+	View::OnFileRenamed(newPath);
+	if (m_LocalTileset && m_Tileset)
+		m_LocalTileset->SetCopyFilepath(m_Tileset->GetFilepath());
 }

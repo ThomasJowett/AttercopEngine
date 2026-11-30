@@ -160,3 +160,28 @@ public:
 private:
 	std::filesystem::path m_Filepath;
 };
+
+// A file or folder in the project was renamed or moved, with references on disk and cached assets already updated
+class AssetRenamedEvent : public Event
+{
+public:
+	AssetRenamedEvent(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+		:m_OldPath(oldPath), m_NewPath(newPath)
+	{}
+
+	// Project-relative
+	const std::filesystem::path& GetOldPath() const { return m_OldPath; }
+	const std::filesystem::path& GetNewPath() const { return m_NewPath; }
+
+	std::string to_string() const override
+	{
+		return "AssetRenamedEvent: " + m_OldPath.string() + " to " + m_NewPath.string();
+	}
+
+	EVENT_CLASS_TYPE(ASSET_RENAMED);
+	EVENT_CLASS_CATEGORY(EventCategory::FILE);
+
+private:
+	std::filesystem::path m_OldPath;
+	std::filesystem::path m_NewPath;
+};

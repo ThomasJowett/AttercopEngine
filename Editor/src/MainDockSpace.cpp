@@ -50,6 +50,7 @@
 #include "Renderer/RenderCommand.h"
 #include "Events/SceneEvent.h"
 #include "Events/ApplicationEvent.h"
+#include "Utilities/FileUtils.h"
 #include "ImGui/ImGuiShortcut.h"
 
 std::weak_ptr<Layer> MainDockSpace::s_CurrentlyFocusedPanel;
@@ -221,6 +222,12 @@ void MainDockSpace::OnEvent(Event& event)
 				m_History->MarkSaved();
 			}
 			WebProject::Sync();
+			return false;
+		});
+	dispatcher.Dispatch<AssetRenamedEvent>([this](AssetRenamedEvent& e)
+		{
+			if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(m_HistoryScene, e.GetOldPath(), e.GetNewPath(), Application::GetOpenDocumentDirectory()))
+				m_HistoryScene = *renamed;
 			return false;
 		});
 	dispatcher.Dispatch<SceneChangedEvent>([this](SceneChangedEvent e)

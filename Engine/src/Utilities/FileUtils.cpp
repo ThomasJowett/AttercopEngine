@@ -123,3 +123,21 @@ std::optional<std::string> FileUtils::MatchReference(const std::string& referenc
 		return reference.substr(path.size());
 	return std::nullopt;
 }
+
+std::optional<std::filesystem::path> FileUtils::RenamedPath(const std::filesystem::path& path, const std::filesystem::path& oldPath,
+	const std::filesystem::path& newPath, const std::filesystem::path& projectDirectory)
+{
+	if (path.empty() || oldPath.empty())
+		return std::nullopt;
+
+	const bool absolute = path.is_absolute();
+	const std::string reference = NormalisePath(absolute ? RelativePath(path, projectDirectory) : path);
+	std::optional<std::string> rest = MatchReference(reference, NormalisePath(oldPath));
+	if (!rest)
+		return std::nullopt;
+
+	std::filesystem::path renamed = NormalisePath(newPath) + *rest;
+	if (absolute)
+		renamed = projectDirectory.empty() ? std::filesystem::absolute(renamed) : std::filesystem::absolute(projectDirectory / renamed);
+	return renamed.make_preferred();
+}

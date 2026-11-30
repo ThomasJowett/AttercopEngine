@@ -37,8 +37,6 @@ private:
 private:
 	bool* m_Show;
 
-	std::filesystem::path m_FilePath;
-
 	Ref<StaticMesh> m_Mesh;
 
 	// Edited copy of the mesh's default materials, only written back on save

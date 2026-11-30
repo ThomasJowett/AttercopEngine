@@ -10,13 +10,13 @@
 #include "ImGui/ImGuiShortcut.h"
 
 SpriteSheetView::SpriteSheetView(bool* show, std::filesystem::path filepath)
-	:View("SpriteSheetView"), m_Show(show), m_Filepath(filepath)
+	:View("SpriteSheetView", filepath), m_Show(show)
 {
 }
 
 void SpriteSheetView::OnAttach()
 {
-	m_WindowName = ICON_FA_PHOTO_FILM + std::string(" " + m_Filepath.filename().string());
+	SetWindowName(ICON_FA_PHOTO_FILM);
 
 	m_SpriteSheet = AssetManager::GetAsset<SpriteSheet>(m_Filepath);
 	if (!m_SpriteSheet || m_SpriteSheet->IsMissing())
@@ -57,10 +57,10 @@ void SpriteSheetView::OnImGuiRender()
 	{
 		if (m_Dirty)
 		{
-			ImGui::OpenPopup(("Save Prompt " + m_WindowName).c_str());
+			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
 		}
 
-		if (ImGui::BeginPopupModal(("Save Prompt " + m_WindowName).c_str()))
+		if (ImGui::BeginPopupModal(GetPopupName("Save Prompt").c_str()))
 		{
 			ImGui::TextUnformatted("Save unsaved changes?");
 			if (ImGui::Button("Save"))
@@ -618,4 +618,11 @@ void SpriteSheetView::GetListOfAnimations()
 	}
 	while (m_SelectedAnimation >= (int)m_AnimationsSorted.size() && m_SelectedAnimation > 0)
 		m_SelectedAnimation--;
+}
+
+void SpriteSheetView::OnFileRenamed(const std::filesystem::path& newPath)
+{
+	View::OnFileRenamed(newPath);
+	if (m_LocalSpriteSheet && m_SpriteSheet)
+		m_LocalSpriteSheet->SetCopyFilepath(m_SpriteSheet->GetFilepath());
 }

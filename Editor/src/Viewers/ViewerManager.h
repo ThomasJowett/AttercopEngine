@@ -33,12 +33,29 @@ enum class FileType
 class View : public Layer
 {
 public:
-	View(std::string name)
-		:Layer(name) {}
+	View(const std::string& name, const std::filesystem::path& filepath);
 	virtual ~View() = default;
-	const std::string& GetWindowName() { return m_WindowName; }
+	const std::string& GetWindowName() const { return m_WindowName; }
+	const std::filesystem::path& GetFilepath() const { return m_Filepath; }
+	const std::string& GetWindowId() const { return m_WindowId; }
+
+	// Follows the viewer's file to newPath: the path and the window title
+	virtual void OnFileRenamed(const std::filesystem::path& newPath);
+	// Repoints paths to other files that the viewer keeps itself; both paths are project-relative
+	virtual void OnReferenceRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 protected:
+	// The title is the icon and file name, followed by an ImGui ID that stays the same when the file is renamed
+	void SetWindowName(const char* icon);
+	// The title of a window the viewer opens, such as its save prompt, with an ID of its own
+	std::string GetPopupName(const char* label) const;
+
+	std::filesystem::path m_Filepath;
 	std::string m_WindowName;
+private:
+	std::string GetDisplayTitle() const;
+
+	std::string m_Icon;
+	std::string m_WindowId;
 };
 
 class ViewerManager
@@ -50,6 +67,9 @@ public:
 	static void OpenViewer(const std::filesystem::path& assetPath, int line, const std::string& errorMessage = {});
 	static void CloseViewer(const std::filesystem::path& assetPath);
 	static void CloseAll();
+
+	// Moves viewers of oldPath, or of files inside it when it's a folder, to the new path; both paths are project-relative
+	static void OnAssetRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 
 	// The text of an open script with unsaved edits, so searches can match what's on screen
 	static std::optional<std::string> GetUnsavedText(const std::filesystem::path& assetPath);

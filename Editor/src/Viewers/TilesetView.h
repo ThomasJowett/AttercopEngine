@@ -15,14 +15,13 @@ public:
 
 	virtual void OnAttach() override;
 	virtual void OnImGuiRender() override;
+	virtual void OnFileRenamed(const std::filesystem::path& newPath) override;
 	// Inherited via ISaveable
 	virtual void Save() override;
 	virtual void SaveAs() override;
 	virtual bool NeedsSaving() override { return m_Dirty; }
 private:
 	bool* m_Show;
-
-	std::filesystem::path m_Filepath;
 
 	Ref<Tileset> m_Tileset;
 	Ref<Tileset> m_LocalTileset;
