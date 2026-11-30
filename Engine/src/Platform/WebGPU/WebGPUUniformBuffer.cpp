@@ -5,7 +5,6 @@
 #include "Renderer/RenderCommand.h"
 
 WebGPUUniformBuffer::WebGPUUniformBuffer(uint32_t size, uint32_t binding)
-	: m_Binding(binding)
 {
 	m_BufferDesc.usage = wgpu::BufferUsage::CopyDst | wgpu::BufferUsage::Uniform;
 	m_BufferDesc.size = size;

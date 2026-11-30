@@ -96,7 +96,6 @@ BehaviourTree::Node::Status BehaviourTree::CustomTask::update(float deltaTime)
 	if (m_OnStateUpdateFunc)
 	{
 		sol::protected_function_result result = m_OnStateUpdateFunc->call(deltaTime);
-		auto type = result.get_type();
 		if (!result.valid())
 		{
 			sol::error error = result;

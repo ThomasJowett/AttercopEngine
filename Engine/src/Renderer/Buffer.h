@@ -45,10 +45,10 @@ struct BufferElement
 	bool normalized;
 
 	BufferElement()
-		:name(""), type(ShaderDataType::None), normalized(false), size(0), offset(0) {}
+		:name(""), type(ShaderDataType::None), offset(0), size(0), normalized(false) {}
 
 	BufferElement(ShaderDataType type, const std::string& name, bool normalized = false)
-		:name(name), type(type), normalized(normalized), size(ShaderDataTypeSize(type)), offset(0) {}
+		:name(name), type(type), offset(0), size(ShaderDataTypeSize(type)), normalized(normalized) {}
 
 	uint32_t Count() const
 	{

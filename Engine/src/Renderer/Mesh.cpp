@@ -25,7 +25,7 @@ Mesh::Mesh(const std::vector<float>& vertices, const std::vector<uint32_t>& indi
 }
 
 Mesh::Mesh(const std::vector<float>& vertices, const std::vector<uint32_t>& indices, const std::vector<Submesh>& submeshes, const std::vector<Ref<Material>>& materials, const BufferLayout& layout)
-	:m_Vertices(vertices), m_Indices(indices), m_Submeshes(submeshes), m_Materials(materials), m_VertexLayout(layout)
+	:m_Submeshes(submeshes), m_Materials(materials), m_Vertices(vertices), m_Indices(indices), m_VertexLayout(layout)
 {
 	CreateBuffers();
 	CalculateBounds();

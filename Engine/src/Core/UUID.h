@@ -11,7 +11,8 @@ public:
 	// A new random ID, never nil
 	Uuid();
 	Uuid(uint64_t lo, uint64_t hi) :m_Lo(lo), m_Hi(hi) {}
-	Uuid(const Uuid& rhs) : m_Lo(rhs.m_Lo), m_Hi(rhs.m_Hi) {}
+	Uuid(const Uuid&) = default;
+	Uuid& operator=(const Uuid&) = default;
 
 	// The all-zero ID, meaning "none"
 	static Uuid Nil() { return Uuid(0, 0); }

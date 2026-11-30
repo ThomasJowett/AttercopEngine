@@ -4,7 +4,7 @@
 void Box2DDebugDraw::DrawPolygon(const b2Vec2* vertices, int32 vertexCount, const b2Color& color)
 {
 	std::vector<Vector3f> verticesVec;
-	for (size_t i = 0; i < vertexCount; i++)
+	for (int32 i = 0; i < vertexCount; i++)
 	{
 		verticesVec.push_back(Vector3f(vertices[i].x, vertices[i].y, 1.0f));
 	}
@@ -14,7 +14,7 @@ void Box2DDebugDraw::DrawPolygon(const b2Vec2* vertices, int32 vertexCount, cons
 void Box2DDebugDraw::DrawSolidPolygon(const b2Vec2* vertices, int32 vertexCount, const b2Color& color)
 {
 	std::vector<Vector3f> verticesVec;
-	for (size_t i = 0; i < vertexCount; i++)
+	for (int32 i = 0; i < vertexCount; i++)
 	{
 		verticesVec.push_back(Vector3f(vertices[i].x, vertices[i].y, 1.0f));
 	}
@@ -45,7 +45,7 @@ void Box2DDebugDraw::DrawPoint(const b2Vec2& p, float size, const b2Color& color
 
 void Box2DDebugDraw::DrawParticles(const b2Vec2* centers, float radius, const b2ParticleColor* colors, int32 count)
 {
-	for (size_t i = 0; i < count; i++)
+	for (int32 i = 0; i < count; i++)
 	{
 		Matrix4x4 transform = Matrix4x4::Translate(Vector3f(centers[i].x, centers[i].y, 1.0f));
 		Renderer2D::DrawCircle(transform, Colour(colors[i].r, colors[i].g, colors[i].b, 1.0f));

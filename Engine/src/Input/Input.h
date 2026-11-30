@@ -12,6 +12,7 @@ class Input
 {
 public: 
 	Input(GLFWwindow* windowHandle);
+	virtual ~Input() = default;
 
 	inline static bool IsKeyPressed(int keycode) { return s_Instance->IsKeyPressedImpl(keycode); }
 

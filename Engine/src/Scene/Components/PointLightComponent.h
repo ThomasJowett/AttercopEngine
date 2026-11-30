@@ -14,6 +14,7 @@ struct PointLightComponent
 	bool castsShadows = true;
 	PointLightComponent() = default;
 	PointLightComponent(const PointLightComponent&) = default;
+	PointLightComponent& operator=(const PointLightComponent&) = default;
 
 	static void Describe(Reflection::Builder<PointLightComponent>& c);
 };

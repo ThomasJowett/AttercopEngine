@@ -16,7 +16,6 @@ public:
 	wgpu::Buffer GetBuffer() const { return m_UniformBuffer; }
 	uint64_t GetSize() const { return m_BufferDesc.size; }
 private:
-	uint32_t m_Binding;
 	wgpu::BufferDescriptor m_BufferDesc;
 	wgpu::Buffer m_UniformBuffer;
 

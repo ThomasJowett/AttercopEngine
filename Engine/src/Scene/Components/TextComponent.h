@@ -11,6 +11,7 @@ struct TextComponent
 {
 	TextComponent() = default;
 	TextComponent(const TextComponent&) = default;
+	TextComponent& operator=(const TextComponent&) = default;
 
 	std::string text;
 	Ref<Font> font = Font::GetDefaultFont();

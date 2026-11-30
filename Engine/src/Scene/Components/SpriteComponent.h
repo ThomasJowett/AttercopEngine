@@ -20,6 +20,7 @@ struct SpriteComponent
 
 	SpriteComponent() = default;
 	SpriteComponent(const SpriteComponent&) = default;
+	SpriteComponent& operator=(const SpriteComponent&) = default;
 
 	// Loads the texture from texturePath on first use; the scene loader leaves it unloaded when the sprite atlas covers it
 	const Ref<Texture2D>& GetTexture()

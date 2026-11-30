@@ -449,7 +449,7 @@ entt::entity SceneGraph::FindEntity(const std::vector<std::string>& path, entt::
 				return entity;
 			else
 			{
-				int i = 1;
+				size_t i = 1;
 				entt::entity child = hierarchyComp.firstChild;
 				while (child != entt::null && registry.valid(child) && i < path.size())
 				{

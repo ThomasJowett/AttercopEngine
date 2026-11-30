@@ -8,11 +8,6 @@ static GLenum TextureTarget(bool multisampled)
 	return multisampled ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
 }
 
-static void CreateTextures(bool multisampled, uint32_t* outID, size_t count)
-{
-	glCreateTextures(TextureTarget(multisampled), (GLsizei)count, outID);
-}
-
 static void BindTexture(bool multisampled, uint32_t id)
 {
 	glBindTexture(TextureTarget(multisampled), id);
@@ -64,7 +59,7 @@ static GLenum TextureFormatToOpenGlTextureFormat(FrameBufferTextureFormat format
 }
 
 OpenGLFrameBuffer::OpenGLFrameBuffer(const FrameBufferSpecification& specification)
-	:m_Specification(specification), m_RendererID(0), m_DepthAttachment(0)
+	:m_RendererID(0), m_DepthAttachment(0), m_Specification(specification)
 {
 	for (auto spec : m_Specification.attachments.attachments)
 	{

@@ -6,6 +6,7 @@ struct StackLayoutComponent
 {
 	StackLayoutComponent() = default;
 	StackLayoutComponent(const StackLayoutComponent&) = default;
+	StackLayoutComponent& operator=(const StackLayoutComponent&) = default;
 
 	bool horizontal = false;
 

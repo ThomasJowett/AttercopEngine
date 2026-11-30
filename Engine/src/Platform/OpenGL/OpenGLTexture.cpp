@@ -100,7 +100,7 @@ OpenGLTexture2D::OpenGLTexture2D(uint32_t width, uint32_t height, Format format,
 }
 
 OpenGLTexture2D::OpenGLTexture2D(const std::filesystem::path& path)
-	:m_InternalFormat(GL_FALSE), m_DataFormat(GL_FALSE), m_Height(0), m_Width(0)
+	:m_Width(0), m_Height(0), m_InternalFormat(GL_FALSE), m_DataFormat(GL_FALSE)
 {
 	PROFILE_FUNCTION();
 

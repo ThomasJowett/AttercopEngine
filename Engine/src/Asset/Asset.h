@@ -14,6 +14,8 @@ class TextureLibrary2D;
 class Asset
 {
 public:
+	virtual ~Asset() = default;
+
 	virtual const std::filesystem::path& GetFilepath() const { return m_Filepath; };
 
 	virtual bool Load(const std::filesystem::path& filepath) = 0;

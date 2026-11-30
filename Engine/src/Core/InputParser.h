@@ -81,5 +81,5 @@ private:
 	std::vector<std::string> m_Tokens;
 	std::string m_WorkingDirectory;
 
-	mutable int m_TokensFound = 0;
+	mutable size_t m_TokensFound = 0;
 };

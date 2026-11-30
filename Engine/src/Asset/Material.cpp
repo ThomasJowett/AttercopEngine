@@ -22,7 +22,7 @@ Material::Material(const std::filesystem::path& filepath, const std::vector<uint
 }
 
 Material::Material(const std::string& shader, Colour tint)
-	:m_Shader(shader), m_Tint(tint), Asset()
+	:Asset(), m_Shader(shader), m_Tint(tint)
 {
 }
 

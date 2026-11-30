@@ -130,7 +130,7 @@ bool Triangulation::IsClockwiseWinding(const std::vector<Vector2f>& vertices)
 {
 	float totalArea = 0.0f;
 
-	for (int i = 0; i < vertices.size(); i++)
+	for (size_t i = 0; i < vertices.size(); i++)
 	{
 		Vector2f a = vertices[i];
 		Vector2f b = vertices[(i + 1) % vertices.size()];

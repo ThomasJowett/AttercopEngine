@@ -57,6 +57,8 @@ private:
 	bool m_SurfaceAcquired = false;
 	bool m_NeedsConfigure = false;
 	bool m_NeedsNewSurface = false;
+#ifdef __EMSCRIPTEN__
 	bool m_Initialized = false;
+#endif
 	bool m_SwapchainRenderedThisFrame = false;
 };

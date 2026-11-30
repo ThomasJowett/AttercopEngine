@@ -12,6 +12,7 @@ struct BillboardComponent
 
 	BillboardComponent() = default;
 	BillboardComponent(const BillboardComponent&) = default;
+	BillboardComponent& operator=(const BillboardComponent&) = default;
 
 	Orientation orientation = Orientation::Camera;
 	static void Describe(Reflection::Builder<BillboardComponent>& c);

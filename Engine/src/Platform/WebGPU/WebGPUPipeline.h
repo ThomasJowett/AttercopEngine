@@ -35,10 +35,8 @@ private:
 	};
 	std::unordered_map<uint32_t, std::vector<Binding>> m_Bindings; // set -> bindings
 
-	bool m_TransparencyEnabled = false;
 	//uint32_t m_VertexArray = -1;
 	BufferLayout m_VertexBufferLayout;
-	bool m_BackfaceCull = true;
 
 	Ref<Shader> m_Shader = nullptr;
 

@@ -111,7 +111,7 @@ WebGPUTexture2D::WebGPUTexture2D(uint32_t width, uint32_t height, Format format,
 }
 
 WebGPUTexture2D::WebGPUTexture2D(const std::filesystem::path& path)
-	:m_Height(0), m_Width(0)
+	:m_Width(0), m_Height(0)
 {
 	PROFILE_FUNCTION();
 
@@ -143,7 +143,7 @@ WebGPUTexture2D::WebGPUTexture2D(const std::filesystem::path& path)
 }
 
 WebGPUTexture2D::WebGPUTexture2D(const std::filesystem::path& filepath, const std::vector<uint8_t>& imageData)
-	:m_Height(0), m_Width(0)
+	:m_Width(0), m_Height(0)
 {
 	PROFILE_FUNCTION();
 	m_Filepath = filepath;
@@ -292,7 +292,7 @@ bool WebGPUTexture2D::Reload()
 {
 	if (m_Filepath.empty() || m_Filepath == "NO DATA")
 	{
-		ReplaceTexture([this]() { return false; });
+		ReplaceTexture([]() { return false; });
 		return false;
 	}
 	return ReplaceTexture([this]() { return LoadTextureFromFile(); });
@@ -429,7 +429,7 @@ int WebGPUTexture2D::ReadPixel(uint32_t x, uint32_t y)
 	// pointer into it, so discarding the return value here leaves that pointer dangling (this was the
 	// cause of the crash-on-click: the callback closure was destroyed before wgpu ever invoked it).
 	m_ReadPixelCallbackHandle = m_ReadbackBuffer.mapAsync(wgpu::MapMode::Read, 0, bufferSize,
-		[weakSelf, bufferSize](wgpu::BufferMapAsyncStatus status)
+		[weakSelf](wgpu::BufferMapAsyncStatus status)
 		{
 			Ref<WebGPUTexture2D> self = weakSelf.lock();
 			if (!self)

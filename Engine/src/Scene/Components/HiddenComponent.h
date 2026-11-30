@@ -6,6 +6,7 @@ struct HiddenComponent
 {
 	HiddenComponent() = default;
 	HiddenComponent(const HiddenComponent&) = default;
+	HiddenComponent& operator=(const HiddenComponent&) = default;
 
 	bool hidden = true;
 

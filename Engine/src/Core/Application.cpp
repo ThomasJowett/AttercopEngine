@@ -31,9 +31,9 @@
 #include <chrono>
 #include <cstdlib>
 
-#ifndef DEBUG
+#if defined(_MSC_VER) && !defined(DEBUG)
 #pragma comment(linker, "/SUBSYSTEM:windows /ENTRY:mainCRTStartup")
-#endif // !DEBUG
+#endif
 
 #if defined(_WIN32)
 #include <crtdbg.h>

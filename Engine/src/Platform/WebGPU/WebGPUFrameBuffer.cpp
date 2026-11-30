@@ -59,8 +59,6 @@ void WebGPUFrameBuffer::Generate()
 		return;
 	}
 
-	bool multisample = m_Specification.samples > 1;
-
 	// Attachments
 	for (auto& spec : m_Specification.attachments.attachments)
 	{
