@@ -393,29 +393,59 @@ void SetSceneSettingCommand::Redo(Scene& scene)
 	Set(scene, m_Setting, m_After);
 }
 
+namespace
+{
+	// The setting's name in the history and its edit key
+	struct SettingNames { const char* step; const char* key; };
+
+	SettingNames NamesOf(SetSceneSettingCommand::Setting setting)
+	{
+		using Setting = SetSceneSettingCommand::Setting;
+		switch (setting)
+		{
+		case Setting::Gravity: return { "Edit Gravity", "Gravity" };
+		case Setting::PixelsPerUnit: return { "Edit Pixels Per Unit", "PixelsPerUnit" };
+		case Setting::AmbientColour: return { "Edit Ambient Colour", "AmbientColour" };
+		case Setting::AmbientIlluminance: return { "Edit Ambient Illuminance", "AmbientIlluminance" };
+		case Setting::Exposure: return { "Edit Exposure", "Exposure" };
+		}
+		return { "Edit Scene Setting", "" };
+	}
+}
+
 std::string SetSceneSettingCommand::GetName() const
 {
-	return m_Setting == Setting::Gravity ? "Edit Gravity" : "Edit Pixels Per Unit";
+	return NamesOf(m_Setting).step;
 }
 
 EditKey SetSceneSettingCommand::KeyOf(Setting setting)
 {
-	return EditKey({}, nullptr, setting == Setting::Gravity ? "Gravity" : "PixelsPerUnit");
+	return EditKey({}, nullptr, NamesOf(setting).key);
 }
 
 Reflection::Value SetSceneSettingCommand::Get(Scene& scene, Setting setting)
 {
-	if (setting == Setting::Gravity)
-		return Reflection::Value(scene.GetGravity());
-	return Reflection::Value(scene.GetPixelsPerUnit());
+	switch (setting)
+	{
+	case Setting::Gravity: return Reflection::Value(scene.GetGravity());
+	case Setting::PixelsPerUnit: return Reflection::Value(scene.GetPixelsPerUnit());
+	case Setting::AmbientColour: return Reflection::Value(scene.GetLighting().ambientColour);
+	case Setting::AmbientIlluminance: return Reflection::Value(scene.GetLighting().ambientIlluminance);
+	case Setting::Exposure: return Reflection::Value(scene.GetLighting().exposure);
+	}
+	return Reflection::Value();
 }
 
 void SetSceneSettingCommand::Set(Scene& scene, Setting setting, const Reflection::Value& value)
 {
-	if (setting == Setting::Gravity)
-		scene.SetGravity(value.As<Vector2f>());
-	else
-		scene.SetPixelsPerUnit(value.As<uint32_t>());
+	switch (setting)
+	{
+	case Setting::Gravity: scene.SetGravity(value.As<Vector2f>()); break;
+	case Setting::PixelsPerUnit: scene.SetPixelsPerUnit(value.As<uint32_t>()); break;
+	case Setting::AmbientColour: scene.GetLighting().ambientColour = value.As<Colour>(); break;
+	case Setting::AmbientIlluminance: scene.GetLighting().ambientIlluminance = value.As<float>(); break;
+	case Setting::Exposure: scene.GetLighting().exposure = value.As<float>(); break;
+	}
 }
 
 SetTilesCommand::SetTilesCommand(Entity tilemap)

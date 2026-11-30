@@ -9,6 +9,7 @@
 #include "Interfaces/ISaveable.h"
 
 #include "Asset/Shader.h"
+#include "Renderer/Lighting.h"
 
 #include "HierarchyPanel.h"
 #include "ImGui/ImGuiTilemapEditor.h"
@@ -81,6 +82,13 @@ private:
 	void BuildGizmoPivot(Scene& scene, const std::vector<GizmoTransform::Item>& targets);
 	// What frustum culling tests: one box per submesh for static meshes, otherwise one per entity
 	void DrawBoundingBoxes();
+	// Hair lines in each selected light's colour: the range sphere and the spot cone
+	void DrawSelectedLightShapes(Scene& scene);
+	// A gizmo-style arrow along each selected directional and spot light, in its colour
+	void DrawSelectedLightArrows(Scene& scene, const ImVec2& windowPos);
+	// An icon at each camera, and at each light in its colour when lighting is shown; returns the one under
+	// the mouse, drawn last so on top
+	Entity DrawIcons(Scene& scene, const ImVec2& windowPos);
 
 private:
 	bool* m_Show;
@@ -113,7 +121,11 @@ private:
 	bool m_ShowLighting = true;
 	bool m_ShowReflections = true;
 
-	int m_SelectedViewportShading = 0;
+	// Only this viewport's own view; the camera preview and Play are always lit
+	ViewportShadingMode m_ShadingMode = ViewportShadingMode::Lit;
+	// From this viewport's last scene render, for the statistics
+	uint32_t m_LightsInView = 0;
+	uint32_t m_LightsDrawn = 0;
 
 	// Copy, paste and the other selection commands go through the Hierarchy
 	Ref<HierarchyPanel> m_HierarchyPanel;

@@ -37,6 +37,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <optional>
 
 ViewportPanel::ViewportPanel(bool* show, Ref<HierarchyPanel> hierarchyPanel, Ref<EntitySelection> selection, Ref<TilemapEditor> tilemapEditor, Ref<SceneHistory> history)
@@ -76,6 +77,7 @@ void ViewportPanel::OnAttach()
 	Settings::SetDefaultBool("Viewport", "ShowLighting", true);
 	Settings::SetDefaultBool("Viewport", "ShowReflections", true);
 	Settings::SetDefaultBool("Viewport", "Is2D", true);
+	Settings::SetDefaultValue("Viewport", "Shading", "Lit");
 
 	m_ShowCollision = Settings::GetBool("Viewport", "ShowCollision");
 	m_ShowFrameRate = Settings::GetBool("Viewport", "ShowFps");
@@ -86,6 +88,8 @@ void ViewportPanel::OnAttach()
 	m_ShowLighting = Settings::GetBool("Viewport", "ShowLighting");
 	m_ShowReflections = Settings::GetBool("Viewport", "ShowReflections");
 	m_Is2DMode = Settings::GetBool("Viewport", "Is2D");
+	const char* shading = Settings::GetValue("Viewport", "Shading");
+	m_ShadingMode = shading && std::strcmp(shading, "Unlit") == 0 ? ViewportShadingMode::Unlit : ViewportShadingMode::Lit;
 	m_CameraController.SwitchCamera(!m_Is2DMode);
 }
 
@@ -100,6 +104,7 @@ void ViewportPanel::OnDetach()
 	Settings::SetBool("Viewport", "ShowLighting", m_ShowLighting);
 	Settings::SetBool("Viewport", "ShowReflections", m_ShowReflections);
 	Settings::SetBool("Viewport", "Is2D", m_Is2DMode);
+	Settings::SetValue("Viewport", "Shading", m_ShadingMode == ViewportShadingMode::Unlit ? "Unlit" : "Lit");
 }
 
 void ViewportPanel::OnUpdate(float deltaTime)
@@ -150,6 +155,8 @@ void ViewportPanel::OnUpdate(float deltaTime)
 	{
 		auto [view, projection] = SceneManager::CurrentScene()->GetPrimaryCameraViewProjection();
 		Renderer::RenderScene(SceneManager::CurrentScene(), view, projection, m_Framebuffer);
+		m_LightsInView = Renderer::GetStats().lightsInView;
+		m_LightsDrawn = Renderer::GetStats().lightsDrawn;
 		m_Framebuffer->UnBind();
 
 		if (sceneState == SceneState::Play)
@@ -163,7 +170,10 @@ void ViewportPanel::OnUpdate(float deltaTime)
 	}
 	else if (sceneState == SceneState::SimulatePause || sceneState == SceneState::Edit || sceneState == SceneState::Simulate)
 	{
-		Renderer::RenderScene(SceneManager::CurrentScene(), m_CameraController.GetTransformMatrix(), m_CameraController.GetCamera()->GetProjectionMatrix(), m_Framebuffer);
+		Renderer::RenderScene(SceneManager::CurrentScene(), m_CameraController.GetTransformMatrix(), m_CameraController.GetCamera()->GetProjectionMatrix(),
+			m_Framebuffer, m_ShadingMode);
+		m_LightsInView = Renderer::GetStats().lightsInView;
+		m_LightsDrawn = Renderer::GetStats().lightsDrawn;
 		m_Framebuffer->UnBind();
 
 		if (sceneState == SceneState::Simulate)
@@ -412,19 +422,8 @@ void ViewportPanel::OnUpdate(float deltaTime)
 				Renderer2D::DrawHairLine(frontBottomLeft, backBottomLeft, Colours::SILVER, (int)entity);
 			});
 
-		SceneManager::CurrentScene()->GetRegistry().view<TransformComponent, PointLightComponent>().each(
-			[](const auto entity, auto& transformComp, auto& pointLightComp)
-			{
-				Matrix4x4 scale = Matrix4x4::Scale(Vector3f(pointLightComp.range, pointLightComp.range, pointLightComp.range));
-				Renderer2D::DrawHairLineCircle(Matrix4x4::Translate(transformComp.GetWorldPosition())
-					* scale, 60, pointLightComp.colour, (int)entity);
-
-				Renderer2D::DrawHairLineCircle(Matrix4x4::Translate(transformComp.GetWorldPosition())
-					* Matrix4x4::RotateX((float)PIDIV2) * scale, 60, pointLightComp.colour, (int)entity);
-
-				Renderer2D::DrawHairLineCircle(Matrix4x4::Translate(transformComp.GetWorldPosition())
-					* Matrix4x4::RotateY((float)PIDIV2) * scale, 60, pointLightComp.colour, (int)entity);
-			});
+		if (m_ShowLighting)
+			DrawSelectedLightShapes(*SceneManager::CurrentScene());
 
 		if (m_ShowBoundingBoxes)
 			DrawBoundingBoxes();
@@ -637,9 +636,22 @@ void ViewportPanel::OnImGuiRender()
 				ImGui::MenuItem("Bounding Boxes", "", &m_ShowBoundingBoxes);
 				ImGui::MenuItem("Grid", "", &m_ShowGrid);
 				ImGui::MenuItem("Shadows", "", &m_ShowShadows, false);
-				ImGui::MenuItem("Lighting", "", &m_ShowLighting, false);
+				ImGui::MenuItem("Lighting", "", &m_ShowLighting);
+				ImGui::Tooltip("Light icons, and the shapes of the selected lights");
 				ImGui::MenuItem("Reflections", "", &m_ShowReflections, false);
 
+				ImGui::EndMenu();
+			}
+
+			// Named after the current mode
+			if (ImGui::BeginMenu(m_ShadingMode == ViewportShadingMode::Lit ? "Lit###Shading" : "Unlit###Shading"))
+			{
+				if (ImGui::MenuItem("Lit", "", m_ShadingMode == ViewportShadingMode::Lit))
+					m_ShadingMode = ViewportShadingMode::Lit;
+				ImGui::Tooltip("Meshes lit by the scene's lights");
+				if (ImGui::MenuItem("Unlit", "", m_ShadingMode == ViewportShadingMode::Unlit))
+					m_ShadingMode = ViewportShadingMode::Unlit;
+				ImGui::Tooltip("Meshes drawn without lighting, to check textures. The camera preview and Play stay lit");
 				ImGui::EndMenu();
 			}
 
@@ -813,6 +825,13 @@ void ViewportPanel::OnImGuiRender()
 
 			Scene& gizmoScene = *SceneManager::CurrentScene();
 			Entity selectedEntity = GetSingleSelected(gizmoScene);
+
+			// Under the gizmo, and ahead of the ID buffer for clicks
+			if (m_ShowLighting)
+				DrawSelectedLightArrows(gizmoScene, window_pos);
+			Entity iconHovered = DrawIcons(gizmoScene, window_pos);
+			if (iconHovered && m_ViewportHovered && !m_TilemapEditor->IsHovered())
+				m_HoveredEntity = iconHovered;
 
 			// Draw a camera preview if the one selected entity has a camera
 			if (selectedEntity && selectedEntity.HasComponent<CameraComponent>() && selectedEntity.HasComponent<TransformComponent>())
@@ -1022,7 +1041,7 @@ void ViewportPanel::OnImGuiRender()
 
 		if (m_ShowStats)
 		{
-			char statsLines[9][32];
+			char statsLines[11][32];
 			snprintf(statsLines[0], sizeof(statsLines[0]), "Draw Calls: %i", Renderer2D::GetStats().drawCalls + Renderer::GetStats().drawCalls);
 			snprintf(statsLines[1], sizeof(statsLines[1]), "Quad Count: %i", Renderer2D::GetStats().quadCount);
 			snprintf(statsLines[2], sizeof(statsLines[2]), "Culled Quads: %i", Renderer2D::GetStats().culledQuadCount);
@@ -1032,6 +1051,8 @@ void ViewportPanel::OnImGuiRender()
 			snprintf(statsLines[6], sizeof(statsLines[6]), "Mesh Count: %i", Renderer::GetStats().meshCount);
 			snprintf(statsLines[7], sizeof(statsLines[7]), "Culled Meshes: %i", Renderer::GetStats().culledMeshCount);
 			snprintf(statsLines[8], sizeof(statsLines[8]), "Culled Strings: %i", Renderer2D::GetStats().culledStringCount);
+			snprintf(statsLines[9], sizeof(statsLines[9]), "Lights In View: %u", m_LightsInView);
+			snprintf(statsLines[10], sizeof(statsLines[10]), "Lights Drawn: %u", m_LightsDrawn);
 
 			ImVec2 statsBoxSize(0.0f, 0.0f);
 			for (const char* line : statsLines)
@@ -1756,4 +1777,192 @@ void ViewportPanel::FrameSelectedEntities()
 
 	if (worldBounds.IsValid())
 		m_CameraController.Frame(worldBounds);
+}
+
+/* ------------------------------------------------------------------------------------------------------------------ */
+
+// The way a light shines: its world -Z, as the renderer uses
+static Vector3f LightDirection(const TransformComponent& transformComp)
+{
+	const Matrix4x4& world = transformComp.GetWorldMatrix();
+	const Vector3f forward(-world(0, 2), -world(1, 2), -world(2, 2));
+	return forward.Magnitude() > 1e-6f ? forward.GetNormalized() : Vector3f(0.0f, 0.0f, -1.0f);
+}
+
+// A rotation whose Z is the direction, for drawing circles around it
+static Matrix4x4 AxisRotation(const Vector3f& direction)
+{
+	const Vector3f up = std::abs(direction.y) < 0.99f ? Vector3f(0.0f, 1.0f, 0.0f) : Vector3f(1.0f, 0.0f, 0.0f);
+	const Vector3f right = Vector3f::Cross(up, direction).GetNormalized();
+	const Vector3f along = Vector3f::Cross(direction, right);
+
+	Matrix4x4 rotation;
+	rotation.m[0][0] = right.x;		rotation.m[0][1] = along.x;		rotation.m[0][2] = direction.x;
+	rotation.m[1][0] = right.y;		rotation.m[1][1] = along.y;		rotation.m[1][2] = direction.y;
+	rotation.m[2][0] = right.z;		rotation.m[2][1] = along.z;		rotation.m[2][2] = direction.z;
+	return rotation;
+}
+
+void ViewportPanel::DrawSelectedLightShapes(Scene& scene)
+{
+	for (Entity entity : m_Selection->Resolve(scene))
+	{
+		const TransformComponent* transformComp = entity.TryGetComponent<TransformComponent>();
+		if (!transformComp || scene.GetRegistry().all_of<HiddenInHierarchyMarker>(entity.GetHandle()))
+			continue;
+
+		const Vector3f position = transformComp->GetWorldMatrix().ExtractTranslation();
+		const Vector3f direction = LightDirection(*transformComp);
+		const int entityId = (int)entity.GetHandle();
+
+		if (const PointLightComponent* light = entity.TryGetComponent<PointLightComponent>())
+		{
+			const Colour colour(light->colour.r, light->colour.g, light->colour.b, 1.0f);
+			const Matrix4x4 scale = Matrix4x4::Scale(Vector3f(light->range, light->range, light->range));
+			Renderer2D::DrawHairLineCircle(Matrix4x4::Translate(position) * scale, 60, colour, entityId);
+			Renderer2D::DrawHairLineCircle(Matrix4x4::Translate(position) * Matrix4x4::RotateX((float)PIDIV2) * scale, 60, colour, entityId);
+			Renderer2D::DrawHairLineCircle(Matrix4x4::Translate(position) * Matrix4x4::RotateY((float)PIDIV2) * scale, 60, colour, entityId);
+		}
+
+		if (const SpotLightComponent* light = entity.TryGetComponent<SpotLightComponent>())
+		{
+			const Colour colour(light->colour.r, light->colour.g, light->colour.b, 1.0f);
+
+			// The outer cone, its sides as long as the range
+			const float outer = light->GetClampedOuterAngle();
+			const float radius = light->range * std::sin(outer);
+			const Vector3f centre = position + direction * (light->range * std::cos(outer));
+			const Matrix4x4 rotation = AxisRotation(direction);
+			Renderer2D::DrawHairLineCircle(Matrix4x4::Translate(centre) * rotation * Matrix4x4::Scale(Vector3f(radius, radius, radius)), 60, colour, entityId);
+
+			const Vector3f right(rotation.m[0][0], rotation.m[1][0], rotation.m[2][0]);
+			const Vector3f along(rotation.m[0][1], rotation.m[1][1], rotation.m[2][1]);
+			for (const Vector3f& side : { right, right * -1.0f, along, along * -1.0f })
+				Renderer2D::DrawHairLine(position, centre + side * radius, colour, entityId);
+		}
+	}
+}
+
+void ViewportPanel::DrawSelectedLightArrows(Scene& scene, const ImVec2& windowPos)
+{
+	const Matrix4x4 projection = m_CameraController.GetCamera()->GetProjectionMatrix();
+	const Matrix4x4 viewProjection = projection * Matrix4x4::Inverse(m_CameraController.GetTransformMatrix());
+	// World size of one pixel at a clip w of one
+	const float pixelAtUnitDepth = (m_ViewportSize.y > 0.0f && projection.m[1][1] != 0.0f) ? 2.0f / (std::abs(projection.m[1][1]) * m_ViewportSize.y) : 0.0f;
+	const float nearW = 1e-3f;
+	ImDrawList* drawList = ImGui::GetWindowDrawList();
+	const ImU32 edge = IM_COL32(20, 20, 20, 200);
+
+	auto toScreen = [&](const Vector4f& clip)
+		{
+			return ImVec2(windowPos.x + (clip.x / clip.w * 0.5f + 0.5f) * m_ViewportSize.x,
+				windowPos.y + (0.5f - clip.y / clip.w * 0.5f) * m_ViewportSize.y);
+		};
+
+	for (Entity entity : m_Selection->Resolve(scene))
+	{
+		const TransformComponent* transformComp = entity.TryGetComponent<TransformComponent>();
+		if (!transformComp || scene.GetRegistry().all_of<HiddenInHierarchyMarker>(entity.GetHandle()))
+			continue;
+
+		Colour colour;
+		if (const DirectionalLightComponent* light = entity.TryGetComponent<DirectionalLightComponent>())
+			colour = light->colour;
+		else if (const SpotLightComponent* light = entity.TryGetComponent<SpotLightComponent>())
+			colour = light->colour;
+		else
+			continue;
+		const ImU32 fill = ImGui::ColorConvertFloat4ToU32(ImVec4(colour.r, colour.g, colour.b, 1.0f));
+
+		const Vector3f position = transformComp->GetWorldMatrix().ExtractTranslation();
+		const Vector4f start = viewProjection * Vector4f(position, 1.0f);
+		if (start.w <= nearW)
+			continue;
+
+		// 80 pixels long when side on, shorter as it turns towards or away from the camera
+		const float length = 80.0f * pixelAtUnitDepth * start.w;
+		Vector4f end = viewProjection * Vector4f(position + LightDirection(*transformComp) * length, 1.0f);
+		if (end.w < nearW)
+		{
+			// Cut off where it passes behind the camera
+			const float t = (start.w - nearW) / (start.w - end.w);
+			end = Vector4f(start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t, start.z + (end.z - start.z) * t, nearW);
+		}
+
+		const ImVec2 from = toScreen(start);
+		const ImVec2 to = toScreen(end);
+		const ImVec2 along = to - from;
+		const float screenLength = std::sqrt(along.x * along.x + along.y * along.y);
+
+		// Pointing straight at or away from the camera: a ring
+		if (screenLength < 6.0f)
+		{
+			drawList->AddCircle(from, 7.0f, edge, 0, 5.0f);
+			drawList->AddCircle(from, 7.0f, fill, 0, 3.0f);
+			continue;
+		}
+
+		const ImVec2 unit = along / screenLength;
+		const ImVec2 side(-unit.y, unit.x);
+		const float headLength = std::min(16.0f, screenLength * 0.5f);
+		const ImVec2 base = to - unit * headLength;
+
+		drawList->AddLine(from, base, edge, 5.0f);
+		drawList->AddLine(from, base, fill, 3.0f);
+		drawList->AddTriangleFilled(to + unit * 1.5f, base + side * 8.5f - unit * 1.0f, base - side * 8.5f - unit * 1.0f, edge);
+		drawList->AddTriangleFilled(to, base + side * 7.0f, base - side * 7.0f, fill);
+	}
+}
+
+Entity ViewportPanel::DrawIcons(Scene& scene, const ImVec2& windowPos)
+{
+	const Matrix4x4 viewProjection = m_CameraController.GetCamera()->GetProjectionMatrix() * Matrix4x4::Inverse(m_CameraController.GetTransformMatrix());
+	ImDrawList* drawList = ImGui::GetWindowDrawList();
+	ImFont* font = ImGui::GetFont();
+	const float size = ImGui::GetFontSize() * 1.5f;
+	const ImVec2 mouse = ImGui::GetMousePos();
+	Entity hovered;
+
+	auto drawIcon = [&](entt::entity handle, const TransformComponent& transformComp, const Colour& colour, const char* icon)
+		{
+			const Vector4f clip = viewProjection * Vector4f(transformComp.GetWorldMatrix().ExtractTranslation(), 1.0f);
+			if (clip.w <= 1e-6f)
+				return;
+			const ImVec2 centre(windowPos.x + (clip.x / clip.w * 0.5f + 0.5f) * m_ViewportSize.x,
+				windowPos.y + (0.5f - clip.y / clip.w * 0.5f) * m_ViewportSize.y);
+			if (centre.x < windowPos.x || centre.y < windowPos.y || centre.x > windowPos.x + m_ViewportSize.x || centre.y > windowPos.y + m_ViewportSize.y)
+				return;
+
+			const ImVec2 textSize = font->CalcTextSizeA(size, FLT_MAX, 0.0f, icon);
+			const ImVec2 topLeft(std::floor(centre.x - textSize.x * 0.5f), std::floor(centre.y - textSize.y * 0.5f));
+			// A dark edge keeps dark lights visible
+			const ImU32 edge = IM_COL32(20, 20, 20, 200);
+			for (const ImVec2& offset : { ImVec2(-1.0f, 0.0f), ImVec2(1.0f, 0.0f), ImVec2(0.0f, -1.0f), ImVec2(0.0f, 1.0f) })
+				drawList->AddText(font, size, ImVec2(topLeft.x + offset.x, topLeft.y + offset.y), edge, icon);
+			drawList->AddText(font, size, topLeft, ImGui::ColorConvertFloat4ToU32(ImVec4(colour.r, colour.g, colour.b, 1.0f)), icon);
+
+			if (mouse.x >= topLeft.x && mouse.y >= topLeft.y && mouse.x < topLeft.x + textSize.x && mouse.y < topLeft.y + textSize.y)
+				hovered = Entity(handle, &scene);
+		};
+
+	entt::registry& registry = scene.GetRegistry();
+	// Silver, as the camera's frustum lines
+	auto cameraView = registry.view<TransformComponent, CameraComponent>(entt::exclude<HiddenInHierarchyMarker>);
+	for (auto handle : cameraView)
+		drawIcon(handle, cameraView.get<TransformComponent>(handle), Colours::SILVER, ICON_FA_VIDEO);
+
+	if (!m_ShowLighting)
+		return hovered;
+
+	auto directionalView = registry.view<TransformComponent, DirectionalLightComponent>(entt::exclude<HiddenInHierarchyMarker>);
+	for (auto handle : directionalView)
+		drawIcon(handle, directionalView.get<TransformComponent>(handle), directionalView.get<DirectionalLightComponent>(handle).colour, ICON_FA_SUN);
+	auto pointView = registry.view<TransformComponent, PointLightComponent>(entt::exclude<HiddenInHierarchyMarker>);
+	for (auto handle : pointView)
+		drawIcon(handle, pointView.get<TransformComponent>(handle), pointView.get<PointLightComponent>(handle).colour, ICON_FA_LIGHTBULB);
+	auto spotView = registry.view<TransformComponent, SpotLightComponent>(entt::exclude<HiddenInHierarchyMarker>);
+	for (auto handle : spotView)
+		drawIcon(handle, spotView.get<TransformComponent>(handle), spotView.get<SpotLightComponent>(handle).colour, ICON_MDI_SPOTLIGHT_BEAM);
+
+	return hovered;
 }

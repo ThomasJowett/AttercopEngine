@@ -603,6 +603,15 @@ void HierarchyPanel::CreateMenu()
 	}
 	if (ImGui::BeginMenu("Light"))
 	{
+		// Directional and spot lights point down at 45 degrees, so they light something straight away
+		const Vector3f pointingDown((float)(-PI / 4.0), 0.0f, 0.0f);
+		if (ImGui::MenuItem("Directional Light"))
+		{
+			Entity entity = SceneManager::CurrentScene()->CreateEntity("Directional Light");
+			entity.AddComponent<TransformComponent>(Vector3f(), pointingDown, Vector3f(1.0f, 1.0f, 1.0f));
+			entity.AddComponent<DirectionalLightComponent>();
+			AddCreated(entity);
+		}
 		if (ImGui::MenuItem("Point Light"))
 		{
 			Entity entity = SceneManager::CurrentScene()->CreateEntity("Point Light");
@@ -610,14 +619,12 @@ void HierarchyPanel::CreateMenu()
 			entity.AddComponent<PointLightComponent>();
 			AddCreated(entity);
 		}
-		if (ImGui::MenuItem("Directional Light", "", nullptr, false))
+		if (ImGui::MenuItem("Spot Light"))
 		{
-			//TODO: Create Directional light
-		}
-
-		if (ImGui::MenuItem("Spot Light", "", nullptr, false))
-		{
-			//TODO: Create Spot light
+			Entity entity = SceneManager::CurrentScene()->CreateEntity("Spot Light");
+			entity.AddComponent<TransformComponent>(Vector3f(), pointingDown, Vector3f(1.0f, 1.0f, 1.0f));
+			entity.AddComponent<SpotLightComponent>();
+			AddCreated(entity);
 		}
 		ImGui::EndMenu();
 	}
