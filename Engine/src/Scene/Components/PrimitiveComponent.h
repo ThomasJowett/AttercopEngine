@@ -170,9 +170,9 @@ struct PrimitiveComponent
 		if (!material) material = Material::GetDefaultMaterial();
 	}
 
-	void SetType(Shape type)
+	void SetType(Shape shape)
 	{
-		switch (type)
+		switch (shape)
 		{
 		case PrimitiveComponent::Shape::Cube:
 			SetCube(cubeWidth, cubeDepth, cubeHeight);

@@ -20,7 +20,8 @@ endfunction()
 # The engine's own targets: warning level, shared definitions and the unity build
 function(attercop_target_warnings target)
 	if (MSVC)
-		target_compile_options(${target} PRIVATE /W4 /wd4100)
+		# Off: C4324, padding from alignas is intended; C4702, which the optimiser reports inside sol's templates
+		target_compile_options(${target} PRIVATE /W4 /wd4100 /wd4324 /wd4702)
 		target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
 	else()
 		# Off: -Wmissing-field-initializers, since aggregates often leave their trailing fields to the defaults

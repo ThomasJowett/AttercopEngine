@@ -390,7 +390,7 @@ int WebGPUTexture2D::ReadPixel(uint32_t x, uint32_t y)
 	auto device = m_WebGPUContext->GetWebGPUDevice();
 	auto queue = m_WebGPUContext->GetQueue();
 
-	constexpr uint32_t bufferSize = 256; // WebGPU requires bytesPerRow to be a multiple of 256 bytes
+	static constexpr uint32_t bufferSize = 256; // WebGPU requires bytesPerRow to be a multiple of 256 bytes
 
 	if (!m_ReadbackBufferCreated)
 	{
