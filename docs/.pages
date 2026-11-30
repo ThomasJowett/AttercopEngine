@@ -5,6 +5,7 @@ nav:
   - state-machines.md
   - lua-scripting.md
   - collision-layers.md
+  - lighting.md
   - Components
   - scene-files.md
   - LuaAPI

@@ -13,6 +13,9 @@ A prefab is a scene file too: spawn one from a script with
 ```xml
 <Scene FormatVersion="2">
     <Gravity X="0" Y="-9.81"/>
+    <Lighting AmbientIlluminance="10000" Exposure="15">
+        <AmbientColour R="1" G="1" B="1" A="1"/>
+    </Lighting>
     <Entity Name="Player" ID="1001-1">
         <Transform>...</Transform>
         <Sprite>...</Sprite>
@@ -33,6 +36,10 @@ A prefab is a scene file too: spawn one from a script with
   be sure. A scene from a newer version of Attercop loads as far as
   it can, with an error, and the Editor won't save over it.
 - **`<Gravity>`** is the 2D physics gravity, in world units per second squared.
+- **`<Lighting>`** is how 3D meshes are lit, for every camera: the `<AmbientColour>` child and
+  `AmbientIlluminance` (lux) are the light that reaches every surface equally, and `Exposure`
+  (EV100) is how much light makes a white surface white. Anything left out takes the daylight
+  default: white ambient at `10000` lux and an exposure of `15`. See [Lighting](lighting.md).
 - **`<Entity>`** has a `Name` and an `ID` (see [ID](Components/core/IDComponent.md)), and holds
   one element per component.
 - **Children** are written as `<Entity>` elements nested inside their parent, in order. This
@@ -68,8 +75,8 @@ An asset or entity that isn't set is left out. An entity points at another entit
 scene by its `ID`, so a reference can be written by hand by copying the target's
 `<Entity ID="...">`. If no entity has that ID the reference is kept and shows as Missing. Copying
 entities (duplicate, paste, prefabs) points references between the copied entities at the copies. An unknown enum or layer name is reported in the console and
-the default is used. Angles are in degrees: a transform's and a widget's `Rotation`, and a camera's
-`Fov`. Lua uses radians for the same values.
+the default is used. Angles are in degrees: a transform's and a widget's `Rotation`, a camera's
+`Fov`, and a spot light's `InnerAngle` and `OuterAngle`. Lua uses radians for the same values.
 
 ## A complete example
 
@@ -78,6 +85,9 @@ A 2D scene with a camera, a player that falls under gravity onto the ground, and
 ```xml
 <Scene FormatVersion="2">
     <Gravity X="0" Y="-9.81"/>
+    <Lighting AmbientIlluminance="10000" Exposure="15">
+        <AmbientColour R="1" G="1" B="1" A="1"/>
+    </Lighting>
     <Entity Name="Camera" ID="1-1">
         <Transform>
             <Position X="0" Y="0" Z="0"/>
