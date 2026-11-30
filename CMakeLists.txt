@@ -20,6 +20,7 @@ endif()
 
 # Applied to the engine's own targets by attercop_target_warnings
 option(ATTERCOP_ENABLE_UNITY_BUILD "Enable unity build" OFF)
+option(ATTERCOP_WARNINGS_AS_ERRORS "Fail the build on a compiler or shader warning in the engine's own targets" OFF)
 include(cmake/Warnings.cmake)
 
 # Local fixes for the vendored imgui WebGPU backend that aren't reachable via a submodule version
