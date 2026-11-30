@@ -192,10 +192,19 @@ namespace ReflectionTests
 			{ "BehaviourTree.Filepath", AssetPath("AI/Enemy.behaviourtree") },
 			{ "StateMachine.Filepath", AssetPath("AI/Door.statemachine") },
 			{ "LuaScript.Script", AssetPath("Scripts/Player.lua") },
-			{ "PointLight.Range", 25.0f },
-			{ "PointLight.Attenuation", 2.5f },
-			{ "PointLight.CastShadows", false },
+			{ "DirectionalLight.Colour", Colour(1.0f, 0.875f, 0.75f, 1.0f) },
+			{ "DirectionalLight.Intensity", 50000.0f },
+			{ "DirectionalLight.CastShadows", false },
 			{ "PointLight.Colour", Colour(1.0f, 0.75f, 0.5f, 1.0f) },
+			{ "PointLight.Intensity", 1200.0f },
+			{ "PointLight.Range", 25.0f },
+			{ "PointLight.CastShadows", false },
+			{ "SpotLight.Colour", Colour(0.5f, 0.75f, 1.0f, 1.0f) },
+			{ "SpotLight.Intensity", 1500.0f },
+			{ "SpotLight.Range", 12.0f },
+			{ "SpotLight.InnerAngle", 0.25f },
+			{ "SpotLight.OuterAngle", 0.5f },
+			{ "SpotLight.CastShadows", false },
 			{ "Billboard.Orientation", EnumOfValue(BillboardComponent::Orientation::WorldUp) },
 			{ "Canvas.PixelPerUnit", 32.0f },
 			{ "Widget.Disabled", true },
@@ -326,7 +335,7 @@ TEST_CASE("Every component is registered, in the fixture, and reads back through
 	// Today's SerializeEntity order, with the entity's attributes first and its children last
 	const std::vector<std::string> expected = { "ID", "Name", "Transform", "Camera", "Sprite", "AnimatedSprite", "StaticMesh",
 		"Primitive", "Tilemap", "Text", "RigidBody2D", "BoxCollider2D", "CircleCollider2D", "PolygonCollider2D", "CapsuleCollider2D",
-		"WeldJoint2D", "CircleRenderer", "BehaviourTree", "StateMachine", "LuaScript", "PointLight", "Billboard", "Canvas",
+		"WeldJoint2D", "CircleRenderer", "BehaviourTree", "StateMachine", "LuaScript", "DirectionalLight", "PointLight", "SpotLight", "Billboard", "Canvas",
 		"Widget", "Button", "StackLayout", "GridLayout", "ScrollBox", "Hidden", "AudioSource", "AudioListener", "Hierarchy" };
 	CHECK_MESSAGE(names == expected, Names(names));
 

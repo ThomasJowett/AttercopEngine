@@ -141,11 +141,24 @@ namespace ComponentFixture
 		root.AddComponent<StateMachineComponent>().filepath = "AI/Door.statemachine";
 		root.AddComponent<LuaScriptComponent>().script = Asset<LuaScript>("Scripts/Player.lua");
 
+		DirectionalLightComponent& sun = root.AddComponent<DirectionalLightComponent>();
+		sun.colour = Colour(1.0f, 0.875f, 0.75f, 1.0f);
+		sun.intensity = 50000.0f;
+		sun.castsShadows = false;
+
 		PointLightComponent& light = root.AddComponent<PointLightComponent>();
 		light.colour = Colour(1.0f, 0.75f, 0.5f, 1.0f);
+		light.intensity = 1200.0f;
 		light.castsShadows = false;
 		light.range = 25.0f;
-		light.attenuation = 2.5f;
+
+		SpotLightComponent& spot = root.AddComponent<SpotLightComponent>();
+		spot.colour = Colour(0.5f, 0.75f, 1.0f, 1.0f);
+		spot.intensity = 1500.0f;
+		spot.range = 12.0f;
+		spot.innerAngle = AtRunTime(0.25f);
+		spot.outerAngle = AtRunTime(0.5f);
+		spot.castsShadows = false;
 
 		root.AddComponent<BillboardComponent>().orientation = BillboardComponent::Orientation::WorldUp;
 		root.AddComponent<CanvasComponent>().pixelPerUnit = 32.0f;
@@ -231,8 +244,9 @@ namespace ComponentFixture
 		return root;
 	}
 
-	// withReferences is false for files from before entity references, where the weld's ConnectedEntity is unset
-	inline void Check(Entity root, bool withReferences = true)
+	// current is false for the format 1 file, from before entity references and lighting: the weld's ConnectedEntity is
+	// unset, the point light has its default Intensity, and there's no directional or spot light
+	inline void Check(Entity root, bool current = true)
 	{
 		REQUIRE(root);
 		CHECK(root.GetName() == "Root");
@@ -376,7 +390,30 @@ namespace ComponentFixture
 		CHECK(light.colour == Colour(1.0f, 0.75f, 0.5f, 1.0f));
 		CHECK_FALSE(light.castsShadows);
 		CHECK(light.range == 25.0f);
-		CHECK(light.attenuation == 2.5f);
+		CHECK(light.intensity == (current ? 1200.0f : PointLightComponent().intensity));
+
+		if (current)
+		{
+			REQUIRE(root.HasComponent<DirectionalLightComponent>());
+			const DirectionalLightComponent& sun = root.GetComponent<DirectionalLightComponent>();
+			CHECK(sun.colour == Colour(1.0f, 0.875f, 0.75f, 1.0f));
+			CHECK(sun.intensity == 50000.0f);
+			CHECK_FALSE(sun.castsShadows);
+
+			REQUIRE(root.HasComponent<SpotLightComponent>());
+			const SpotLightComponent& spot = root.GetComponent<SpotLightComponent>();
+			CHECK(spot.colour == Colour(0.5f, 0.75f, 1.0f, 1.0f));
+			CHECK(spot.intensity == 1500.0f);
+			CHECK(spot.range == 12.0f);
+			CHECK(spot.innerAngle == 0.25f);
+			CHECK(spot.outerAngle == 0.5f);
+			CHECK_FALSE(spot.castsShadows);
+		}
+		else
+		{
+			CHECK_FALSE(root.HasComponent<DirectionalLightComponent>());
+			CHECK_FALSE(root.HasComponent<SpotLightComponent>());
+		}
 
 		REQUIRE(root.HasComponent<BillboardComponent>());
 		CHECK(root.GetComponent<BillboardComponent>().orientation == BillboardComponent::Orientation::WorldUp);
@@ -470,7 +507,7 @@ namespace ComponentFixture
 		CHECK(child.GetComponent<TransformComponent>().GetPosition() == Vector3f(5.0f, 6.0f, 7.0f));
 		REQUIRE(child.HasComponent<WeldJoint2DComponent>());
 		const WeldJoint2DComponent& weld = child.GetComponent<WeldJoint2DComponent>();
-		CHECK(weld.connectedEntity.id == (withReferences ? root.GetID() : Uuid::Nil()));
+		CHECK(weld.connectedEntity.id == (current ? root.GetID() : Uuid::Nil()));
 		CHECK(weld.collideConnected);
 		CHECK(weld.damping == 0.5f);
 		CHECK(weld.stiffness == 4.0f);

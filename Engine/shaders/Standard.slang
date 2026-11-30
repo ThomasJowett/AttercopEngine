@@ -1,6 +1,7 @@
 #include "ShaderBindings.h"
 import Camera;
 import Model;
+import Lighting;
 
 [[vk::binding(BINDING_ALBEDO)]] Sampler2D u_Albedo;
 
@@ -26,17 +27,30 @@ VertexOutput vs_main(MeshInput input)
 	output.position = mul(u_Camera.viewProjection, world);
 	output.worldPosition = world.xyz;
 	output.texCoord = (input.texCoord + u_Model.textureOffset) * u_Model.tilingFactor;
-	output.normal = normalize(mul(u_Model.modelMatrix, float4(input.normal, 0.0)).xyz);
+	// Normalised in the fragment shader, where a zero normal is caught
+	output.normal = mul(u_Model.modelMatrix, float4(input.normal, 0.0)).xyz;
 	return output;
 }
 
 [shader("fragment")]
-FragmentOutput fs_main(VertexOutput input)
+FragmentOutput fs_main(VertexOutput input, bool frontFacing : SV_IsFrontFace)
 {
 	FragmentOutput output;
+	// Sampled before any branch, as WGSL needs uniform control flow for derivatives
 	output.colour = u_Albedo.Sample(input.texCoord) * u_Model.colour;
 	if (output.colour.a <= 0.0001)
 		discard;
+
+	if (u_Lighting.lit != 0)
+	{
+		float length2 = dot(input.normal, input.normal);
+		float3 n = length2 > 1e-12 ? input.normal * rsqrt(length2) : float3(0.0, 0.0, 0.0);
+		// Only two-sided materials draw back faces
+		if (!frontFacing)
+			n = -n;
+		output.colour.rgb = Shade(output.colour.rgb, input.worldPosition, n);
+	}
+
 	output.entityId = u_Model.entityId;
 	return output;
 }

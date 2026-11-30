@@ -80,7 +80,7 @@ RenderPipeline::~RenderPipeline()
 {
 }
 
-void RenderPipeline::Render(Scene* scene, const Matrix4x4& view, const Matrix4x4& projection, Ref<FrameBuffer> finalOutputTarget)
+void RenderPipeline::Render(Scene* scene, const Matrix4x4& view, const Matrix4x4& projection, Ref<FrameBuffer> finalOutputTarget, ViewportShadingMode shading)
 {
 	PROFILE_FUNCTION();
 
@@ -112,7 +112,7 @@ void RenderPipeline::Render(Scene* scene, const Matrix4x4& view, const Matrix4x4
 	RenderCommand::Clear();
 	RenderCommand::StartRenderPass();
 	m_SceneFrameBuffer->ClearAttachment(1, -1);
-	scene->Render(view, projection);
+	scene->Render(view, projection, shading);
 	RenderCommand::EndRenderPass();
 	m_SceneFrameBuffer->UnBind();
 	m_SceneFrameBuffer->ResolveTo(m_ResolvedSceneFrameBuffer);

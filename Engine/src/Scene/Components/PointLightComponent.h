@@ -3,12 +3,15 @@
 #include "Core/Colour.h"
 #include "Reflection/ReflectionFwd.h"
 
+// Shines in every direction from the entity's position
 struct PointLightComponent
 {
 	Colour colour = Colours::WHITE;
-	bool castsShadows = true;
+	// Lumens
+	float intensity = 800.0f;
+	// Metres; the light reaches zero here
 	float range = 10.0f;
-	float attenuation = 1.0f;
+	bool castsShadows = true;
 	PointLightComponent() = default;
 	PointLightComponent(const PointLightComponent&) = default;
 

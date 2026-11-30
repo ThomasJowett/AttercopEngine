@@ -15,6 +15,8 @@
 #include "math/Vector2f.h"
 #include "sol/property.hpp"
 
+#include <algorithm>
+
 namespace Lua
 {
 void ChangeScene(const std::string_view sceneFilepath)
@@ -72,6 +74,17 @@ void BindScene(sol::state& state)
 			return scene.InstantiateEntity(prefab, position);
 		});
 	SetFunction(scene_type, "Scene", "GetPixelsPerUnit", "Get how many texture pixels make one world unit", &Scene::GetPixelsPerUnit);
+
+	// The scene's lighting settings, put back when Play stops
+	SetProperty(scene_type, "Scene", "AmbientColour", "Colour of the light that reaches every surface equally", "Colour",
+		sol::property([](Scene& scene) { return scene.GetLighting().ambientColour; },
+			[](Scene& scene, const Colour& colour) { scene.GetLighting().ambientColour = colour; }));
+	SetProperty(scene_type, "Scene", "AmbientIlluminance", "Strength of the ambient light in lux: an overcast sky is about 1,000 to 20,000", "number",
+		sol::property([](Scene& scene) { return scene.GetLighting().ambientIlluminance; },
+			[](Scene& scene, float lux) { scene.GetLighting().ambientIlluminance = std::max(lux, 0.0f); }));
+	SetProperty(scene_type, "Scene", "Exposure", "How much light makes a white surface white, in EV100: 15 for a sunny day, about 7 for a room indoors", "number",
+		sol::property([](Scene& scene) { return scene.GetLighting().exposure; },
+			[](Scene& scene, float exposure) { scene.GetLighting().exposure = exposure; }));
 
 	sol::usertype<HitResult2D> hitResult_type = state.new_usertype<HitResult2D>("HitResult2D");
 	SetProperty(hitResult_type, "HitResult2D", "Hit", "Whether anything was hit", "boolean", sol::property([](HitResult2D& h) { return h.hit; }, [](HitResult2D& h, bool v) { h.hit = v; }));

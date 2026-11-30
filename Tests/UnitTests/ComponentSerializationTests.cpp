@@ -71,9 +71,15 @@ namespace
     <BehaviourTree Filepath="AI/Enemy.behaviourtree"/>
     <StateMachine Filepath="AI/Door.statemachine"/>
     <LuaScript Filepath="Scripts/Player.lua"/>
-    <PointLight Range="25" Attenuation="2.5" CastShadows="false">
+    <DirectionalLight Intensity="50000" CastShadows="false">
+        <Colour R="1" G="0.875" B="0.75" A="1"/>
+    </DirectionalLight>
+    <PointLight Range="25" Attenuation="2.5" Intensity="1200" CastShadows="false">
         <Colour R="1" G="0.75" B="0.5" A="1"/>
     </PointLight>
+    <SpotLight Intensity="1500" Range="12" InnerAngle="14.323945" OuterAngle="28.64789" CastShadows="false">
+        <Colour R="0.5" G="0.75" B="1" A="1"/>
+    </SpotLight>
     <Billboard Orientation="0"/>
     <Canvas PixelPerUnit="32"/>
     <Widget Disabled="true" FixedWidth="false" FixedHeight="false" AnchorLeft="0.25" AnchorRight="0.75" AnchorTop="0.125" AnchorBottom="0.875" MarginLeft="-460" MarginRight="-300" MarginTop="-95" MarginBottom="-47" Rotation="0.5">
@@ -116,7 +122,7 @@ namespace
 	const char* k_EmptyElements = R"xml(<Entity Name="Defaults" ID="5005-6006">
     <Transform/><Camera/><Sprite/><AnimatedSprite/><StaticMesh/><Primitive><Cube/></Primitive><Tilemap/><Text/><RigidBody2D/>
     <BoxCollider2D/><CircleCollider2D/><PolygonCollider2D/><CapsuleCollider2D/><WeldJoint2D/><CircleRenderer/>
-    <BehaviourTree/><StateMachine/><LuaScript/><PointLight/><Billboard/><Canvas/><Widget/><Button/><StackLayout/>
+    <BehaviourTree/><StateMachine/><LuaScript/><DirectionalLight/><PointLight/><SpotLight/><Billboard/><Canvas/><Widget/><Button/><StackLayout/>
     <GridLayout/><ScrollBox/><Hidden/><AudioSource/><AudioListener/>
 </Entity>)xml";
 
@@ -402,7 +408,9 @@ TEST_CASE("A component saved with nothing set loads with its defaults")
 	CheckDefault<BehaviourTreeComponent>(entity, "BehaviourTree");
 	CheckDefault<StateMachineComponent>(entity, "StateMachine");
 	CheckDefault<LuaScriptComponent>(entity, "LuaScript");
+	CheckDefault<DirectionalLightComponent>(entity, "DirectionalLight");
 	CheckDefault<PointLightComponent>(entity, "PointLight");
+	CheckDefault<SpotLightComponent>(entity, "SpotLight");
 	CheckDefault<BillboardComponent>(entity, "Billboard");
 	CheckDefault<CanvasComponent>(entity, "Canvas");
 	CheckDefault<WidgetComponent>(entity, "Widget");

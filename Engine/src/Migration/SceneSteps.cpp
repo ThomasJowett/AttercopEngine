@@ -287,6 +287,8 @@ namespace Migration
 					UpgradeBehaviourTree(component);
 				else if (std::strcmp(name, "StaticMesh") == 0)
 					UpgradeStaticMesh(component, report);
+				else if (std::strcmp(name, "PointLight") == 0)
+					component->DeleteAttribute("Attenuation");
 
 				if (std::strcmp(name, "CapsuleCollider2D") == 0)
 					NumberToName(component, "Direction", "Direction", k_CapsuleDirections, report);
@@ -316,7 +318,7 @@ namespace Migration
 	std::vector<Step> SceneSteps()
 	{
 		return {
-			{ FileType::Scene, 1, "Components saved from their descriptions: enums and collision layers by name, the camera and sprite settings moved, angles (the transform's rotation, the camera's field of view, a widget's rotation) in degrees", &UpgradeToReflectionFormat },
+			{ FileType::Scene, 1, "Components saved from their descriptions: enums and collision layers by name, the camera and sprite settings moved, angles (the transform's rotation, the camera's field of view, a widget's rotation) in degrees, the point light's Attenuation dropped", &UpgradeToReflectionFormat },
 		};
 	}
 }

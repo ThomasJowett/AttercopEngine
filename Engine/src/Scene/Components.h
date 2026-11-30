@@ -24,6 +24,8 @@
 #include "Components/CanvasComponent.h"
 #include "Components/TextComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/AudioSourceComponent.h"
 #include "Components/AudioListenerComponent.h"
 #include "Components/HiddenComponent.h"

@@ -440,7 +440,63 @@ void Scene::OnRuntimeStop()
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
-void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection)
+std::vector<Lighting::SceneLight> Scene::GatherLights()
+{
+	std::vector<Lighting::SceneLight> lights;
+
+	// Shines along the entity's world -Z, so a flipped parent flips it as it flips the entity
+	auto place = [](Lighting::SceneLight& light, const TransformComponent& transformComp)
+		{
+			const Matrix4x4& world = transformComp.GetWorldMatrix();
+			light.position = world.ExtractTranslation();
+			const Vector3f forward(-world(0, 2), -world(1, 2), -world(2, 2));
+			if (forward.Magnitude() > 1e-6f)
+				light.direction = forward.GetNormalized();
+		};
+
+	auto directionalView = m_Registry.view<TransformComponent, DirectionalLightComponent>(entt::exclude<HiddenInHierarchyMarker>);
+	for (auto entity : directionalView)
+	{
+		auto&& [transformComp, lightComp] = directionalView.get(entity);
+		Lighting::SceneLight& light = lights.emplace_back();
+		light.type = Lighting::LightType::Directional;
+		place(light, transformComp);
+		light.colour = lightComp.colour;
+		light.intensity = lightComp.intensity;
+	}
+
+	auto pointView = m_Registry.view<TransformComponent, PointLightComponent>(entt::exclude<HiddenInHierarchyMarker>);
+	for (auto entity : pointView)
+	{
+		auto&& [transformComp, lightComp] = pointView.get(entity);
+		Lighting::SceneLight& light = lights.emplace_back();
+		light.type = Lighting::LightType::Point;
+		place(light, transformComp);
+		light.colour = lightComp.colour;
+		light.intensity = lightComp.intensity;
+		light.range = lightComp.range;
+	}
+
+	auto spotView = m_Registry.view<TransformComponent, SpotLightComponent>(entt::exclude<HiddenInHierarchyMarker>);
+	for (auto entity : spotView)
+	{
+		auto&& [transformComp, lightComp] = spotView.get(entity);
+		Lighting::SceneLight& light = lights.emplace_back();
+		light.type = Lighting::LightType::Spot;
+		place(light, transformComp);
+		light.colour = lightComp.colour;
+		light.intensity = lightComp.intensity;
+		light.range = lightComp.range;
+		light.innerAngle = lightComp.GetClampedInnerAngle();
+		light.outerAngle = lightComp.GetClampedOuterAngle();
+	}
+
+	return lights;
+}
+
+/* ------------------------------------------------------------------------------------------------------------------ */
+
+void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection, ViewportShadingMode shading)
 {
 	PROFILE_FUNCTION();
 
@@ -495,6 +551,7 @@ void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection
 		return;
 
 	Renderer::BeginScene(cameraTransform, projection);
+	Renderer::SetLights(GatherLights(), m_Lighting, shading);
 
 	auto spriteGroup = m_Registry.view<TransformComponent, SpriteComponent>(entt::exclude<HiddenInHierarchyMarker>);
 	for (auto entity : spriteGroup)

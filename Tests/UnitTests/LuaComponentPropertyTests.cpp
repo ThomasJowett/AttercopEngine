@@ -27,14 +27,16 @@ namespace
 		{ "CapsuleCollider2DComponent", "Direction:CapsuleDirection Height:number IsTrigger:boolean Layer:string Mask:table of string Offset:Vec2 PhysicsMaterial:PhysicsMaterial Radius:number" },
 		{ "CircleCollider2DComponent", "IsTrigger:boolean Layer:string Mask:table of string Offset:Vec2 PhysicsMaterial:PhysicsMaterial Radius:number" },
 		{ "CircleRendererComponent", "Colour:Colour Fade:number Radius:number Thickness:number" },
+		{ "DirectionalLightComponent", "CastShadows:boolean Colour:Colour Intensity:number" },
 		{ "GridLayoutComponent", "CellSpacing:Vec2 Columns:integer FixedRowHeight:number PaddingBottom:number PaddingLeft:number PaddingRight:number PaddingTop:number UniformCellSize:boolean" },
 		{ "HiddenComponent", "Hidden:boolean" },
 		{ "LuaScriptComponent", "Script:LuaScript" },
-		{ "PointLightComponent", "Attenuation:number CastShadows:boolean Colour:Colour Range:number" },
+		{ "PointLightComponent", "CastShadows:boolean Colour:Colour Intensity:number Range:number" },
 		{ "PolygonCollider2DComponent", "IsTrigger:boolean Layer:string Mask:table of string Offset:Vec2 PhysicsMaterial:PhysicsMaterial Vertices:table of Vec2" },
 		{ "PrimitiveComponent", "ConeBottomRadius:number ConeHeight:number ConeSliceCount:integer ConeStackCount:integer CubeDepth:number CubeHeight:number CubeWidth:number CylinderBottomRadius:number CylinderHeight:number CylinderSliceCount:integer CylinderStackCount:integer CylinderTopRadius:number Material:Material Mesh:Mesh PlaneLength:number PlaneLengthLines:integer PlaneTileU:number PlaneTileV:number PlaneWidth:number PlaneWidthLines:integer SphereLatitudeLines:integer SphereLongitudeLines:integer SphereRadius:number TorusInnerRadius:number TorusOuterRadius:number TorusSliceCount:integer Type:PrimitiveShape" },
 		{ "RigidBody2DComponent", "AngularDamping:number FixedRotation:boolean GravityScale:number LinearDamping:number Type:BodyType" },
 		{ "ScrollBoxComponent", "ClipContent:boolean HorizontalScroll:boolean ScrollOffset:Vec2 VerticalScroll:boolean" },
+		{ "SpotLightComponent", "CastShadows:boolean Colour:Colour InnerAngle:number Intensity:number OuterAngle:number Range:number" },
 		{ "SpriteComponent", "FilterMethod:FilterMethod Texture:Texture2D TilingFactor:number Tint:Colour WrapMethod:WrapMethod" },
 		{ "StackLayoutComponent", "Horizontal:boolean PaddingBottom:number PaddingLeft:number PaddingRight:number PaddingTop:number Spacing:number StretchCrossAxis:boolean" },
 		{ "StateMachineComponent", "Filepath:string" },
@@ -179,6 +181,9 @@ TEST_CASE("Values set from Lua reach the component")
 		root:GetCameraComponent().Projection = ProjectionType.Perspective
 		root:GetAudioSourceComponent().PlayOnStart = false
 		root:GetPointLightComponent().Range = 12
+		root:GetPointLightComponent().Intensity = 400
+		root:GetSpotLightComponent().OuterAngle = 0.75
+		root:GetDirectionalLightComponent().Intensity = 2000
 		root:GetPrimitiveComponent().Type = PrimitiveShape.Sphere
 	)"));
 
@@ -206,6 +211,9 @@ TEST_CASE("Values set from Lua reach the component")
 	CHECK(camera.camera.GetProjectionType() == SceneCamera::ProjectionType::perspective);
 	CHECK_FALSE(lua.root.GetComponent<AudioSourceComponent>().playOnStart);
 	CHECK(lua.root.GetComponent<PointLightComponent>().range == 12.0f);
+	CHECK(lua.root.GetComponent<PointLightComponent>().intensity == 400.0f);
+	CHECK(lua.root.GetComponent<SpotLightComponent>().outerAngle == 0.75f);
+	CHECK(lua.root.GetComponent<DirectionalLightComponent>().intensity == 2000.0f);
 	CHECK(lua.root.GetComponent<PrimitiveComponent>().type == PrimitiveComponent::Shape::Sphere);
 }
 

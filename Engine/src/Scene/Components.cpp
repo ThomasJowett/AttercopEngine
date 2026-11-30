@@ -25,7 +25,9 @@ void RegisterComponents()
 	Reflection::Register<BehaviourTreeComponent>();
 	Reflection::Register<StateMachineComponent>();
 	Reflection::Register<LuaScriptComponent>();
+	Reflection::Register<DirectionalLightComponent>();
 	Reflection::Register<PointLightComponent>();
+	Reflection::Register<SpotLightComponent>();
 	Reflection::Register<BillboardComponent>();
 	Reflection::Register<CanvasComponent>();
 	Reflection::Register<WidgetComponent>();
