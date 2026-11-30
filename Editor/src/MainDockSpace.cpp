@@ -585,7 +585,7 @@ void MainDockSpace::BuildDefaultLayout(ImGuiID dockspaceId)
 	ImGuiID left = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Left, 0.22f, nullptr, &centre);
 	ImGuiID bottomRight = ImGui::DockBuilderSplitNode(bottom, ImGuiDir_Right, 0.5f, nullptr, &bottom);
 
-	ImGui::DockBuilderDockWindow(ICON_FA_BORDER_ALL" Viewport", centre);
+	ImGui::DockBuilderDockWindow(ViewportPanel::k_WindowId, centre);
 	ImGui::DockBuilderDockWindow(ICON_FA_SITEMAP" Hierarchy", left);
 	ImGui::DockBuilderDockWindow(ICON_FA_SCREWDRIVER_WRENCH" Properties", right);
 	ImGui::DockBuilderDockWindow(ICON_FA_FOLDER_OPEN " Content Explorer", bottomRight);
