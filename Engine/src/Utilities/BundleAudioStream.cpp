@@ -18,7 +18,7 @@ static size_t MZWriteToBuffer(void* pUser, mz_uint64 offset, const void* pBuf, s
 	return bytes;
 }
 
-ma_result BundleAudioStream::Init(const std::filesystem::path& filepath, bool stream)
+ma_result BundleAudioStream::Init(const std::filesystem::path& path, bool stream)
 {
 	ma_data_source_config baseConfig = ma_data_source_config_init();
 	baseConfig.vtable = &s_VTable;
@@ -29,7 +29,7 @@ ma_result BundleAudioStream::Init(const std::filesystem::path& filepath, bool st
 	}
 
 	auto archive = AssetManager::GetBundleArchive();
-	std::string zipPath = filepath.string();
+	std::string zipPath = path.string();
 	std::replace(zipPath.begin(), zipPath.end(), '\\', '/');
 
 	if (!stream)

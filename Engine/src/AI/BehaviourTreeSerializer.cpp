@@ -51,18 +51,18 @@ void Serializer::SerializeNode(tinyxml2::XMLElement* pElement, const Ref<Node> n
 	if (Ref<StatefulSelector> statefulSelector = std::dynamic_pointer_cast<StatefulSelector>(node)) {
 		SerializeCompositeNode("StatefulSelector", statefulSelector);
 	}
-	else if (Ref<MemSequence> sequence = std::dynamic_pointer_cast<MemSequence>(node)) {
-		SerializeCompositeNode("MemSequence", sequence);
+	else if (Ref<MemSequence> memSequence = std::dynamic_pointer_cast<MemSequence>(node)) {
+		SerializeCompositeNode("MemSequence", memSequence);
 	}
-	else if (Ref<ParallelSequence> sequence = std::dynamic_pointer_cast<ParallelSequence>(node)) {
-		SerializeCompositeNode("ParallelSequence", sequence);
-		if (sequence->usesSuccessFailPolicy()) {
-			pNode->SetAttribute("SuccessOnAll", sequence->successOnAll());
-			pNode->SetAttribute("FailOnAll", sequence->failOnAll());
+	else if (Ref<ParallelSequence> parallelSequence = std::dynamic_pointer_cast<ParallelSequence>(node)) {
+		SerializeCompositeNode("ParallelSequence", parallelSequence);
+		if (parallelSequence->usesSuccessFailPolicy()) {
+			pNode->SetAttribute("SuccessOnAll", parallelSequence->successOnAll());
+			pNode->SetAttribute("FailOnAll", parallelSequence->failOnAll());
 		}
 		else {
-			pNode->SetAttribute("MinSuccess", sequence->getMinSuccess());
-			pNode->SetAttribute("MinFail", sequence->getMinFail());
+			pNode->SetAttribute("MinSuccess", parallelSequence->getMinSuccess());
+			pNode->SetAttribute("MinFail", parallelSequence->getMinFail());
 		}
 	}
 	else if (Ref<Sequence> sequence = std::dynamic_pointer_cast<Sequence>(node)) {
@@ -73,35 +73,35 @@ void Serializer::SerializeNode(tinyxml2::XMLElement* pElement, const Ref<Node> n
 	}
 
 	// Decorators -----------------------------------------
-	else if (Ref<BlackboardBool> decorator = std::dynamic_pointer_cast<BlackboardBool>(node)) {
-		SerializeDecorator("BlackboardBoolDecorator", decorator);
-		pNode->SetAttribute("Key", decorator->getKey().c_str());
-		pNode->SetAttribute("IsSet", decorator->getIsSet());
+	else if (Ref<BlackboardBool> blackboardBool = std::dynamic_pointer_cast<BlackboardBool>(node)) {
+		SerializeDecorator("BlackboardBoolDecorator", blackboardBool);
+		pNode->SetAttribute("Key", blackboardBool->getKey().c_str());
+		pNode->SetAttribute("IsSet", blackboardBool->getIsSet());
 	}
-	else if (Ref<BlackboardCompare> decorator = std::dynamic_pointer_cast<BlackboardCompare>(node)) {
-		SerializeDecorator("BlackboardCompareDecorator", decorator);
-		pNode->SetAttribute("Key1", decorator->getKey1().c_str());
-		pNode->SetAttribute("Key2", decorator->getKey2().c_str());
-		pNode->SetAttribute("IsEqual", decorator->getIsEqual());
+	else if (Ref<BlackboardCompare> blackboardCompare = std::dynamic_pointer_cast<BlackboardCompare>(node)) {
+		SerializeDecorator("BlackboardCompareDecorator", blackboardCompare);
+		pNode->SetAttribute("Key1", blackboardCompare->getKey1().c_str());
+		pNode->SetAttribute("Key2", blackboardCompare->getKey2().c_str());
+		pNode->SetAttribute("IsEqual", blackboardCompare->getIsEqual());
 	}
-	else if (Ref<Succeeder> decorator = std::dynamic_pointer_cast<Succeeder>(node)) {
-		SerializeDecorator("SucceederDecorator", decorator);
+	else if (Ref<Succeeder> succeeder = std::dynamic_pointer_cast<Succeeder>(node)) {
+		SerializeDecorator("SucceederDecorator", succeeder);
 	}
-	else if (Ref<Failer> decorator = std::dynamic_pointer_cast<Failer>(node)) {
-		SerializeDecorator("FailerDecorator", decorator);
+	else if (Ref<Failer> failer = std::dynamic_pointer_cast<Failer>(node)) {
+		SerializeDecorator("FailerDecorator", failer);
 	}
-	else if (Ref<Inverter> decorator = std::dynamic_pointer_cast<Inverter>(node)) {
-		SerializeDecorator("InverterDecorator", decorator);
+	else if (Ref<Inverter> inverter = std::dynamic_pointer_cast<Inverter>(node)) {
+		SerializeDecorator("InverterDecorator", inverter);
 	}
-	else if (Ref<Repeater> decorator = std::dynamic_pointer_cast<Repeater>(node)) {
-		SerializeDecorator("RepeaterDecorator", decorator);
-		pNode->SetAttribute("Limit", decorator->getLimit());
+	else if (Ref<Repeater> repeater = std::dynamic_pointer_cast<Repeater>(node)) {
+		SerializeDecorator("RepeaterDecorator", repeater);
+		pNode->SetAttribute("Limit", repeater->getLimit());
 	}
-	else if (Ref<UntilSuccess> decorator = std::dynamic_pointer_cast<UntilSuccess>(node)) {
-		SerializeDecorator("UntilSuccessDecorator", decorator);
+	else if (Ref<UntilSuccess> untilSuccess = std::dynamic_pointer_cast<UntilSuccess>(node)) {
+		SerializeDecorator("UntilSuccessDecorator", untilSuccess);
 	}
-	else if (Ref<UntilFailure> decorator = std::dynamic_pointer_cast<UntilFailure>(node)) {
-		SerializeDecorator("UntilFailureDecorator", decorator);
+	else if (Ref<UntilFailure> untilFailure = std::dynamic_pointer_cast<UntilFailure>(node)) {
+		SerializeDecorator("UntilFailureDecorator", untilFailure);
 	}
 
 	// Tasks -----------------------------------------

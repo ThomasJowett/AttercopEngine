@@ -111,8 +111,8 @@ void OpenGLVertexArray::AddVertexBuffer(const VertexBuffer* vertexBuffer, const 
 		case ShaderDataType::Mat3:
 		case ShaderDataType::Mat4:
 		{
-			uint8_t count = element.Count();
-			for (uint8_t i = 0; i < count; i++)
+			uint32_t count = element.Count();
+			for (uint32_t i = 0; i < count; i++)
 			{
 				glEnableVertexAttribArray(m_VertexBufferIndex);
 				glVertexAttribPointer(m_VertexBufferIndex,

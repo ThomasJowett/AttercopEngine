@@ -368,8 +368,6 @@ void WebGPUPipeline::CommitBindGroups()
 					wgpu::TextureFormat format = tex->GetTextureFormat();
 					bool isDepthFormat = format == wgpu::TextureFormat::Depth24PlusStencil8;
 
-					wgpu::BindGroupEntry entry = {};
-					entry.binding = b.binding;
 					// texture_depth_2d needs an aspect = DepthOnly view, not the "all aspect" one used
 					// as the render pass's depth attachment.
 					entry.textureView = isDepthFormat ? tex->GetDepthSampleView() : tex->GetTextureView();
