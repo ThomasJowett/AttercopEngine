@@ -164,14 +164,8 @@ public:
 		return i == 0 ? this->r : (i == 1 ? this->g : i == 2 ? this->b : this->a);
 	}
 
-	Colour operator=(const Colour& rhs)
-	{
-		r = rhs.r;
-		g = rhs.g;
-		b = rhs.b;
-		a = rhs.a;
-		return *this;
-	}
+	Colour(const Colour&) = default;
+	Colour& operator=(const Colour&) = default;
 
 	Colour operator=(const uint32_t& rhs)
 	{
