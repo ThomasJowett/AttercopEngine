@@ -337,7 +337,7 @@ TEST_CASE("Dropping many moves them in order as one step, and a drop onto a desc
 	RegisterComponents();
 	Editing editing;
 	Entity a = editing.scene.CreateEntity("A");
-	Entity b = editing.scene.CreateEntity("B");
+	editing.scene.CreateEntity("B");
 	Entity c = editing.scene.CreateEntity("C");
 	Entity target = editing.scene.CreateEntity("Target");
 	Entity inner = editing.scene.CreateEntity("Inner");
