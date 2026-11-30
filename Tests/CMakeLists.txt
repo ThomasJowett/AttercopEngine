@@ -67,10 +67,8 @@ file(GLOB UNIT_TEST_SOURCES CONFIGURE_DEPENDS
 add_executable(UnitTests ${UNIT_TEST_SOURCES})
 # main.cpp holds doctest's implementation, compiled outside unity batches
 set_source_files_properties(UnitTests/main.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-if (NOT MSVC)
-    # Silences doctest's sprintf deprecation warnings
-    set_source_files_properties(UnitTests/main.cpp PROPERTIES COMPILE_OPTIONS "-Wno-deprecated-declarations")
-endif()
+# Silences doctest's sprintf deprecation warnings
+set_source_files_properties(UnitTests/main.cpp PROPERTIES COMPILE_OPTIONS "$<IF:$<BOOL:${MSVC}>,/wd4996,-Wno-deprecated-declarations>")
 target_link_libraries(UnitTests PRIVATE EditorCore)
 attercop_target_warnings(UnitTests)
 target_compile_definitions(UnitTests PRIVATE ATTERCOP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" DOCTEST_CONFIG_USE_STD_HEADERS)

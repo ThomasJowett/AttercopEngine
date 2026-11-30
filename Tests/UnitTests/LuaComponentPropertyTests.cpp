@@ -281,7 +281,7 @@ TEST_CASE("A Lua setter runs the same OnChanged hooks as Reflection::Set")
 TEST_CASE("Lua errors name the property for wrong types and unknown layers")
 {
 	LuaFixture lua;
-	auto error = [&lua](const std::string& code)
+	auto error = [](const std::string& code)
 		{
 			sol::protected_function_result result = LuaManager::GetState().safe_script(code, sol::script_pass_on_error);
 			if (result.valid())
