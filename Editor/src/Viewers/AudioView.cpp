@@ -11,7 +11,7 @@
 constexpr uint32_t VOLUME_HISTORY_LENGTH = 500;
 
 AudioView::AudioView(bool* show, std::filesystem::path filepath)
-	:View("AudioView"), m_Show(show), m_Filepath(filepath)
+	:View("AudioView", filepath), m_Show(show)
 {
 
 }
@@ -26,7 +26,7 @@ AudioView::~AudioView()
 
 void AudioView::OnAttach()
 {
-	m_WindowName = ICON_FA_FILE_AUDIO + std::string(" " + m_Filepath.filename().string());
+	SetWindowName(ICON_FA_FILE_AUDIO);
 	m_Audio = AssetManager::GetAsset<AudioClip>(m_Filepath);
 	if (!m_Audio || m_Audio->IsMissing())
 	{

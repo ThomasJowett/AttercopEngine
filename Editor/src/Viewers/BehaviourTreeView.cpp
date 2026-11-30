@@ -142,14 +142,14 @@ constexpr const char* c_ClipboardTag = "BehaviourTreeClipboard";
 /* ------------------------------------------------------------------------------------------------------------------ */
 
 BehaviourTreeView::BehaviourTreeView(bool* show, const std::filesystem::path& filepath)
-	:View("BehaviourTreeView"), m_Show(show), m_Filepath(filepath),
+	:View("BehaviourTreeView", filepath), m_Show(show),
 	m_SavePath(std::filesystem::absolute(Application::GetOpenDocumentDirectory() / filepath))
 {
 }
 
 void BehaviourTreeView::OnAttach()
 {
-	m_WindowName = ICON_FA_CODE_BRANCH + std::string(" " + m_Filepath.filename().string());
+	SetWindowName(ICON_FA_CODE_BRANCH);
 
 	NodeEditor::Config config;
 	config.SettingsFile = "";
@@ -177,10 +177,10 @@ void BehaviourTreeView::OnImGuiRender()
 	{
 		if (IsDirty())
 		{
-			ImGui::OpenPopup(("Save Prompt " + m_WindowName).c_str());
+			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
 		}
 
-		if (ImGui::BeginPopupModal(("Save Prompt " + m_WindowName).c_str()))
+		if (ImGui::BeginPopupModal(GetPopupName("Save Prompt").c_str()))
 		{
 			ImGui::TextUnformatted("Save unsaved changes?");
 			if (ImGui::Button("Save"))
@@ -1934,4 +1934,17 @@ Ref<BehaviourTree::Node> BehaviourTreeView::BuildBehaviourTreeNode(int nodeId, B
 	}
 
 	return btNode;
+}
+
+void BehaviourTreeView::OnReferenceRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+{
+	const std::filesystem::path& projectDirectory = Application::GetOpenDocumentDirectory();
+	if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(m_SavePath, oldPath, newPath, projectDirectory))
+		m_SavePath = *renamed;
+
+	for (Node& node : m_State.nodes)
+	{
+		if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(node.scriptPath, oldPath, newPath, projectDirectory))
+			node.scriptPath = *renamed;
+	}
 }

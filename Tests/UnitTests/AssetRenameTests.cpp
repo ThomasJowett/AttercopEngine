@@ -11,6 +11,8 @@
 #include "Asset/Tileset.h"
 #include "Asset/PhysicsMaterial.h"
 #include "Asset/LuaScript.h"
+#include "Utilities/AssetReferenceUtils.h"
+#include "Utilities/FileUtils.h"
 #include "ComponentFixture.h"
 
 #include <filesystem>
@@ -56,6 +58,17 @@ namespace AssetRenameTests
 			return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
 		}
 	};
+
+	// The fixture's entity, with the sprite drawn from the atlas so only its path is kept
+	Entity CreateWithPathFields(Scene& scene)
+	{
+		Entity root = ComponentFixture::Create(scene);
+		root.GetComponent<SpriteComponent>().texture = nullptr;
+		scene.MakeClean();
+		return root;
+	}
+
+	bool Contains(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
 }
 
 TEST_CASE("AssetRename: One asset renamed returns same object, updates filepath, un-caches old path")
@@ -208,4 +221,143 @@ TEST_CASE("AssetRename: A new file renamed onto a missing asset's path makes it 
 	CHECK(AssetManager::RenameAssets("Materials/New Material.material", "Materials/Lost.material") == 0);
 	CHECK_FALSE(placeholder->IsMissing());
 	CHECK(AssetManager::GetAsset<Material>("Materials/Lost.material") == placeholder);
+}
+
+TEST_CASE("AssetRename: Path fields in the open scene save the new paths after each file is renamed")
+{
+	AssetRenameTests::TemporaryProject project;
+
+	Scene scene("");
+	Entity root = AssetRenameTests::CreateWithPathFields(scene);
+	REQUIRE_FALSE(root.GetComponent<SpriteComponent>().texture);
+
+	AssetReferenceUtils::UpdateScenePaths(scene, "Textures/Brick.png", "Textures/Bricks.png");
+	AssetReferenceUtils::UpdateScenePaths(scene, "AI/Enemy.behaviourtree", "AI/Guard.behaviourtree");
+	AssetReferenceUtils::UpdateScenePaths(scene, "AI/Door.statemachine", "AI/Gate.statemachine");
+
+	CHECK_FALSE(scene.IsDirty());
+	CHECK(ComponentFixture::SamePath(root.GetComponent<SpriteComponent>().texturePath, "Textures/Bricks.png"));
+	CHECK_FALSE(root.GetComponent<SpriteComponent>().texture);
+
+	std::string xml = SceneSerializer::SerializeEntity(root);
+
+	CHECK_FALSE(AssetRenameTests::Contains(xml, "Textures/Brick.png"));
+	CHECK_FALSE(AssetRenameTests::Contains(xml, "AI/Enemy.behaviourtree"));
+	CHECK_FALSE(AssetRenameTests::Contains(xml, "AI/Door.statemachine"));
+
+	CHECK(AssetRenameTests::Contains(xml, "Textures/Bricks.png"));
+	CHECK(AssetRenameTests::Contains(xml, "AI/Guard.behaviourtree"));
+	CHECK(AssetRenameTests::Contains(xml, "AI/Gate.statemachine"));
+}
+
+TEST_CASE("AssetRename: Path fields in the open scene save the new paths after a folder holding them is renamed")
+{
+	AssetRenameTests::TemporaryProject project;
+
+	Scene scene("");
+	Entity root = AssetRenameTests::CreateWithPathFields(scene);
+
+	AssetManager::RenameAssets("Textures", "Art/Textures");
+	AssetReferenceUtils::UpdateScenePaths(scene, "Textures", "Art/Textures");
+	AssetReferenceUtils::UpdateScenePaths(scene, "AI", "Logic/AI");
+
+	CHECK_FALSE(scene.IsDirty());
+
+	std::string xml = SceneSerializer::SerializeEntity(root);
+
+	CHECK_FALSE(AssetRenameTests::Contains(xml, "\"Textures/"));
+	CHECK_FALSE(AssetRenameTests::Contains(xml, "\"AI/"));
+
+	CHECK(AssetRenameTests::Contains(xml, "\"Art/Textures/Brick.png\""));
+	CHECK(AssetRenameTests::Contains(xml, "\"Logic/AI/Enemy.behaviourtree\""));
+	CHECK(AssetRenameTests::Contains(xml, "\"Logic/AI/Door.statemachine\""));
+}
+
+TEST_CASE("AssetRename: Similar names outside the renamed folder keep their paths")
+{
+	AssetRenameTests::TemporaryProject project;
+
+	Scene scene("");
+	Entity root = AssetRenameTests::CreateWithPathFields(scene);
+
+	AssetReferenceUtils::UpdateScenePaths(scene, "A", "B");
+	AssetReferenceUtils::UpdateScenePaths(scene, "AI/Enemy", "AI/Guard");
+
+	CHECK(ComponentFixture::SamePath(root.GetComponent<BehaviourTreeComponent>().filepath, "AI/Enemy.behaviourtree"));
+	CHECK(ComponentFixture::SamePath(root.GetComponent<StateMachineComponent>().filepath, "AI/Door.statemachine"));
+}
+
+TEST_CASE("AssetRename: The open scene renamed saves to the new file")
+{
+	AssetRenameTests::TemporaryProject project;
+
+	const std::filesystem::path projectDirectory = std::filesystem::current_path();
+	Scene scene(projectDirectory / "Levels/Main.scene");
+	scene.CreateEntity("Player");
+	scene.Save();
+	REQUIRE(std::filesystem::exists(projectDirectory / "Levels/Main.scene"));
+
+	std::filesystem::rename(projectDirectory / "Levels/Main.scene", projectDirectory / "Levels/First.scene");
+	AssetReferenceUtils::UpdateScenePaths(scene, "Levels/Main.scene", "Levels/First.scene");
+
+	CHECK_FALSE(scene.IsDirty());
+	CHECK(scene.GetFilepath() == (projectDirectory / "Levels/First.scene").make_preferred());
+
+	scene.Save();
+	CHECK(std::filesystem::exists(projectDirectory / "Levels/First.scene"));
+	CHECK_FALSE(std::filesystem::exists(projectDirectory / "Levels/Main.scene"));
+	CHECK(AssetRenameTests::Contains(project.Read("Levels/First.scene"), "Player"));
+}
+
+TEST_CASE("AssetRename: The open scene's folder renamed saves to the new file")
+{
+	AssetRenameTests::TemporaryProject project;
+
+	const std::filesystem::path projectDirectory = std::filesystem::current_path();
+	Scene scene(projectDirectory / "Levels/Forest/Main.scene");
+	scene.CreateEntity("Player");
+	scene.Save();
+	REQUIRE(std::filesystem::exists(projectDirectory / "Levels/Forest/Main.scene"));
+
+	std::filesystem::rename(projectDirectory / "Levels", projectDirectory / "Maps");
+	AssetReferenceUtils::UpdateScenePaths(scene, "Levels", "Maps");
+
+	CHECK_FALSE(scene.IsDirty());
+	CHECK(scene.GetFilepath() == (projectDirectory / "Maps/Forest/Main.scene").make_preferred());
+
+	scene.Save();
+	CHECK(std::filesystem::exists(projectDirectory / "Maps/Forest/Main.scene"));
+	CHECK_FALSE(std::filesystem::exists(projectDirectory / "Levels"));
+}
+
+TEST_CASE("AssetRename: Re-keying a map of open files by the rename")
+{
+	AssetRenameTests::TemporaryProject project;
+
+	const std::filesystem::path projectDirectory = std::filesystem::current_path();
+	const std::filesystem::path absoluteKey = projectDirectory / "Materials/Absolute.material";
+
+	std::map<std::filesystem::path, int> viewers;
+	viewers["Materials/Wall.material"] = 1;
+	viewers["Materials/Sub/Moss.material"] = 2;
+	viewers["Materials2/Other.material"] = 3;
+	viewers[absoluteKey] = 4;
+	viewers["Art/Materials/Taken.material"] = 5;
+	viewers["Materials/Taken.material"] = 6;
+
+	std::vector<std::filesystem::path> moved = FileUtils::RenameKeys(viewers, "Materials", "Art/Materials", projectDirectory);
+	CHECK(moved.size() == 3);
+
+	CHECK(viewers.at(std::filesystem::path("Art/Materials/Wall.material").make_preferred()) == 1);
+	CHECK(viewers.at(std::filesystem::path("Art/Materials/Sub/Moss.material").make_preferred()) == 2);
+	CHECK(viewers.at(std::filesystem::path("Materials2/Other.material")) == 3);
+	CHECK(viewers.at((projectDirectory / "Art/Materials/Absolute.material").make_preferred()) == 4);
+
+	// One already at the new path is left where it was
+	CHECK(viewers.at(std::filesystem::path("Art/Materials/Taken.material")) == 5);
+	CHECK(viewers.at(std::filesystem::path("Materials/Taken.material")) == 6);
+
+	CHECK(viewers.count("Materials/Wall.material") == 0);
+	CHECK(viewers.count(absoluteKey) == 0);
+	CHECK(viewers.size() == 6);
 }

@@ -3,6 +3,7 @@
 #include <chrono>
 #include <iomanip>
 #include <fstream>
+#include <algorithm>
 
 #include "imgui/imgui.h"
 
@@ -24,6 +25,7 @@
 
 #include "FileSystem/FileDialog.h"
 #include "FileSystem/ExternalEditor.h"
+#include "FileSystem/AssetRename.h"
 
 #include "Importers/ImportManager.h"
 
@@ -320,6 +322,42 @@ void ContentExplorerPanel::UpdateReferencesAfterRename(const std::filesystem::pa
 
 	AssetReferenceUtils::UpdateReferences(oldRelative, newRelative);
 	AssetManager::RenameAssets(oldRelative, newRelative);
+	AssetRename::UpdateEditor(oldRelative, newRelative);
+}
+
+/* ------------------------------------------------------------------------------------------------------------------ */
+
+void ContentExplorerPanel::OnAssetRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+{
+	const std::filesystem::path& projectDirectory = Application::GetOpenDocumentDirectory();
+	auto followRename = [&](std::filesystem::path& path)
+	{
+		if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(path, oldPath, newPath, projectDirectory))
+			path = *renamed;
+	};
+
+	for (size_t i = 0; i < m_Dirs.size() && i < m_SelectedDirs.size(); i++)
+	{
+		if (m_SelectedDirs[i])
+			m_PathsToSelect.push_back(m_Dirs[i]);
+	}
+	for (size_t i = 0; i < m_Files.size() && i < m_SelectedFiles.size(); i++)
+	{
+		if (m_SelectedFiles[i])
+			m_PathsToSelect.push_back(m_Files[i]);
+	}
+
+	for (std::filesystem::path& path : m_PathsToSelect)
+		followRename(path);
+	for (std::filesystem::path& path : m_Dirs)
+		followRename(path);
+	for (std::filesystem::path& path : m_Files)
+		followRename(path);
+	followRename(m_CurrentSelectedPath);
+	followRename(m_CurrentPath);
+	m_History.RenamePaths(followRename);
+
+	m_ForceRescan = true;
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -896,6 +934,11 @@ void ContentExplorerPanel::OnEvent(Event& event)
 			m_ForceRescan = true;
 			return false;
 		});
+	dispatcher.Dispatch<AssetRenamedEvent>([this](AssetRenamedEvent& e)
+		{
+			OnAssetRenamed(e.GetOldPath(), e.GetNewPath());
+			return false;
+		});
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -967,6 +1010,33 @@ void ContentExplorerPanel::OnImGuiRender()
 		m_NumberSelected = 0;
 		m_LastSelectedFile = -1;
 		m_LastSelectedDir = -1;
+
+		if (!m_PathsToSelect.empty())
+		{
+			auto isToSelect = [this](const std::filesystem::path& path)
+			{
+				const std::string normalised = FileUtils::NormalisePath(path.lexically_normal());
+				return std::any_of(m_PathsToSelect.begin(), m_PathsToSelect.end(),
+					[&normalised](const std::filesystem::path& toSelect) { return FileUtils::NormalisePath(toSelect.lexically_normal()) == normalised; });
+			};
+			for (size_t i = 0; i < m_Dirs.size(); i++)
+			{
+				if (isToSelect(m_Dirs[i]))
+				{
+					m_SelectedDirs[i] = true;
+					m_NumberSelected++;
+				}
+			}
+			for (size_t i = 0; i < m_Files.size(); i++)
+			{
+				if (isToSelect(m_Files[i]))
+				{
+					m_SelectedFiles[i] = true;
+					m_NumberSelected++;
+				}
+			}
+			m_PathsToSelect.clear();
+		}
 
 		m_Thumbnails.CancelPending();
 		m_Thumbnails.RemoveStale();

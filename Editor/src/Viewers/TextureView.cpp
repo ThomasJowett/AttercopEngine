@@ -5,20 +5,21 @@
 #include "IconsFontAwesome6.h"
 #include "MainDockSpace.h"
 #include "FileSystem/ExternalEditor.h"
+#include "FileSystem/AssetRename.h"
 #include "stb_image.h"
 #include "stb_image_write.h"
 #include "Utilities/AssetReferenceUtils.h"
 
 TextureView::TextureView(bool* show, const std::filesystem::path& filepath)
-	:View("TextureView"), m_Show(show), m_FilePath(filepath)
+	:View("TextureView", filepath), m_Show(show)
 {
 
 }
 void TextureView::OnAttach()
 {
-	m_Texture = AssetManager::GetTexture(m_FilePath);
+	m_Texture = AssetManager::GetTexture(m_Filepath);
 
-	m_WindowName = ICON_FA_IMAGE + std::string(" ") + m_FilePath.filename().string();
+	SetWindowName(ICON_FA_IMAGE);
 
 	if (m_Texture->GetWidth() <= 32 || m_Texture->GetHeight() <= 32)
 		m_Zoom = 2.0f;
@@ -45,7 +46,7 @@ void TextureView::OnImGuiRender()
 		{
 			if (ImGui::BeginMenu("File"))
 			{
-				ExternalEditor::MenuItem(std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_FilePath));
+				ExternalEditor::MenuItem(std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_Filepath));
 				ImGui::EndMenu();
 			}
 			ImGui::EndMenuBar();
@@ -86,10 +87,9 @@ void TextureView::OnImGuiRender()
 
 						AssetReferenceUtils::UpdateReferences(oldRelativePath, newRelativePath);
 						AssetManager::RenameAssets(oldRelativePath, newRelativePath);
+						AssetRename::UpdateEditor(oldRelativePath, newRelativePath);
 
-						m_FilePath = newRelativePath;
-						m_Texture = AssetManager::GetTexture(m_FilePath);
-						m_WindowName = ICON_FA_IMAGE + std::string(" ") + m_FilePath.filename().string();
+						m_Texture = AssetManager::GetTexture(m_Filepath);
 					}
 					else
 					{

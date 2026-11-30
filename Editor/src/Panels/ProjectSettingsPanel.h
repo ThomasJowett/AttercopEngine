@@ -22,6 +22,8 @@ public:
 	virtual void OnEvent(Event& event) override;
 private:
 	void ReadProjectFile();
+	// The paths from the project file, which a rename has updated, keeping the panel's other unsaved changes
+	void ReadPathsFromProjectFile();
 	void SaveProjectFile();
 	void ReadCollisionLayersFile();
 	void SaveCollisionLayersFile();

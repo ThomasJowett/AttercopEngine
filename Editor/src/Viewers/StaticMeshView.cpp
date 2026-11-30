@@ -15,7 +15,7 @@
 #include "ImGui/ImGuiShortcut.h"
 
 StaticMeshView::StaticMeshView(bool* show, std::filesystem::path filepath)
-	:View("StaticMeshView"), m_Show(show), m_FilePath(filepath)
+	:View("StaticMeshView", filepath), m_Show(show)
 {
 	FrameBufferSpecification frameBufferSpecification = { 640, 480 };
 	frameBufferSpecification.attachments = { FrameBufferTextureFormat::RGBA8, FrameBufferTextureFormat::RED_INTEGER, FrameBufferTextureFormat::Depth };
@@ -24,9 +24,9 @@ StaticMeshView::StaticMeshView(bool* show, std::filesystem::path filepath)
 
 void StaticMeshView::OnAttach()
 {
-	m_WindowName = ICON_FA_SHAPES + std::string(" " + m_FilePath.filename().string());
+	SetWindowName(ICON_FA_SHAPES);
 
-	m_Mesh = AssetManager::GetAsset<StaticMesh>(m_FilePath);
+	m_Mesh = AssetManager::GetAsset<StaticMesh>(m_Filepath);
 	if (!m_Mesh || m_Mesh->IsMissing())
 	{
 		*m_Show = false;
@@ -59,10 +59,10 @@ void StaticMeshView::OnImGuiRender()
 
 		if (m_Dirty)
 		{
-			ImGui::OpenPopup(("Save Prompt " + m_WindowName).c_str());
+			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
 		}
 
-		if (ImGui::BeginPopupModal(("Save Prompt " + m_WindowName).c_str()))
+		if (ImGui::BeginPopupModal(GetPopupName("Save Prompt").c_str()))
 		{
 			ImGui::TextUnformatted("Save unsaved changes?");
 			if (ImGui::Button("Save"))
@@ -322,11 +322,11 @@ void StaticMeshView::Save()
 	Ref<Mesh> mesh = CreateRef<Mesh>(*m_Mesh->GetMesh());
 	mesh->SetMaterials(m_Materials);
 
-	std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_FilePath);
+	std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_Filepath);
 	if (!MeshSerializer::Serialize(absolutePath, mesh, MeshLayout::StaticMesh))
 		return;
 
-	if (Ref<StaticMesh> savedMesh = AssetManager::GetAsset<StaticMesh>(m_FilePath))
+	if (Ref<StaticMesh> savedMesh = AssetManager::GetAsset<StaticMesh>(m_Filepath))
 	{
 		m_Mesh = savedMesh;
 		if (m_Mesh->GetMesh())
@@ -340,7 +340,7 @@ void StaticMeshView::Save()
 
 void StaticMeshView::SaveAs()
 {
-	auto ext = m_FilePath.extension();
+	auto ext = m_Filepath.extension();
 	std::optional<std::wstring> dialogPath = FileDialog::SaveAs(L"Save As...", { {L"Static Mesh File", std::wstring(L"*") + ConvertToWideChar(ext.string())} });
 
 	if (dialogPath)
@@ -349,7 +349,7 @@ void StaticMeshView::SaveAs()
 		if (!newPath.has_extension())
 			newPath.replace_extension(ext);
 
-		m_FilePath = FileUtils::RelativePath(newPath, Application::GetOpenDocumentDirectory());
+		m_Filepath = FileUtils::RelativePath(newPath, Application::GetOpenDocumentDirectory());
 		Save();
 	}
 }

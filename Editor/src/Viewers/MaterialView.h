@@ -22,10 +22,9 @@ public:
 	virtual void OnAttach() override;
 	virtual void OnImGuiRender() override;
 	virtual void OnUpdate(float deltaTime) override;
+	virtual void OnFileRenamed(const std::filesystem::path& newPath) override;
 private:
 	bool* m_Show;
-
-	std::filesystem::path m_FilePath;
 
 
 	bool m_Dirty = false;

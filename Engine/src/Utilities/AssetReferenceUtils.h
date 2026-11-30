@@ -8,6 +8,7 @@
 #include "Core/core.h"
 
 class SpriteSheet;
+class Scene;
 namespace tinyxml2 { class XMLElement; }
 
 // Every asset that can reference another asset by path does so via the same
@@ -42,6 +43,10 @@ namespace AssetReferenceUtils
 	// all. Marks the scene dirty if anything changed, never touches unrelated entities/data,
 	// so it's always safe to call even on a scene with other unsaved edits.
 	void UpdateCurrentSceneTextureReferences(const std::filesystem::path& oldPath, const std::filesystem::path& newPath = {});
+
+	// Repoints the scene's path fields, and the scene's own file, from oldPath to newPath, or inside
+	// newPath when oldPath is a folder. Paths are project-relative. Doesn't mark the scene dirty
+	void UpdateScenePaths(Scene& scene, const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 
 	// Repoints any live AnimatedSpriteComponent using spriteSheet + oldName to newName instead.
 	void UpdateCurrentSceneAnimationReferences(const Ref<SpriteSheet>& spriteSheet, const std::string& oldName, const std::string& newName);

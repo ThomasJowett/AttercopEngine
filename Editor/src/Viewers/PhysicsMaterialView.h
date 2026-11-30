@@ -32,8 +32,6 @@ public:
 private:
 	bool* m_Show;
 
-	std::filesystem::path m_FilePath;
-
 	Ref<PhysicsMaterial> m_PhysicsMaterial;
 
 	bool m_Dirty = false;

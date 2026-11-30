@@ -15,7 +15,7 @@
 #include "ImGui/ImGuiUtilities.h"
 
 FontView::FontView(bool* show, std::filesystem::path filepath)
-	:View("FontView"), m_Show(show), m_Filepath(filepath)
+	:View("FontView", filepath), m_Show(show)
 {
 	FrameBufferSpecification frameBufferSpecification = { 512, 256 };
 	frameBufferSpecification.attachments = { FrameBufferTextureFormat::RGBA8, FrameBufferTextureFormat::RED_INTEGER, FrameBufferTextureFormat::Depth };
@@ -24,7 +24,7 @@ FontView::FontView(bool* show, std::filesystem::path filepath)
 
 void FontView::OnAttach()
 {
-	m_WindowName = ICON_FA_FONT + std::string(" " + m_Filepath.filename().string());
+	SetWindowName(ICON_FA_FONT);
 
 	m_Font = AssetManager::GetAsset<Font>(m_Filepath);
 	if (!m_Font || m_Font->IsMissing())

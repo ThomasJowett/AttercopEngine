@@ -81,14 +81,14 @@ ImRect HiddenPinRect(const ImRect& nodeRect)
 /* ------------------------------------------------------------------------------------------------------------------ */
 
 StateMachineView::StateMachineView(bool* show, const std::filesystem::path& filepath)
-	:View("StateMachineView"), m_Show(show), m_Filepath(filepath),
+	:View("StateMachineView", filepath), m_Show(show),
 	m_SavePath(std::filesystem::absolute(Application::GetOpenDocumentDirectory() / filepath))
 {
 }
 
 void StateMachineView::OnAttach()
 {
-	m_WindowName = ICON_FA_DIAGRAM_PROJECT + std::string(" " + m_Filepath.filename().string());
+	SetWindowName(ICON_FA_DIAGRAM_PROJECT);
 
 	NodeEditor::Config config;
 	config.SettingsFile = "";
@@ -118,10 +118,10 @@ void StateMachineView::OnImGuiRender()
 	{
 		if (IsDirty())
 		{
-			ImGui::OpenPopup(("Save Prompt " + m_WindowName).c_str());
+			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
 		}
 
-		if (ImGui::BeginPopupModal(("Save Prompt " + m_WindowName).c_str()))
+		if (ImGui::BeginPopupModal(GetPopupName("Save Prompt").c_str()))
 		{
 			ImGui::TextUnformatted("Save unsaved changes?");
 			if (ImGui::Button("Save"))
@@ -1419,4 +1419,19 @@ Ref<StateMachine> StateMachineView::BuildStateMachine() const
 		stateMachine->SetInitialState(initial->name);
 
 	return stateMachine;
+}
+
+void StateMachineView::OnReferenceRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+{
+	const std::filesystem::path& projectDirectory = Application::GetOpenDocumentDirectory();
+	if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(m_SavePath, oldPath, newPath, projectDirectory))
+		m_SavePath = *renamed;
+	if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(m_NewerFormatPath, oldPath, newPath, projectDirectory))
+		m_NewerFormatPath = *renamed;
+
+	for (Node& node : m_State.nodes)
+	{
+		if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(node.scriptPath, oldPath, newPath, projectDirectory))
+			node.scriptPath = *renamed;
+	}
 }

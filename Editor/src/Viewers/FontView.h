@@ -21,8 +21,6 @@ public:
 private:
     bool* m_Show;
 
-    std::filesystem::path m_Filepath;
-
     Ref<Font> m_Font;
 
     Ref<FrameBuffer> m_Framebuffer;

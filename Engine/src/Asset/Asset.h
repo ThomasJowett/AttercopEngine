@@ -39,6 +39,9 @@ public:
 		m_Filepath.make_preferred();
 		m_Missing = true;
 	}
+
+	// Moves a copy that isn't cached, such as an editor's working copy; cached assets move with AssetManager::RenameAssets
+	void SetCopyFilepath(const std::filesystem::path& filepath) { SetFilepath(filepath); }
 protected:
 	friend class AssetLibrary;
 	friend class TextureLibrary2D;

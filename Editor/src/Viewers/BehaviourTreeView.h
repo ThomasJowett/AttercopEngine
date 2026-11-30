@@ -144,6 +144,7 @@ public:
 	virtual void OnAttach() override;
 	virtual void OnDetach() override;
 	virtual void OnImGuiRender() override;
+	virtual void OnReferenceRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath) override;
 
 	// Inherited via ICopyable
 	virtual void Copy() override;
@@ -216,7 +217,6 @@ private:
 
 	bool* m_Show;
 
-	std::filesystem::path m_Filepath; // Key the viewer is registered under
 	std::filesystem::path m_SavePath;
 
 	NodeEditor::EditorContext* m_NodeEditorContext = nullptr;

@@ -31,27 +31,27 @@ static std::string LuaDescription(const LuaApiEntry& entry)
 }
 
 ScriptView::ScriptView(bool* show, const std::filesystem::path& filepath)
-	:View("ScriptView"), m_Show(show), m_FilePath(filepath)
+	:View("ScriptView", filepath), m_Show(show)
 {
 }
 
 void ScriptView::OnAttach()
 {
-	std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_FilePath);
+	std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_Filepath);
 	if (!std::filesystem::exists(absolutePath))
 	{
-		ViewerManager::CloseViewer(m_FilePath);
+		ViewerManager::CloseViewer(m_Filepath);
 		return;
 	}
 
-	m_Script = AssetManager::GetAsset<LuaScript>(m_FilePath);
+	m_Script = AssetManager::GetAsset<LuaScript>(m_Filepath);
 	if (!m_Script || m_Script->IsMissing())
 	{
 		*m_Show = false;
 		return;
 	}
 
-	m_WindowName = ICON_FA_FILE_CODE + std::string(" " + m_FilePath.filename().string());
+	SetWindowName(ICON_FA_FILE_CODE);
 
 	TextEditor::LanguageDefinition lang = DetermineLanguageDefinition();
 
@@ -109,7 +109,7 @@ void ScriptView::OnAttach()
 	Settings::SetDefaultBool("TextEditor", "ShowWhiteSpace", true);
 	m_TextEditor.SetShowWhitespaces(Settings::GetBool("TextEditor", "ShowWhiteSpace"));
 
-	if (m_FilePath.extension() == ".lua")
+	if (m_Filepath.extension() == ".lua")
 	{
 		ParseLuaScript();
 	}
@@ -125,10 +125,10 @@ void ScriptView::OnImGuiRender()
 	{
 		if (m_TextEditor.NeedsSaving())
 		{
-			ImGui::OpenPopup(("Save Prompt " + m_WindowName).c_str());
+			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
 		}
 
-		if (ImGui::BeginPopupModal(("Save Prompt" + m_WindowName).c_str()))
+		if (ImGui::BeginPopupModal(GetPopupName("Save Prompt").c_str()))
 		{
 			ImGui::TextUnformatted("Save unsaved changes?");
 			if (ImGui::Button("Save"))
@@ -199,7 +199,7 @@ void ScriptView::OnImGuiRender()
 				if (ImGui::MenuItem(ICON_FA_FILE_SIGNATURE" Save As", ShortcutLabel("Shift + S").c_str()))
 					SaveAs();
 				ImGui::Separator();//---------------------------------------------------------------
-				ExternalEditor::MenuItem(std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_FilePath));
+				ExternalEditor::MenuItem(std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_Filepath));
 				ImGui::EndMenu();
 			}
 
@@ -332,36 +332,36 @@ void ScriptView::OnEvent(Event& event)
 void ScriptView::Save()
 {
 	if (!IsReadOnly()) {
-		std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_FilePath);
+		std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_Filepath);
 		m_TextEditor.SaveTextToFile(absolutePath);
 	}
 
-	if (m_FilePath.extension() == ".lua")
+	if (m_Filepath.extension() == ".lua")
 	{
 		ParseLuaScript();
 	}
 
-	m_Script->Load(m_FilePath);
+	m_Script->Load(m_Filepath);
 
 	WebProject::Sync();
 }
 
 void ScriptView::SaveAs()
 {
-	auto ext = m_FilePath.extension();
-	std::optional<std::wstring> dialogPath = FileDialog::SaveAs(L"Save As...", { {L"Script File", std::wstring(L"*") + ConvertToWideChar(m_FilePath.extension().string())} });
+	auto ext = m_Filepath.extension();
+	std::optional<std::wstring> dialogPath = FileDialog::SaveAs(L"Save As...", { {L"Script File", std::wstring(L"*") + ConvertToWideChar(m_Filepath.extension().string())} });
 	if (dialogPath)
 	{
-		m_FilePath = dialogPath.value();
-		if (!m_FilePath.has_extension())
-			m_FilePath.replace_extension(ext);
+		m_Filepath = dialogPath.value();
+		if (!m_Filepath.has_extension())
+			m_Filepath.replace_extension(ext);
 		Save();
 	}
 }
 
 TextEditor::LanguageDefinition ScriptView::DetermineLanguageDefinition()
 {
-	auto ext = m_FilePath.extension();
+	auto ext = m_Filepath.extension();
 
 	if (ext == ".lua")
 		return TextEditor::LanguageDefinition::Lua();
@@ -389,7 +389,7 @@ void ScriptView::ParseLuaScript()
 	
 	Entity entity = testScene.CreateEntity("lua script");
 	
-	LuaScriptComponent& luaComp = entity.AddComponent<LuaScriptComponent>(m_FilePath);
+	LuaScriptComponent& luaComp = entity.AddComponent<LuaScriptComponent>(m_Filepath);
 	luaComp.ParseScript(entity);
 }
 

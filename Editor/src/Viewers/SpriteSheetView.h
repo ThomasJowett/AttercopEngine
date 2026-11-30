@@ -15,6 +15,7 @@ public:
 	virtual void OnAttach() override;
 	virtual void OnUpdate(float deltaTime) override;
 	virtual void OnImGuiRender() override;
+	virtual void OnFileRenamed(const std::filesystem::path& newPath) override;
 	// Inherited via ISaveable
 	virtual void Save() override;
 	virtual void SaveAs() override;
@@ -32,8 +33,6 @@ private:
 	void GetListOfAnimations();
 	void DrawEventStrip(Animation& animation);
 	bool* m_Show;
-
-	std::filesystem::path m_Filepath;
 
 	Ref<SpriteSheet> m_SpriteSheet;
 	Ref<SpriteSheet> m_LocalSpriteSheet;

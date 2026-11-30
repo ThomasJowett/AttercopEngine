@@ -10,14 +10,14 @@
 #include "FileSystem/WebProject.h"
 
 PhysicsMaterialView::PhysicsMaterialView(bool* show, std::filesystem::path filepath)
-	:View("PhysicsMaterialView"), m_Show(show), m_FilePath(filepath)
+	:View("PhysicsMaterialView", filepath), m_Show(show)
 {
 }
 
 void PhysicsMaterialView::OnAttach()
 {
-	m_PhysicsMaterial = AssetManager::GetAsset<PhysicsMaterial>(m_FilePath);
-	m_WindowName = ICON_FA_VOLLEYBALL + std::string(" " + m_FilePath.filename().string());
+	m_PhysicsMaterial = AssetManager::GetAsset<PhysicsMaterial>(m_Filepath);
+	SetWindowName(ICON_FA_VOLLEYBALL);
 	if (!m_PhysicsMaterial || m_PhysicsMaterial->IsMissing())
 		*m_Show = false;
 }
@@ -87,14 +87,14 @@ void PhysicsMaterialView::Save()
 
 void PhysicsMaterialView::SaveAs()
 {
-	auto ext = m_FilePath.extension();
-	std::optional<std::wstring> dialogPath = FileDialog::SaveAs(L"Save As...", { {L"Physics Material File", std::wstring(L"*") + ConvertToWideChar(m_FilePath.extension().string())} });
+	auto ext = m_Filepath.extension();
+	std::optional<std::wstring> dialogPath = FileDialog::SaveAs(L"Save As...", { {L"Physics Material File", std::wstring(L"*") + ConvertToWideChar(m_Filepath.extension().string())} });
 
 	if (dialogPath)
 	{
-		m_FilePath = dialogPath.value();
-		if (!m_FilePath.has_extension())
-			m_FilePath.replace_extension(ext);
+		m_Filepath = dialogPath.value();
+		if (!m_Filepath.has_extension())
+			m_Filepath.replace_extension(ext);
 		Save();
 	}
 }
