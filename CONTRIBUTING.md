@@ -111,6 +111,7 @@ Put new code in the folder that matches what it does; `Core/` is only for the ap
 - **New Files**: `.cpp` and `.h` files are picked up automatically by a CMake glob of each folder, but `Engine/CMakeLists.txt` lists the folders explicitly: when adding a new folder under `Engine/src`, add it to that list too.
 - Ensure submodules are initialized: `git submodule update --init --recursive`.
 - Define `DEBUG` or `RELEASE` configurations appropriately.
+- **Warnings**: the engine's own targets build with `-Wall -Wextra` (`/W4` on MSVC), and the build log has no warnings. A new vendor library goes through `attercop_third_party_target` in `cmake/Warnings.cmake`, which turns its warnings off and makes its headers system headers; a new engine target goes through `attercop_target_warnings`. CI builds with `ATTERCOP_WARNINGS_AS_ERRORS=ON`, so a warning in our code or a shader fails the build, and a step after the build lists any other warning in the log and fails too. The option is off by default, so a newer compiler with a new warning still builds locally; turn it on to check before pushing.
 
 ## 🧪 Tests
 - **Unit tests** are in `Tests/UnitTests`, written with [doctest](https://github.com/doctest/doctest) (vendored in `Tests/UnitTests/vendor`). Build the `UnitTests` target, then run them from the build folder with `ctest -L unit --output-on-failure`, or run the `UnitTests` executable directly to use doctest's options (e.g. `UnitTests -tc="Text*"` for matching test cases).
