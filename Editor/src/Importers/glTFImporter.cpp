@@ -174,6 +174,41 @@ void LoadNode(const Matrix4x4& parentTransform, const tinygltf::Node& node, uint
 				}
 			}
 
+			// No NORMAL means flat normals, as the glTF specification says: each triangle gets its own three vertices
+			if (!bufferNormals)
+			{
+				std::vector<uint32_t> corners;
+				if (indexCount > 0)
+					corners.assign(loaderInfo.indexBuffer.begin() + submeshFirstIndex, loaderInfo.indexBuffer.end());
+				else
+					for (uint32_t v = 0; v < vertexCount; ++v)
+						corners.push_back(v);
+				corners.resize(corners.size() - corners.size() % 3);
+
+				std::vector<Vertex> shared(loaderInfo.vertexBuffer.begin() + submeshVertexOffset, loaderInfo.vertexBuffer.end());
+				loaderInfo.vertexBuffer.resize(submeshVertexOffset);
+				loaderInfo.indexBuffer.resize(submeshFirstIndex);
+				for (size_t corner = 0; corner < corners.size(); corner += 3)
+				{
+					if (std::max({ corners[corner], corners[corner + 1], corners[corner + 2] }) >= shared.size())
+						continue;
+					Vertex triangle[3] = { shared[corners[corner]], shared[corners[corner + 1]], shared[corners[corner + 2]] };
+					Vector3f normal = Vector3f::Cross(triangle[1].position - triangle[0].position, triangle[2].position - triangle[0].position);
+					if (normal.Magnitude() > 0.0f)
+						normal.Normalize();
+					for (Vertex& vertex : triangle)
+					{
+						vertex.normal = normal;
+						loaderInfo.indexBuffer.push_back(static_cast<uint32_t>(loaderInfo.vertexBuffer.size() - submeshVertexOffset));
+						loaderInfo.vertexBuffer.push_back(vertex);
+					}
+				}
+				vertexCount = static_cast<uint32_t>(loaderInfo.vertexBuffer.size() - submeshVertexOffset);
+				indexCount = loaderInfo.indexBuffer.size() - submeshFirstIndex;
+				loaderInfo.vertexPos = loaderInfo.vertexBuffer.size();
+				loaderInfo.indexPos = loaderInfo.indexBuffer.size();
+			}
+
 			Submesh submesh;
 			submesh.firstIndex = static_cast<uint32_t>(submeshFirstIndex - meshIndexStart);
 			submesh.indexCount = static_cast<uint32_t>(indexCount);
