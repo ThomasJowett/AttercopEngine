@@ -1377,6 +1377,7 @@ struct EditorContext
     NodeId GetDoubleClickedNode()      const { return m_DoubleClickedNode;       }
     PinId  GetDoubleClickedPin()       const { return m_DoubleClickedPin;        }
     LinkId GetDoubleClickedLink()      const { return m_DoubleClickedLink;       }
+    LinkId GetHoveredLink()            const { return m_HoveredLink;             }
     bool   IsBackgroundClicked()       const { return m_BackgroundClicked;       }
     bool   IsBackgroundDoubleClicked() const { return m_BackgroundDoubleClicked; }
 
@@ -1446,6 +1447,7 @@ private:
     NodeId              m_DoubleClickedNode;
     PinId               m_DoubleClickedPin;
     LinkId              m_DoubleClickedLink;
+    LinkId              m_HoveredLink;
     bool                m_BackgroundClicked;
     bool                m_BackgroundDoubleClicked;
 

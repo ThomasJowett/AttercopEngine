@@ -5,14 +5,14 @@
 #include "Interfaces/ICopyable.h"
 #include "Interfaces/ISaveable.h"
 #include "Interfaces/IUndoable.h"
+#include "BlackboardEditor.h"
+#include "AI/StateMachine.h"
 #include "History/SnapshotHistory.h"
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include "ImGui/Node Editor/imgui_node_editor.h"
 #include "imgui/imgui_internal.h"
 
 #include <optional>
-
-class StateMachine;
 
 class StateMachineView : public View, public ICopyable, public ISaveable, public IUndoable
 {
@@ -23,12 +23,14 @@ private:
 		int inputPinId = 0; // Drop target while a transition is being dragged
 		int outputPinId = 0; // Handle that transitions are dragged from
 		bool isEntry = false;
+		bool isAnyState = false;
 		ImVec2 position;
 		std::string name;
 		std::filesystem::path scriptPath;
 	};
 
-	// A transition between states, or the arrow from the entry to the initial state
+	// A transition between states or from Any State, or the arrow from the entry to the initial state. A state's
+	// transitions are checked in the order they're in links.
 	struct Link
 	{
 		int id = 0;
@@ -36,12 +38,14 @@ private:
 		int toId = 0;
 		int fromPinId = 0;
 		int toPinId = 0;
+		std::vector<StateMachine::Condition> conditions;
 	};
 
 	struct EditorState
 	{
 		std::vector<Node> nodes;
 		std::vector<Link> links;
+		std::vector<BlackboardEntry> blackboard;
 	};
 
 public:
@@ -80,10 +84,17 @@ private:
 	void DrawNodeEditor();
 	void DrawNode(const Node& node);
 	void DrawLinkPins(const Node& node);
+	void DrawArrowMarks();
 	std::string GetNodeSummary(const Node& node) const;
+	void DrawLinkTooltip();
 	void DrawProperties();
 	void DrawStateProperties(Node& node);
-	void DrawTransitionProperties(const Link& link);
+	void DrawAnyStateProperties(const Node& node);
+	void DrawChangesTo(const Node& node);
+	void DrawTransitionProperties(Link& link);
+	void DrawCondition(StateMachine::Condition& condition, bool& changed, bool& finished);
+	std::string GetConditionSummary(const StateMachine::Condition& condition) const;
+	std::string GetTransitionSummary(const Link& link) const;
 	void FinishEdit(const EditorState& before, bool changed, bool finished);
 	void HandleCreate();
 	void HandleDelete();
@@ -94,15 +105,23 @@ private:
 	const Node* FindNode(int id) const;
 	Node* FindNodeByPin(NodeEditor::PinId pinId, bool* isOutput = nullptr);
 	Node* GetEntry();
+	const Node* GetAnyState() const;
 	Link* FindLink(int id);
 	const Link* FindLink(int fromId, int toId) const;
+	// Every transition between two states one way, drawn as one arrow: the first of them, checked first
+	std::vector<const Link*> GetArrow(const Link& link) const;
+	bool IsDrawn(const Link& link) const { return FindLink(link.fromId, link.toId) == &link; }
+	bool GetArrowPivots(const Link& link, ImRect& fromPivot, ImRect& toPivot) const;
+	std::vector<int> WithWholeArrows(const std::vector<int>& linkIds) const;
 	const Node* GetInitialState() const;
 	ImRect GetNodeRect(const Node& node) const;
 	std::string MakeUniqueName(const std::string& base) const;
 	bool CanLink(const Node* from, const Node* to) const;
-	void AddLink(int fromId, int toId);
+	Link& AddLink(int fromId, int toId);
+	void MoveTransition(int linkId, int direction);
 	void SetInitialState(int nodeId);
 	void RenameState(int nodeId, const std::string& newName);
+	void OnBlackboardKeyRenamed(const std::string& oldKey, const std::string& newKey);
 	void RemoveNodes(const std::vector<int>& nodeIds, const std::vector<int>& linkIds);
 
 	std::vector<int> GetSelectedNodeIds() const;
@@ -132,6 +151,8 @@ private:
 	EditorState m_State;
 	std::vector<int> m_PendingPositions;
 	std::vector<int> m_PendingSelection;
+	int m_PendingLinkSelection = 0;
+	int m_SelectedTransitionId = 0; // the transition shown of the selected arrow's
 	bool m_ClearSelection = false;
 	bool m_NavigateToContent = true;
 	bool m_IsCreatingLink = false;
@@ -141,6 +162,7 @@ private:
 
 	int m_RenamingNodeId = 0;
 	std::string m_RenameBuffer;
+	BlackboardEditor m_BlackboardEditor;
 
 	std::optional<std::string> m_PendingPaste;
 	bool m_PasteAtMouse = false;
