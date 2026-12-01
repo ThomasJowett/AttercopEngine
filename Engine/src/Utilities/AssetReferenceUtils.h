@@ -2,7 +2,9 @@
 
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Core/core.h"
@@ -34,6 +36,19 @@ namespace AssetReferenceUtils
 	// references inside a renamed folder. Returns the files that were updated.
 	std::vector<std::filesystem::path> UpdateReferences(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 	std::vector<std::filesystem::path> UpdateReferences(const std::filesystem::path& oldPath, const std::filesystem::path& newPath, const std::filesystem::path& projectDirectory);
+
+	// An old and a new project-relative path
+	using Move = std::pair<std::filesystem::path, std::filesystem::path>;
+
+	// The same for every move in one walk of the project; each reference follows the moves in order, as one call per move would
+	std::vector<std::filesystem::path> UpdateReferences(const std::vector<Move>& moves);
+	std::vector<std::filesystem::path> UpdateReferences(const std::vector<Move>& moves, const std::filesystem::path& projectDirectory);
+
+	// Renames or moves files and folders on disk, given absolute or relative to projectDirectory, then rewrites the
+	// references to them in one walk of the project and moves their cached assets. Nothing changes if a file is
+	// missing, a target exists or a rename fails, and error says why. Returns the moves made, project-relative
+	std::optional<std::vector<Move>> RenameFiles(const std::vector<Move>& moves, const std::filesystem::path& projectDirectory,
+		std::string* error = nullptr);
 
 	// Directly repoints (or, with newPath empty, clears) any texture reference to oldPath
 	// held by the currently loaded scene's live entities (SpriteComponent, ButtonComponent).

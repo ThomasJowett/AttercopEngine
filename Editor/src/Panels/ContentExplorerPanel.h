@@ -182,7 +182,9 @@ private:
 	void RightClickMenu();
 	void CreateNewMenu();
 	bool Rename();
-	void UpdateReferencesAfterRename(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
+	void ShowRenameError(const std::string& error);
+	// Cut, Copy, Paste, Duplicate and Delete, with the ones that change files disabled while the scene is playing
+	void FileMenuItems();
 	// Points the selection, history and current folder at the new path; both paths are project-relative
 	void OnAssetRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 
@@ -247,6 +249,8 @@ private:
 
 	std::string m_ImportError;
 	bool m_ShowImportError = false;
+	std::string m_RenameError;
+	bool m_ShowRenameError = false;
 	std::vector<std::filesystem::path> m_PendingDeletePaths;
 	std::vector<std::filesystem::path> m_PendingDeleteReferences;
 };

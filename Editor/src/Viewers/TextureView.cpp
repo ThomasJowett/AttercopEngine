@@ -8,7 +8,10 @@
 #include "FileSystem/AssetRename.h"
 #include "stb_image.h"
 #include "stb_image_write.h"
-#include "Utilities/AssetReferenceUtils.h"
+#include "FileSystem/WebProject.h"
+
+#include <fstream>
+#include <vector>
 
 TextureView::TextureView(bool* show, const std::filesystem::path& filepath)
 	:View("TextureView", filepath), m_Show(show)
@@ -59,45 +62,15 @@ void TextureView::OnImGuiRender()
 
 		if (m_Texture->GetChannels() == 3)
 		{
-			if(ImGui::Button("Convert to 4 channel image"))
-			{
-				int width, height, original_channels;
-				stbi_set_flip_vertically_on_load(1);
-				unsigned char* data = stbi_load(absolutePath.string().c_str(), &width, &height, &original_channels, STBI_rgb_alpha);
-
-				if (data == nullptr) {
-					CLIENT_ERROR("Failed to load image: {0}", stbi_failure_reason());
-				}
-				else
-				{
-					std::filesystem::path oldRelativePath = m_Texture->GetFilepath();
-					std::filesystem::path newRelativePath = oldRelativePath;
-					newRelativePath.replace_extension(".png");
-					std::filesystem::path newAbsolutePath = absolutePath;
-					newAbsolutePath.replace_extension(".png");
-
-					stbi_flip_vertically_on_write(1);
-					int success = stbi_write_png(newAbsolutePath.string().c_str(), width, height, 4, data, width * 4);
-
-					stbi_image_free(data);
-
-					if (success && newRelativePath != oldRelativePath)
-					{
-						std::filesystem::remove(absolutePath);
-
-						AssetReferenceUtils::UpdateReferences(oldRelativePath, newRelativePath);
-						AssetManager::RenameAssets(oldRelativePath, newRelativePath);
-						AssetRename::UpdateEditor(oldRelativePath, newRelativePath);
-
-						m_Texture = AssetManager::GetTexture(m_Filepath);
-					}
-					else
-					{
-						m_Texture->Reload();
-					}
-				}
-			}
-			ImGui::Tooltip("3 channels images are not supported by WebGPU");
+			// Converting another format renames the file to .png, which is blocked while playing
+			const bool renames = m_Texture->GetFilepath().extension() != ".png";
+			const bool blocked = renames && !AssetRename::CanRename();
+			ImGui::BeginDisabled(blocked);
+			if (ImGui::Button("Convert to 4 channel image"))
+				ConvertToFourChannels(absolutePath);
+			ImGui::EndDisabled();
+			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+				ImGui::SetTooltip("%s", blocked ? "Stop the scene to convert, as it renames the file to .png" : "3 channels images are not supported by WebGPU");
 		}
 
 		ImGui::SliderFloat("Zoom", &m_Zoom, 0.25f, 8.0f, "%.2f");
@@ -108,4 +81,47 @@ void TextureView::OnImGuiRender()
 		ImGui::EndChild();
 	}
 	ImGui::End();
+}
+
+void TextureView::ConvertToFourChannels(const std::filesystem::path& absolutePath)
+{
+	int width, height, originalChannels;
+	stbi_set_flip_vertically_on_load(1);
+	unsigned char* data = stbi_load(absolutePath.string().c_str(), &width, &height, &originalChannels, STBI_rgb_alpha);
+	if (data == nullptr)
+	{
+		CLIENT_ERROR("Failed to load image: {0}", stbi_failure_reason());
+		return;
+	}
+
+	std::vector<uint8_t> png;
+	stbi_flip_vertically_on_write(1);
+	int encoded = stbi_write_png_to_func([](void* context, void* bytes, int size)
+		{
+			std::vector<uint8_t>* out = static_cast<std::vector<uint8_t>*>(context);
+			out->insert(out->end(), static_cast<uint8_t*>(bytes), static_cast<uint8_t*>(bytes) + size);
+		}, &png, width, height, 4, data, width * 4);
+	stbi_image_free(data);
+	if (!encoded)
+	{
+		CLIENT_ERROR("Failed to encode {0} as a PNG", absolutePath.filename());
+		return;
+	}
+
+	// A file in another format is renamed to .png first, then the PNG is written over it
+	std::filesystem::path newRelativePath = m_Texture->GetFilepath();
+	newRelativePath.replace_extension(".png");
+	if (newRelativePath != m_Texture->GetFilepath() && !AssetRename::RenameAssets({ { m_Texture->GetFilepath(), newRelativePath } }))
+		return;
+
+	std::filesystem::path newAbsolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / newRelativePath);
+	std::ofstream file(newAbsolutePath, std::ios::binary | std::ios::trunc);
+	file.write(reinterpret_cast<const char*>(png.data()), (std::streamsize)png.size());
+	file.close();
+	if (!file)
+		CLIENT_ERROR("Failed to write {0}", newAbsolutePath);
+
+	m_Texture = AssetManager::GetTexture(newRelativePath);
+	m_Texture->Reload();
+	WebProject::Sync();
 }

@@ -138,29 +138,118 @@ namespace AssetReferenceUtils
 
 	std::vector<std::filesystem::path> UpdateReferences(const std::filesystem::path& oldPath, const std::filesystem::path& newPath, const std::filesystem::path& projectDirectory)
 	{
+		return UpdateReferences(std::vector<Move>{ { oldPath, newPath } }, projectDirectory);
+	}
+
+	std::vector<std::filesystem::path> UpdateReferences(const std::vector<Move>& moves)
+	{
+		return UpdateReferences(moves, Application::GetOpenDocumentDirectory());
+	}
+
+	std::vector<std::filesystem::path> UpdateReferences(const std::vector<Move>& moves, const std::filesystem::path& projectDirectory)
+	{
 		PROFILE_FUNCTION();
 
-		std::string oldPathString = NormalisePath(oldPath);
-		std::string newPathString = NormalisePath(newPath);
+		std::vector<std::pair<std::string, std::string>> normalisedMoves;
+		for (const Move& move : moves)
+			normalisedMoves.emplace_back(NormalisePath(move.first), NormalisePath(move.second));
 
 		std::vector<std::filesystem::path> updatedFiles;
 
 		ForEachReference(projectDirectory, [&](const std::filesystem::path& file, tinyxml2::XMLElement* element, const char* referencedPath)
 			{
-				std::optional<std::string> rest = MatchReference(NormalisePath(referencedPath), oldPathString);
-				if (!rest)
+				std::string reference = NormalisePath(referencedPath);
+				bool changed = false;
+				for (const auto& [oldPathString, newPathString] : normalisedMoves)
+				{
+					if (std::optional<std::string> rest = MatchReference(reference, oldPathString))
+					{
+						reference = newPathString + *rest;
+						changed = true;
+					}
+				}
+				if (!changed)
 					return false;
 
-				element->SetAttribute("Filepath", (newPathString + *rest).c_str());
+				element->SetAttribute("Filepath", reference.c_str());
 				if (updatedFiles.empty() || updatedFiles.back() != file)
 				{
 					updatedFiles.push_back(file);
-					ENGINE_INFO("Updated asset reference to {0} in {1}", newPathString, file.string());
+					ENGINE_INFO("Updated asset references in {0}", file.string());
 				}
 				return true;
 			});
 
 		return updatedFiles;
+	}
+
+	std::optional<std::vector<Move>> RenameFiles(const std::vector<Move>& moves, const std::filesystem::path& projectDirectory, std::string* error)
+	{
+		PROFILE_FUNCTION();
+
+		auto fail = [error](const std::string& message) -> std::optional<std::vector<Move>>
+		{
+			ENGINE_ERROR("{0}", message);
+			if (error)
+				*error = message;
+			return std::nullopt;
+		};
+		auto toAbsolute = [&projectDirectory](const std::filesystem::path& path)
+		{
+			return (path.is_absolute() ? path : std::filesystem::absolute(projectDirectory / path)).lexically_normal();
+		};
+
+		std::vector<Move> absoluteMoves;
+		for (const Move& move : moves)
+		{
+			std::filesystem::path from = toAbsolute(move.first);
+			std::filesystem::path to = toAbsolute(move.second);
+			if (from == to)
+				continue;
+
+			std::error_code errorCode;
+			if (!std::filesystem::exists(from, errorCode))
+				return fail("Can't rename " + from.filename().string() + ": it doesn't exist");
+			// A change of case only is the same file on case-insensitive file systems
+			if (std::filesystem::exists(to, errorCode) && !std::filesystem::equivalent(from, to, errorCode))
+				return fail("Can't rename " + from.filename().string() + ": " + to.filename().string() + " already exists");
+			if (MatchReference(NormalisePath(to), NormalisePath(from)))
+				return fail("Can't move " + from.filename().string() + " into itself");
+			for (const Move& earlier : absoluteMoves)
+			{
+				if (earlier.second == to)
+					return fail("Can't move two files to " + to.filename().string());
+			}
+			absoluteMoves.emplace_back(from, to);
+		}
+
+		// Earlier moves go back if one fails, so nothing is left half done
+		for (size_t i = 0; i < absoluteMoves.size(); ++i)
+		{
+			std::error_code errorCode;
+			std::filesystem::rename(absoluteMoves[i].first, absoluteMoves[i].second, errorCode);
+			if (!errorCode)
+				continue;
+
+			for (size_t undone = i; undone-- > 0;)
+			{
+				std::error_code undoError;
+				std::filesystem::rename(absoluteMoves[undone].second, absoluteMoves[undone].first, undoError);
+				if (undoError)
+					ENGINE_ERROR("Could not move {0} back to {1}: {2}", absoluteMoves[undone].second, absoluteMoves[undone].first, undoError.message());
+			}
+			return fail("Could not rename " + absoluteMoves[i].first.filename().string() + ": " + errorCode.message());
+		}
+
+		std::vector<Move> relativeMoves;
+		for (const Move& move : absoluteMoves)
+			relativeMoves.emplace_back(FileUtils::RelativePath(move.first, projectDirectory), FileUtils::RelativePath(move.second, projectDirectory));
+
+		UpdateReferences(relativeMoves, projectDirectory);
+		for (const Move& move : relativeMoves)
+			AssetManager::RenameAssets(move.first, move.second);
+
+		return relativeMoves;
 	}
 
 	void UpdateCurrentSceneTextureReferences(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)

@@ -20,6 +20,9 @@ public:
 	static void RequestFocus() { s_FocusRequested = true; }
 	// Lists the files that reference a project-relative asset path or folder
 	static void RequestFindReferences(const std::filesystem::path& assetPath) { s_PendingReferences = assetPath; }
+	// Lists the lines of the project's scripts that mention any of the project-relative paths in quotes, opening the
+	// panel only if one does
+	static void RequestScriptMentions(const std::vector<std::filesystem::path>& assetPaths);
 
 private:
 	struct Match
@@ -39,6 +42,8 @@ private:
 
 	void FindText();
 	void FindReferences(const std::filesystem::path& assetPath);
+	// True if any script mentions one of the paths
+	bool FindScriptMentions(const std::vector<std::filesystem::path>& assetPaths);
 
 	void SearchFile(const std::filesystem::path& filepath, FileResult& result,
 		const std::string& query, bool matchCase, bool wholeWord, bool quotedPath);
@@ -62,4 +67,5 @@ private:
 
 	static bool s_FocusRequested;
 	static std::filesystem::path s_PendingReferences;
+	static std::vector<std::filesystem::path> s_PendingMentions;
 };

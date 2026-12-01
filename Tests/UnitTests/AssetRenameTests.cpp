@@ -11,10 +11,12 @@
 #include "Asset/Tileset.h"
 #include "Asset/PhysicsMaterial.h"
 #include "Asset/LuaScript.h"
+#include "Asset/SpriteAtlas.h"
 #include "Utilities/AssetReferenceUtils.h"
 #include "Utilities/FileUtils.h"
 #include "ComponentFixture.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -69,6 +71,16 @@ namespace AssetRenameTests
 	}
 
 	bool Contains(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
+
+	// A material, a scene and a project file that reference textures, a material and a folder
+	void WriteReferencingFiles(const TemporaryProject& project, const std::filesystem::path& folder)
+	{
+		project.Write(folder / "Materials/Wall.material",
+			R"(<Material><Texture Slot="0" Filepath="Textures/Brick.png"/><Texture Slot="1" Filepath="Textures/Moss.png"/></Material>)");
+		project.Write(folder / "Levels/Forest.scene",
+			R"(<Scene><Entity><Sprite><Texture Filepath="Textures/Brick.png"/></Sprite><Mesh Filepath="Materials/Wall.material"/></Entity></Scene>)");
+		project.Write(folder / "Game.proj", R"(<Project><DefaultScene Filepath="Levels/Forest.scene"/></Project>)");
+	}
 }
 
 TEST_CASE("AssetRename: One asset renamed returns same object, updates filepath, un-caches old path")
@@ -360,4 +372,143 @@ TEST_CASE("AssetRename: Re-keying a map of open files by the rename")
 	CHECK(viewers.count("Materials/Wall.material") == 0);
 	CHECK(viewers.count(absoluteKey) == 0);
 	CHECK(viewers.size() == 6);
+}
+
+TEST_CASE("AssetRename: One batch of reference updates gives the same files as one call per move")
+{
+	AssetRenameTests::TemporaryProject project;
+	AssetRenameTests::WriteReferencingFiles(project, "Batch");
+	AssetRenameTests::WriteReferencingFiles(project, "Single");
+
+	// The third move follows the first, as a cut of a folder and a rename inside it would
+	const std::vector<AssetReferenceUtils::Move> moves = {
+		{ "Textures", "Art/Textures" },
+		{ "Materials/Wall.material", "Materials/Stone.material" },
+		{ "Art/Textures/Moss.png", "Art/Textures/Lichen.png" },
+		{ "Levels", "Maps" },
+	};
+
+	AssetReferenceUtils::UpdateReferences(moves, project.directory / "Batch");
+	for (const AssetReferenceUtils::Move& move : moves)
+		AssetReferenceUtils::UpdateReferences(move.first, move.second, project.directory / "Single");
+
+	for (const char* file : { "Materials/Wall.material", "Levels/Forest.scene", "Game.proj" })
+	{
+		INFO(file);
+		CHECK(project.Read(std::filesystem::path("Batch") / file) == project.Read(std::filesystem::path("Single") / file));
+	}
+
+	const std::string material = project.Read("Batch/Materials/Wall.material");
+	CHECK(AssetRenameTests::Contains(material, "Art/Textures/Brick.png"));
+	CHECK(AssetRenameTests::Contains(material, "Art/Textures/Lichen.png"));
+	const std::string scene = project.Read("Batch/Levels/Forest.scene");
+	CHECK(AssetRenameTests::Contains(scene, "Materials/Stone.material"));
+	CHECK(AssetRenameTests::Contains(project.Read("Batch/Game.proj"), "Maps/Forest.scene"));
+}
+
+TEST_CASE("AssetRename: A folder and several files move in one batch, with their references and cached assets")
+{
+	AssetRenameTests::TemporaryProject project;
+	AssetRenameTests::WriteReferencingFiles(project, "");
+	project.Write("Textures/Brick.png", "");
+	project.Write("Textures/Moss.png", "");
+	project.Write("Materials/Floor.material", "<Material/>");
+
+	Ref<Material> wall = AssetManager::GetAsset<Material>("Materials/Wall.material");
+	REQUIRE(wall);
+
+	std::optional<std::vector<AssetReferenceUtils::Move>> moved = AssetReferenceUtils::RenameFiles({
+		{ "Textures", "Art" },
+		{ "Materials/Wall.material", "Levels/Wall.material" },
+		{ project.directory / "Materials/Floor.material", project.directory / "Levels/Floor.material" },
+	}, project.directory);
+	REQUIRE(moved);
+	CHECK(moved->size() == 3);
+
+	CHECK(std::filesystem::exists(project.directory / "Art/Brick.png"));
+	CHECK(std::filesystem::exists(project.directory / "Art/Moss.png"));
+	CHECK(std::filesystem::exists(project.directory / "Levels/Wall.material"));
+	CHECK(std::filesystem::exists(project.directory / "Levels/Floor.material"));
+	CHECK_FALSE(std::filesystem::exists(project.directory / "Textures"));
+	CHECK_FALSE(std::filesystem::exists(project.directory / "Materials/Wall.material"));
+
+	const std::string material = project.Read("Levels/Wall.material");
+	CHECK(AssetRenameTests::Contains(material, "\"Art/Brick.png\""));
+	CHECK(AssetRenameTests::Contains(material, "\"Art/Moss.png\""));
+	CHECK(AssetRenameTests::Contains(project.Read("Levels/Forest.scene"), "\"Levels/Wall.material\""));
+
+	CHECK(wall->GetFilepath() == std::filesystem::path("Levels/Wall.material").make_preferred());
+	CHECK(AssetManager::GetAsset<Material>("Levels/Wall.material") == wall);
+}
+
+TEST_CASE("AssetRename: A batch with a target that exists changes nothing")
+{
+	AssetRenameTests::TemporaryProject project;
+	AssetRenameTests::WriteReferencingFiles(project, "");
+	project.Write("Textures/Brick.png", "");
+	project.Write("Materials/Stone.material", "<Material/>");
+	const std::string material = project.Read("Materials/Wall.material");
+	const std::string scene = project.Read("Levels/Forest.scene");
+
+	std::string error;
+	CHECK_FALSE(AssetReferenceUtils::RenameFiles({
+		{ "Textures/Brick.png", "Textures/Bricks.png" },
+		{ "Materials/Wall.material", "Materials/Stone.material" },
+	}, project.directory, &error));
+	CHECK(AssetRenameTests::Contains(error, "already exists"));
+
+	CHECK(std::filesystem::exists(project.directory / "Textures/Brick.png"));
+	CHECK_FALSE(std::filesystem::exists(project.directory / "Textures/Bricks.png"));
+	CHECK(project.Read("Materials/Wall.material") == material);
+	CHECK(project.Read("Levels/Forest.scene") == scene);
+}
+
+TEST_CASE("AssetRename: A batch whose rename fails part way puts the earlier moves back")
+{
+	AssetRenameTests::TemporaryProject project;
+	AssetRenameTests::WriteReferencingFiles(project, "");
+	project.Write("Textures/Brick.png", "");
+	const std::string material = project.Read("Materials/Wall.material");
+	const std::string scene = project.Read("Levels/Forest.scene");
+
+	Ref<Material> wall = AssetManager::GetAsset<Material>("Materials/Wall.material");
+	REQUIRE(wall);
+
+	// The second target's folder doesn't exist, so the rename itself fails after the first has moved
+	std::string error;
+	CHECK_FALSE(AssetReferenceUtils::RenameFiles({
+		{ "Materials/Wall.material", "Materials/Stone.material" },
+		{ "Textures/Brick.png", "Nowhere/Deeper/Brick.png" },
+	}, project.directory, &error));
+	CHECK_FALSE(error.empty());
+
+	CHECK(std::filesystem::exists(project.directory / "Materials/Wall.material"));
+	CHECK_FALSE(std::filesystem::exists(project.directory / "Materials/Stone.material"));
+	CHECK(std::filesystem::exists(project.directory / "Textures/Brick.png"));
+	CHECK(project.Read("Materials/Wall.material") == material);
+	CHECK(project.Read("Levels/Forest.scene") == scene);
+	CHECK(wall->GetFilepath() == std::filesystem::path("Materials/Wall.material").make_preferred());
+	CHECK(AssetManager::Exists("Materials/Wall.material"));
+}
+
+TEST_CASE("AssetRename: The sprite atlas finds a renamed texture's region under its new path")
+{
+	AssetRenameTests::TemporaryProject project;
+	project.Write("Generated/Atlas.atlas", R"(<SpriteAtlas PageSize="256"><Page Index="0" File="Page0.png"/>)"
+		R"(<Region Path="Textures/Hero.png" Page="0" X="0" Y="0" W="16" H="16"/>)"
+		R"(<Region Path="Textures/Sub/Tree.png" Page="0" X="16" Y="0" W="16" H="16"/>)"
+		R"(<Region Path="Other/Rock.png" Page="0" X="32" Y="0" W="16" H="16"/></SpriteAtlas>)");
+
+	SpriteAtlas atlas;
+	REQUIRE(atlas.Load("Generated/Atlas.atlas"));
+	REQUIRE(atlas.GetRegion("Textures/Hero.png"));
+
+	atlas.RenameSources("Textures", "Art");
+
+	CHECK_FALSE(atlas.GetRegion("Textures/Hero.png"));
+	CHECK(atlas.GetRegion(std::filesystem::path("Art/Hero.png").make_preferred()));
+	CHECK(atlas.GetRegion(std::filesystem::path("Art/Sub/Tree.png").make_preferred()));
+	CHECK(atlas.GetRegion("Other/Rock.png"));
+	CHECK(std::count_if(atlas.GetSources().begin(), atlas.GetSources().end(),
+		[](const SpriteAtlas::SourceRecord& source) { return ComponentFixture::SamePath(source.path, "Art/Hero.png"); }) == 1);
 }

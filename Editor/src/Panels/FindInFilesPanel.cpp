@@ -20,6 +20,7 @@
 
 bool FindInFilesPanel::s_FocusRequested = false;
 std::filesystem::path FindInFilesPanel::s_PendingReferences;
+std::vector<std::filesystem::path> FindInFilesPanel::s_PendingMentions;
 
 namespace
 {
@@ -108,6 +109,13 @@ void FindInFilesPanel::OnImGuiRender()
 		FindReferences(s_PendingReferences);
 		s_PendingReferences.clear();
 		s_FocusRequested = true;
+	}
+
+	if (!s_PendingMentions.empty())
+	{
+		if (FindScriptMentions(s_PendingMentions))
+			s_FocusRequested = true;
+		s_PendingMentions.clear();
 	}
 
 	if (s_FocusRequested)
@@ -226,6 +234,55 @@ void FindInFilesPanel::FindReferences(const std::filesystem::path& assetPath)
 
 	m_Summary = std::to_string(m_Results.size()) + (m_Results.size() == 1 ? " file references " : " files reference ") + pathString;
 	std::snprintf(m_SearchBuffer, sizeof(m_SearchBuffer), "%s", pathString.c_str());
+}
+
+void FindInFilesPanel::RequestScriptMentions(const std::vector<std::filesystem::path>& assetPaths)
+{
+	s_PendingMentions.insert(s_PendingMentions.end(), assetPaths.begin(), assetPaths.end());
+}
+
+bool FindInFilesPanel::FindScriptMentions(const std::vector<std::filesystem::path>& assetPaths)
+{
+	PROFILE_FUNCTION();
+
+	std::vector<std::string> pathStrings;
+	for (const std::filesystem::path& assetPath : assetPaths)
+		pathStrings.push_back(assetPath.generic_string());
+
+	std::vector<FileResult> scripts;
+	ForEachProjectFile([&](const std::filesystem::path& filepath)
+		{
+			if (ViewerManager::GetFileType(filepath) != FileType::SCRIPT)
+				return true;
+
+			FileResult result{ filepath };
+			for (const std::string& pathString : pathStrings)
+				SearchFile(filepath, result, pathString, true, false, true);
+			if (!result.matches.empty())
+			{
+				std::sort(result.matches.begin(), result.matches.end(), [](const Match& a, const Match& b) { return a.lineNumber < b.lineNumber; });
+				result.matches.erase(std::unique(result.matches.begin(), result.matches.end(),
+					[](const Match& a, const Match& b) { return a.lineNumber == b.lineNumber; }), result.matches.end());
+				scripts.push_back(std::move(result));
+			}
+			return true;
+		});
+
+	// Leaves the last search's results alone when nothing mentions the paths
+	if (scripts.empty())
+		return false;
+
+	m_Results.clear();
+	m_MatchCount = 0;
+	m_Truncated = false;
+	for (FileResult& script : scripts)
+		AddResult(std::move(script));
+
+	m_Summary = std::to_string(m_Results.size()) + (m_Results.size() == 1 ? " script mentions " : " scripts mention ") + pathStrings.front();
+	if (pathStrings.size() > 1)
+		m_Summary += " or " + std::to_string(pathStrings.size() - 1) + (pathStrings.size() == 2 ? " other renamed path" : " other renamed paths");
+	std::snprintf(m_SearchBuffer, sizeof(m_SearchBuffer), "%s", pathStrings.front().c_str());
+	return true;
 }
 
 void FindInFilesPanel::SearchFile(const std::filesystem::path& filepath, FileResult& result,
