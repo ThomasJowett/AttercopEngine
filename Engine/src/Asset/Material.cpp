@@ -107,6 +107,23 @@ bool Material::SaveMaterial(const std::filesystem::path& filepath) const
 {
 	PROFILE_FUNCTION();
 	tinyxml2::XMLDocument doc;
+	SaveXML(doc);
+
+	std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / filepath);
+
+	tinyxml2::XMLError error = doc.SaveFile(absolutePath.string().c_str());
+	return error == tinyxml2::XML_SUCCESS;
+}
+
+std::string Material::SaveToText() const
+{
+	tinyxml2::XMLDocument doc;
+	SaveXML(doc);
+	return SerializationUtils::ToText(doc);
+}
+
+void Material::SaveXML(tinyxml2::XMLDocument& doc) const
+{
 	tinyxml2::XMLElement* pRoot = doc.NewElement("Material");
 
 	doc.InsertFirstChild(pRoot);
@@ -128,11 +145,6 @@ bool Material::SaveMaterial(const std::filesystem::path& filepath) const
 		const TextureSampling& sampling = m_TextureSampling.count(slot) ? m_TextureSampling.at(slot) : TextureSampling();
 		SerializationUtils::Encode(pTextureElement, texture, sampling.filterMethod, sampling.wrapMethod);
 	}
-
-	std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / filepath);
-
-	tinyxml2::XMLError error = doc.SaveFile(absolutePath.string().c_str());
-	return error == tinyxml2::XML_SUCCESS;
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */

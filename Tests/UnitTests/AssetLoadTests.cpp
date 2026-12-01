@@ -3,6 +3,7 @@
 #include "Asset/AudioClip.h"
 #include "Asset/Material.h"
 #include "Asset/PhysicsMaterial.h"
+#include "Asset/SpriteSheet.h"
 #include "Asset/Tileset.h"
 
 #include <cstring>
@@ -74,4 +75,42 @@ TEST_CASE("An asset that failed to load becomes a placeholder that keeps its pat
 	CHECK(tileset.IsMissing());
 	CHECK(tileset.GetNumberOfTiles() == 1);
 	CHECK(tileset.GetSubTexture()->GetTexture() == Texture2D::GetMissingTexture());
+}
+
+namespace AssetLoadTests
+{
+	std::vector<uint8_t> Bytes(const std::string& text)
+	{
+		return std::vector<uint8_t>(text.begin(), text.end());
+	}
+}
+
+TEST_CASE("Saved text loads back to the same asset")
+{
+	using AssetLoadTests::Bytes;
+
+	Material material;
+	REQUIRE(material.Load("Materials/Glass.material", Bytes(R"(<Material IsTwoSided="true" Transparent="true" Shader="Grid"><Tint R="0.25" G="0.5" B="0.75" A="0.5"/></Material>)")));
+	const std::string materialText = material.SaveToText();
+	Material materialCopy;
+	REQUIRE(materialCopy.Load("Materials/Glass.material", Bytes(materialText)));
+	CHECK(materialCopy.SaveToText() == materialText);
+	CHECK(materialCopy.IsTwoSided());
+	CHECK(materialCopy.GetShader() == "Grid");
+
+	SpriteSheet spriteSheet;
+	REQUIRE(spriteSheet.Load("Sprites/Hero.spritesheet", Bytes(R"(<SpriteSheet><Animation Name="Walk" StartFrame="2" FrameCount="4" HoldTime="0.125"><Event Frame="1" Name="Step"/></Animation></SpriteSheet>)")));
+	const std::string spriteSheetText = spriteSheet.SaveToText();
+	SpriteSheet spriteSheetCopy;
+	REQUIRE(spriteSheetCopy.Load("Sprites/Hero.spritesheet", Bytes(spriteSheetText)));
+	CHECK(spriteSheetCopy.SaveToText() == spriteSheetText);
+	REQUIRE(spriteSheetCopy.GetAnimation("Walk"));
+	CHECK(spriteSheetCopy.GetAnimation("Walk")->GetFrameCount() == 4);
+
+	Tileset tileset;
+	REQUIRE(tileset.Load("Tilesets/Grass.tileset", Bytes(R"(<Tileset/>)")));
+	const std::string tilesetText = tileset.SaveToText();
+	Tileset tilesetCopy;
+	REQUIRE(tilesetCopy.Load("Tilesets/Grass.tileset", Bytes(tilesetText)));
+	CHECK(tilesetCopy.SaveToText() == tilesetText);
 }

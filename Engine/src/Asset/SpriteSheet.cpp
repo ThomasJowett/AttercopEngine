@@ -77,6 +77,23 @@ bool SpriteSheet::SaveAs(const std::filesystem::path& filepath) const
 	PROFILE_FUNCTION();
 
 	tinyxml2::XMLDocument doc;
+	SaveXML(doc);
+
+	std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / filepath);
+
+	tinyxml2::XMLError error = doc.SaveFile(absolutePath.string().c_str());
+	return error == tinyxml2::XML_SUCCESS;
+}
+
+std::string SpriteSheet::SaveToText() const
+{
+	tinyxml2::XMLDocument doc;
+	SaveXML(doc);
+	return SerializationUtils::ToText(doc);
+}
+
+void SpriteSheet::SaveXML(tinyxml2::XMLDocument& doc) const
+{
 	tinyxml2::XMLElement* pRoot = doc.NewElement("SpriteSheet");
 
 
@@ -109,11 +126,6 @@ bool SpriteSheet::SaveAs(const std::filesystem::path& filepath) const
 			pEvent->SetAttribute("Name", event.name.c_str());
 		}
 	}
-
-	std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / filepath);
-
-	tinyxml2::XMLError error = doc.SaveFile(absolutePath.string().c_str());
-	return error == tinyxml2::XML_SUCCESS;
 }
 
 Animation& SpriteSheet::AddAnimation(std::string name, uint32_t startFrame, uint32_t frameCount, float holdTime)

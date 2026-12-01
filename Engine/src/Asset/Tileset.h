@@ -53,6 +53,8 @@ public:
 	virtual bool Load(const std::filesystem::path& filepath, const std::vector<uint8_t>& data) override;
 	bool Save() const;
 	bool SaveAs(const std::filesystem::path& filepath) const;
+	// The file's contents as SaveAs writes them
+	std::string SaveToText() const;
 
 	void SetCurrentTile(uint32_t tile);
 	void SetCurrentTile(uint32_t x, uint32_t y);
@@ -86,6 +88,7 @@ public:
 private:
 	uint32_t CoordsToIndex(uint32_t x, uint32_t y) const;
 	bool LoadXML(tinyxml2::XMLDocument* doc);
+	void SaveXML(tinyxml2::XMLDocument& doc) const;
 	Ref<SubTexture2D> m_Texture;
 	Texture::FilterMethod m_FilterMethod = Texture::FilterMethod::Nearest;
 	Texture::WrapMethod m_WrapMethod = Texture::WrapMethod::Repeat;

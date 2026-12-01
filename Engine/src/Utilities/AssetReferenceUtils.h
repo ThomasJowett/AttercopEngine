@@ -37,6 +37,9 @@ namespace AssetReferenceUtils
 	std::vector<std::filesystem::path> UpdateReferences(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 	std::vector<std::filesystem::path> UpdateReferences(const std::filesystem::path& oldPath, const std::filesystem::path& newPath, const std::filesystem::path& projectDirectory);
 
+	// The same for the references in one file's text, such as a viewer's saved snapshot; false if none changed
+	bool UpdateReferencesInText(std::string& text, const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
+
 	// An old and a new project-relative path
 	using Move = std::pair<std::filesystem::path, std::filesystem::path>;
 

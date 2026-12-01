@@ -85,6 +85,23 @@ bool Tileset::SaveAs(const std::filesystem::path& filepath) const
 	PROFILE_FUNCTION();
 
 	tinyxml2::XMLDocument doc;
+	SaveXML(doc);
+
+	std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / filepath);
+
+	tinyxml2::XMLError error = doc.SaveFile(absolutePath.string().c_str());
+	return error == tinyxml2::XML_SUCCESS;
+}
+
+std::string Tileset::SaveToText() const
+{
+	tinyxml2::XMLDocument doc;
+	SaveXML(doc);
+	return SerializationUtils::ToText(doc);
+}
+
+void Tileset::SaveXML(tinyxml2::XMLDocument& doc) const
+{
 	tinyxml2::XMLElement* pRoot = doc.NewElement("Tileset");
 
 
@@ -119,11 +136,6 @@ bool Tileset::SaveAs(const std::filesystem::path& filepath) const
 			}
 		}
 	}
-
-	std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / filepath);
-
-	tinyxml2::XMLError error = doc.SaveFile(absolutePath.string().c_str());
-	return error == tinyxml2::XML_SUCCESS;
 }
 
 void Tileset::SetCurrentTile(uint32_t tile)
@@ -227,7 +239,10 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc)
 		return false;
 	}
 
+	// Bitmasks point into the tiles, which are made again
 	m_Tiles.clear();
+	m_BitmaskMap.clear();
+	m_HasCollision = false;
 	Ref<Texture2D> texture;
 
 	SerializationUtils::Decode(pRoot->FirstChildElement("Texture"), texture, m_FilterMethod, m_WrapMethod);

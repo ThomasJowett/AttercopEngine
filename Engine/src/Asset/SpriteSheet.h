@@ -22,6 +22,8 @@ public:
 	virtual bool Load(const std::filesystem::path& filepath) override;
 	virtual bool Load(const std::filesystem::path& filepath, const std::vector<uint8_t>& data) override;
 	bool Save() const;
+	// The file's contents as SaveAs writes them
+	std::string SaveToText() const;
 	bool SaveAs(const std::filesystem::path& filepath) const;
 
 	// Returns the added animation, whose name gets a numbered suffix if it is taken
@@ -48,4 +50,5 @@ private:
 	Texture::WrapMethod m_WrapMethod = Texture::WrapMethod::Repeat;
 
 	bool LoadXML(tinyxml2::XMLDocument* doc, const std::filesystem::path& filepath);
+	void SaveXML(tinyxml2::XMLDocument& doc) const;
 };
