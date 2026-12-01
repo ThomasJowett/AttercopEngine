@@ -12,6 +12,8 @@
 #include "Asset/PhysicsMaterial.h"
 #include "Asset/LuaScript.h"
 #include "Asset/SpriteAtlas.h"
+#include "Reflection/Describe.h"
+#include "Reflection/Reflection.h"
 #include "Utilities/AssetReferenceUtils.h"
 #include "Utilities/FileUtils.h"
 #include "ComponentFixture.h"
@@ -81,6 +83,20 @@ namespace AssetRenameTests
 			R"(<Scene><Entity><Sprite><Texture Filepath="Textures/Brick.png"/></Sprite><Mesh Filepath="Materials/Wall.material"/></Entity></Scene>)");
 		project.Write(folder / "Game.proj", R"(<Project><DefaultScene Filepath="Levels/Forest.scene"/></Project>)");
 	}
+
+	// A path field, and a list of them, beside the ones the engine's components have
+	struct PathFields
+	{
+		std::filesystem::path level;
+		std::vector<std::filesystem::path> extras;
+
+		static void Describe(Reflection::Builder<PathFields>& c)
+		{
+			c.Name("AssetRenameTestPaths").Category("Tests").Description("Path fields for the rename tests").Internal();
+			c.Field<&PathFields::level>("Level", "A path field").AssetType("Scene");
+			c.Field<&PathFields::extras>("Extras", "A list of path fields").Item("Extra");
+		}
+	};
 }
 
 TEST_CASE("AssetRename: One asset renamed returns same object, updates filepath, un-caches old path")
@@ -561,6 +577,59 @@ TEST_CASE("AssetRename: A sprite whose texture exists isn't listed as missing")
 	entity.AddComponent<SpriteComponent>().texturePath = "Textures/Hero.png";
 
 	CHECK(AssetReferenceUtils::FindMissingAssets(scene).empty());
+}
+
+TEST_CASE("AssetRename: A path field outside the engine's components follows a rename through reflection")
+{
+	AssetRenameTests::TemporaryProject project;
+	RegisterComponents();
+	Reflection::Register<AssetRenameTests::PathFields>();
+
+	Scene scene("");
+	Entity entity = scene.CreateEntity("Paths");
+	AssetRenameTests::PathFields& fields = scene.GetRegistry().emplace<AssetRenameTests::PathFields>(entity.GetHandle());
+	fields.level = "Levels/Forest.scene";
+	fields.extras = { "Levels/Cave.scene", "Other/Keep.scene" };
+	scene.MakeClean();
+
+	int changes = 0;
+	struct Counter
+	{
+		int* count;
+		void OnChanged(const Reflection::PropertyChanged&) { ++*count; }
+	} counter{ &changes };
+	scene.OnPropertyChanged().connect<&Counter::OnChanged>(counter);
+
+	AssetReferenceUtils::UpdateScenePaths(scene, "Levels", "Maps");
+
+	CHECK(ComponentFixture::SamePath(fields.level, "Maps/Forest.scene"));
+	REQUIRE(fields.extras.size() == 2);
+	CHECK(ComponentFixture::SamePath(fields.extras[0], "Maps/Cave.scene"));
+	CHECK(ComponentFixture::SamePath(fields.extras[1], "Other/Keep.scene"));
+
+	CHECK(changes == 0);
+	CHECK_FALSE(scene.IsDirty());
+	scene.OnPropertyChanged().disconnect(counter);
+}
+
+TEST_CASE("AssetRename: A loaded sprite texture's path follows a rename, for the atlas")
+{
+	AssetRenameTests::TemporaryProject project;
+
+	Scene scene("");
+	Entity entity = scene.CreateEntity("Hero");
+	SpriteComponent& sprite = entity.AddComponent<SpriteComponent>();
+	sprite.texturePath = "Textures/Hero.png";
+	sprite.GetTexture();
+	REQUIRE(sprite.texture);
+	scene.MakeClean();
+
+	AssetManager::RenameAssets("Textures", "Art");
+	AssetReferenceUtils::UpdateScenePaths(scene, "Textures", "Art");
+
+	CHECK(ComponentFixture::SamePath(sprite.texturePath, "Art/Hero.png"));
+	CHECK(ComponentFixture::SamePath(sprite.texture->GetFilepath(), "Art/Hero.png"));
+	CHECK_FALSE(scene.IsDirty());
 }
 
 TEST_CASE("AssetRename: The sprite atlas finds a renamed texture's region under its new path")

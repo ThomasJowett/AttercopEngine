@@ -59,8 +59,10 @@ namespace AssetReferenceUtils
 	// so it's always safe to call even on a scene with other unsaved edits.
 	void UpdateCurrentSceneTextureReferences(const std::filesystem::path& oldPath, const std::filesystem::path& newPath = {});
 
-	// Repoints the scene's path fields, and the scene's own file, from oldPath to newPath, or inside
-	// newPath when oldPath is a folder. Paths are project-relative. Doesn't mark the scene dirty
+	// Repoints every asset field of the scene's components that holds a path without a loaded asset, and the scene's
+	// own file, from oldPath to newPath, or inside newPath when oldPath is a folder. A loaded asset inside newPath has
+	// moved already, and is set again so values derived from its path follow. Paths are project-relative. Writes the
+	// fields directly, as loading does, so the scene isn't marked dirty and no change is sent
 	void UpdateScenePaths(Scene& scene, const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 
 	struct MissingAsset
