@@ -8,10 +8,8 @@
 #include "Scene/AssetManager.h"
 #include "Scene/Components/SpriteComponent.h"
 #include "Scene/Components/AnimatedSpriteComponent.h"
-#include "Scene/Components/BehaviourTreeComponent.h"
 #include "Scene/Components/IDComponent.h"
 #include "Scene/Components/NameComponent.h"
-#include "Scene/Components/StateMachineComponent.h"
 #include "Scene/Components/UIWidgets/ButtonComponent.h"
 #include "Scene/Entity.h"
 #include "Reflection/Reflection.h"
@@ -316,16 +314,55 @@ namespace AssetReferenceUtils
 		PROFILE_FUNCTION();
 
 		const std::filesystem::path& projectDirectory = Application::GetOpenDocumentDirectory();
-		auto followRename = [&](std::filesystem::path& path)
+		const std::string newPathString = NormalisePath(newPath);
+
+		// True if the value should be set again: a path followed the rename, or a loaded asset is in its new place
+		auto followRename = [&](Reflection::AssetValue& asset)
 		{
-			if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(path, oldPath, newPath, projectDirectory))
-				path = *renamed;
+			if (asset.asset)
+				return MatchReference(NormalisePath(asset.asset->GetFilepath()), newPathString).has_value();
+			std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(asset.path, oldPath, newPath, projectDirectory);
+			if (renamed)
+				asset.path = *renamed;
+			return renamed.has_value();
 		};
 
 		entt::registry& registry = scene.GetRegistry();
-		registry.view<SpriteComponent>().each([&](SpriteComponent& sprite) { followRename(sprite.texturePath); });
-		registry.view<BehaviourTreeComponent>().each([&](BehaviourTreeComponent& behaviourTree) { followRename(behaviourTree.filepath); });
-		registry.view<StateMachineComponent>().each([&](StateMachineComponent& stateMachine) { followRename(stateMachine.filepath); });
+		for (entt::entity handle : registry.view<IDComponent>())
+		{
+			for (const Reflection::ComponentType* type : Reflection::Components())
+			{
+				void* component = type->tryGet(registry, handle);
+				if (!component)
+					continue;
+
+				for (const Reflection::FieldInfo& field : type->fields)
+				{
+					const bool holdsAssets = field.type == Reflection::ValueType::Asset
+						|| (field.type == Reflection::ValueType::List && field.itemType == Reflection::ValueType::Asset);
+					if (!holdsAssets || !field.get || !field.set)
+						continue;
+
+					Reflection::Value value = field.get(component);
+					bool changed = false;
+					if (value.Is<Reflection::AssetValue>())
+					{
+						changed = followRename(value.As<Reflection::AssetValue>());
+					}
+					else if (value.Is<Reflection::ValueList>())
+					{
+						for (Reflection::Value& item : value.As<Reflection::ValueList>())
+						{
+							if (item.Is<Reflection::AssetValue>() && followRename(item.As<Reflection::AssetValue>()))
+								changed = true;
+						}
+					}
+
+					if (changed)
+						field.set(component, value);
+				}
+			}
+		}
 
 		if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(scene.GetFilepath(), oldPath, newPath, projectDirectory))
 			scene.SetFilepath(*renamed);

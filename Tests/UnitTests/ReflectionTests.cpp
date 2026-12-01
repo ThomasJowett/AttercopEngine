@@ -296,7 +296,8 @@ namespace ReflectionTests
 		}
 	}
 
-	bool IsTestComponent(const ComponentType* type) { return type == &TypeOf<HookCounter>(); }
+	// Components the tests register, such as HookCounter
+	bool IsTestComponent(const ComponentType* type) { return type->category == "Tests"; }
 
 	Entity Child(Entity root) { return root.GetChild(); }
 
