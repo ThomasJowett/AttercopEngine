@@ -1,5 +1,7 @@
-<StateMachine EngineVersion="1" InitialState="Red">
+<StateMachine FormatVersion="2" InitialState="Red">
+    <Blackboard/>
     <Entry x="0" y="0"/>
+    <AnyState x="0" y="120"/>
     <State Name="Red" Filepath="Scripts/StateMachines/CycleColours.lua" x="200" y="0"/>
     <State Name="Green" Filepath="Scripts/StateMachines/CycleColours.lua" x="440" y="-100"/>
     <State Name="Blue" Filepath="Scripts/StateMachines/CycleColours.lua" x="440" y="100"/>

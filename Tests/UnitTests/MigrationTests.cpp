@@ -8,6 +8,8 @@
 #include "Physics/CollisionLayers.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneSerializer.h"
+#include "AI/StateMachine.h"
+#include "AI/StateMachineSerializer.h"
 
 #include "TinyXml2/tinyxml2.h"
 
@@ -164,11 +166,11 @@ namespace MigrationTests
 		CHECK(report.warnings.size() == warnings);
 	}
 
-	TEST_CASE("Scenes are at format 2 and the project number follows")
+	TEST_CASE("Scenes and state machines are at format 2 and the project number follows")
 	{
 		CHECK(Migration::CurrentVersion(FileType::Scene) == 2);
-		CHECK(Migration::CurrentVersion(FileType::StateMachine) == 1);
-		CHECK(Migration::CurrentVersion(FileType::Project) == 2);
+		CHECK(Migration::CurrentVersion(FileType::StateMachine) == 2);
+		CHECK(Migration::CurrentVersion(FileType::Project) == 3);
 		CHECK(Migration::CurrentVersion(FileType::Project, k_NoSteps) == 1);
 	}
 
@@ -481,6 +483,19 @@ namespace MigrationTests
 			tinyxml2::XMLDocument old, current;
 			REQUIRE(old.LoadFile(path.string().c_str()) == tinyxml2::XML_SUCCESS);
 			REQUIRE(current.LoadFile(counterpart.string().c_str()) == tinyxml2::XML_SUCCESS);
+
+			// Switch's arrows were drawn by hand after the upgrade, so only the rest is the step's
+			if (name == "Switch.statemachine")
+			{
+				tinyxml2::XMLElement* root = current.RootElement();
+				int drawn = 0;
+				while (tinyxml2::XMLElement* transition = root->FirstChildElement("Transition"))
+				{
+					root->DeleteChild(transition);
+					++drawn;
+				}
+				CHECK(drawn == 2);
+			}
 			Migration::Report oldReport, currentReport;
 			CHECK(Migration::Upgrade(type, old, path, oldReport) != Result::Failed);
 			CHECK(Migration::Upgrade(type, current, counterpart, currentReport) == Result::UpToDate);
@@ -690,5 +705,86 @@ namespace MigrationTests
 			INFO(expected);
 			CHECK(text.find(expected) != std::string::npos);
 		}
+	}
+
+	// The state machine step, on a document in memory
+	std::string UpgradeStateMachine(const std::string& before)
+	{
+		tinyxml2::XMLDocument document;
+		REQUIRE(document.Parse(before.c_str()) == tinyxml2::XML_SUCCESS);
+		Migration::Report report;
+		REQUIRE(Migration::Upgrade(FileType::StateMachine, document, "Step.statemachine", report) == Result::Upgraded);
+		CHECK(report.steps.size() == 1);
+		CHECK(report.warnings.empty());
+		return Print(document);
+	}
+
+	const char* k_ChainVersion1 = R"xml(<StateMachine EngineVersion="3" InitialState="A">
+    <Entry x="10" y="-30"/>
+    <State Name="A" x="200" y="0"/>
+    <State Name="B" x="440" y="0"/>
+    <State Name="C" x="680" y="0"/>
+    <Transition From="A" To="B"/>
+    <Transition From="B" To="C"/>
+</StateMachine>
+)xml";
+
+	TEST_CASE("The state machine step from format 1 adds a blackboard and Any State, keeping every arrow")
+	{
+		CHECK(UpgradeStateMachine(k_StateMachineVersion1) == Printed(R"xml(<StateMachine FormatVersion="2" InitialState="Off">
+    <Blackboard/>
+    <Entry x="0" y="0"/>
+    <AnyState x="0" y="120"/>
+    <State Name="Off" Filepath="Scripts/Off.lua" x="200" y="0"/>
+    <State Name="On" Filepath="Scripts/On.lua" x="200" y="100"/>
+    <Transition From="Off" To="On"/>
+</StateMachine>
+)xml"));
+
+		// Any State goes below wherever Entry is
+		CHECK(UpgradeStateMachine(k_ChainVersion1) == Printed(R"xml(<StateMachine FormatVersion="2" InitialState="A">
+    <Blackboard/>
+    <Entry x="10" y="-30"/>
+    <AnyState x="10" y="90"/>
+    <State Name="A" x="200" y="0"/>
+    <State Name="B" x="440" y="0"/>
+    <State Name="C" x="680" y="0"/>
+    <Transition From="A" To="B"/>
+    <Transition From="B" To="C"/>
+</StateMachine>
+)xml"));
+
+		// With no Entry, Any State follows the blackboard
+		CHECK(UpgradeStateMachine(R"xml(<StateMachine EngineVersion="2" InitialState=""><State Name="A"/></StateMachine>)xml")
+			== Printed(R"xml(<StateMachine FormatVersion="2" InitialState=""><Blackboard/><AnyState x="0" y="120"/><State Name="A"/></StateMachine>)xml"));
+	}
+
+	TEST_CASE("After the state machine step, ChangeState follows the existing arrows and nothing else")
+	{
+		const std::string text = k_ChainVersion1;
+		Ref<StateMachine> stateMachine = StateMachineSerializer::Deserialize("Chain.statemachine", std::vector<uint8_t>(text.begin(), text.end()));
+		REQUIRE(stateMachine);
+		REQUIRE(stateMachine->GetTransitions().size() == 2);
+		for (const StateMachine::Transition& transition : stateMachine->GetTransitions())
+			CHECK_FALSE(transition.IsAutomatic());
+
+		WarningCapture errors;
+		stateMachine->Update(0.01f);
+		REQUIRE(stateMachine->GetCurrentStateName() == "A");
+
+		// No arrow from A to C
+		CHECK_FALSE(stateMachine->ChangeState("C"));
+		CHECK(stateMachine->GetCurrentStateName() == "A");
+		CHECK(errors.Text().find("can't change from 'A' to 'C'") != std::string::npos);
+
+		CHECK(stateMachine->ChangeState("B"));
+		CHECK(stateMachine->GetCurrentStateName() == "B");
+		CHECK(stateMachine->ChangeState("C"));
+		CHECK(stateMachine->GetCurrentStateName() == "C");
+
+		// Nor back from C
+		CHECK_FALSE(stateMachine->ChangeState("A"));
+		CHECK_FALSE(stateMachine->ChangeState("B"));
+		CHECK(stateMachine->GetCurrentStateName() == "C");
 	}
 }

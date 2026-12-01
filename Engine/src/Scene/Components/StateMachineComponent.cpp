@@ -16,7 +16,9 @@ namespace StateMachineComponentReflection
 	REFLECT_LUA_BEGIN(StateMachineComponent)
 		REFLECT_LUA_FUNCTION(GetCurrentStateName, "Get the name of the active state, or an empty string before the first update")
 		REFLECT_LUA_FUNCTION(GetPreviousStateName, "Get the name of the state that was active before the current one, or an empty string")
-		REFLECT_LUA_FUNCTION(ChangeState, "Change to the named state, running OnStateExit on the old state and OnStateEntry on the new one; returns false if there's no state with that name")
+		REFLECT_LUA_FUNCTION(ChangeState, "Change to the named state along an arrow drawn from the current state or Any State, running OnStateExit on the old state and OnStateEntry on the new one; returns false, logging an error, if there's no such state or no arrow to it")
+		REFLECT_LUA_FUNCTION(GetBlackboard, "Get the blackboard whose values the transitions test, this entity's own copy, or nil if no state machine is loaded")
+		REFLECT_LUA_FUNCTION(SetTrigger, "Set a trigger, which fires the transitions that test it and is cleared once one does, or at the end of the state machine's next update; returns false if the key isn't a trigger")
 	REFLECT_LUA_END()
 }
 

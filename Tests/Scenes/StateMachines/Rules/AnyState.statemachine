@@ -1,0 +1,28 @@
+<StateMachine FormatVersion="2" InitialState="A">
+    <Blackboard>
+        <Bool Key="GoB" Value="false"/>
+        <Bool Key="Hit" Value="false" Trigger="true"/>
+        <Bool Key="Recover" Value="false"/>
+        <Int Key="Health" Value="100"/>
+    </Blackboard>
+    <Entry x="0" y="0"/>
+    <AnyState x="0" y="200"/>
+    <State Name="A" Filepath="Scripts/StateMachines/Rules/Count.lua" x="200" y="0"/>
+    <State Name="B" Filepath="Scripts/StateMachines/Rules/Count.lua" x="440" y="0"/>
+    <State Name="Hurt" Filepath="Scripts/StateMachines/Rules/Count.lua" x="200" y="200"/>
+    <State Name="Dead" Filepath="Scripts/StateMachines/Rules/Count.lua" x="440" y="200"/>
+    <State Name="Spawn" Filepath="Scripts/StateMachines/Rules/Count.lua" x="680" y="200"/>
+    <Transition From="AnyState" To="Hurt">
+        <Trigger Key="Hit"/>
+    </Transition>
+    <Transition From="AnyState" To="Dead">
+        <Compare Key="Health" Type="Int" Op="LessOrEqual" Value="0"/>
+    </Transition>
+    <Transition From="AnyState" To="Spawn"/>
+    <Transition From="A" To="B">
+        <Compare Key="GoB" Type="Bool" Op="Equal" Value="true"/>
+    </Transition>
+    <Transition From="Hurt" To="A">
+        <Compare Key="Recover" Type="Bool" Op="Equal" Value="true"/>
+    </Transition>
+</StateMachine>

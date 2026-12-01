@@ -33,6 +33,8 @@ struct StateMachineComponent
 	std::string GetCurrentStateName() const { return stateMachine ? stateMachine->GetCurrentStateName() : std::string(); }
 	std::string GetPreviousStateName() const { return stateMachine ? stateMachine->GetPreviousStateName() : std::string(); }
 	bool ChangeState(const std::string& name) { return stateMachine && stateMachine->ChangeState(name); }
+	Ref<BehaviourTree::Blackboard> GetBlackboard() const { return stateMachine ? stateMachine->GetBlackboard() : nullptr; }
+	bool SetTrigger(const std::string& key) { return stateMachine && stateMachine->SetTrigger(key); }
 
 	static void Describe(Reflection::Builder<StateMachineComponent>& c);
 };

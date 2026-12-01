@@ -1,0 +1,155 @@
+<StateMachine FormatVersion="2" InitialState="Idle">
+    <Blackboard>
+        <Bool Key="BoolValue" Value="false"/>
+        <Int Key="Case" Value="0"/>
+        <Int Key="IntValue" Value="0"/>
+        <Float Key="FloatValue" Value="0"/>
+        <Double Key="DoubleValue" Value="0"/>
+        <String Key="StringValue" Value=""/>
+        <Vec2 Key="Vec2Value" X="0" Y="0"/>
+        <Vec3 Key="Vec3Value" X="0" Y="0" Z="0"/>
+    </Blackboard>
+    <Entry x="0" y="0"/>
+    <AnyState x="0" y="120"/>
+    <State Name="Idle" Filepath="Scripts/StateMachines/Rules/Count.lua" x="200" y="0"/>
+    <State Name="Passed" Filepath="Scripts/StateMachines/Rules/Count.lua" x="440" y="0"/>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="1"/>
+        <Compare Key="IntValue" Type="Int" Op="Equal" Value="5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="2"/>
+        <Compare Key="IntValue" Type="Int" Op="NotEqual" Value="5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="3"/>
+        <Compare Key="IntValue" Type="Int" Op="Less" Value="5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="4"/>
+        <Compare Key="IntValue" Type="Int" Op="LessOrEqual" Value="5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="5"/>
+        <Compare Key="IntValue" Type="Int" Op="Greater" Value="5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="6"/>
+        <Compare Key="IntValue" Type="Int" Op="GreaterOrEqual" Value="5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="7"/>
+        <Compare Key="FloatValue" Type="Float" Op="Equal" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="8"/>
+        <Compare Key="FloatValue" Type="Float" Op="NotEqual" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="9"/>
+        <Compare Key="FloatValue" Type="Float" Op="Less" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="10"/>
+        <Compare Key="FloatValue" Type="Float" Op="LessOrEqual" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="11"/>
+        <Compare Key="FloatValue" Type="Float" Op="Greater" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="12"/>
+        <Compare Key="FloatValue" Type="Float" Op="GreaterOrEqual" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="13"/>
+        <Compare Key="DoubleValue" Type="Double" Op="Equal" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="14"/>
+        <Compare Key="DoubleValue" Type="Double" Op="NotEqual" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="15"/>
+        <Compare Key="DoubleValue" Type="Double" Op="Less" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="16"/>
+        <Compare Key="DoubleValue" Type="Double" Op="LessOrEqual" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="17"/>
+        <Compare Key="DoubleValue" Type="Double" Op="Greater" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="18"/>
+        <Compare Key="DoubleValue" Type="Double" Op="GreaterOrEqual" Value="0.5"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="19"/>
+        <Compare Key="FloatValue" Type="Float" Op="LessOrEqual" Value="0.1"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="20"/>
+        <Compare Key="FloatValue" Type="Float" Op="Greater" Value="0.1"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="21"/>
+        <Compare Key="BoolValue" Type="Bool" Op="Equal" Value="true"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="22"/>
+        <Compare Key="BoolValue" Type="Bool" Op="NotEqual" Value="true"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="23"/>
+        <Compare Key="StringValue" Type="String" Op="Equal" Value="go"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="24"/>
+        <Compare Key="StringValue" Type="String" Op="NotEqual" Value="go"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="25"/>
+        <Compare Key="Vec2Value" Type="Vec2" Op="Equal">
+            <Vector X="1" Y="2"/>
+        </Compare>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="26"/>
+        <Compare Key="Vec2Value" Type="Vec2" Op="NotEqual">
+            <Vector X="1" Y="2"/>
+        </Compare>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="27"/>
+        <Compare Key="Vec3Value" Type="Vec3" Op="Equal">
+            <Vector X="1" Y="2" Z="3"/>
+        </Compare>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="28"/>
+        <Compare Key="Vec3Value" Type="Vec3" Op="NotEqual">
+            <Vector X="1" Y="2" Z="3"/>
+        </Compare>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="29"/>
+        <Compare Key="MissingInt" Type="Int" Op="Equal" Value="0"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="30"/>
+        <Compare Key="MissingFloat" Type="Float" Op="Greater" Value="0"/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="31"/>
+        <Compare Key="MissingString" Type="String" Op="Equal" Value=""/>
+    </Transition>
+    <Transition From="Idle" To="Passed">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="32"/>
+        <Compare Key="MissingBool" Type="Bool" Op="Equal" Value="true"/>
+    </Transition>
+    <Transition From="Passed" To="Idle">
+        <Compare Key="Case" Type="Int" Op="Equal" Value="0"/>
+    </Transition>
+</StateMachine>

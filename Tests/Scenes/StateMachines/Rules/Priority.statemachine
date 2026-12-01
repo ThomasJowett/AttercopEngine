@@ -1,0 +1,20 @@
+<StateMachine FormatVersion="2" InitialState="Idle">
+    <Blackboard>
+        <Bool Key="Go" Value="false"/>
+    </Blackboard>
+    <Entry x="0" y="0"/>
+    <AnyState x="0" y="120"/>
+    <State Name="Idle" Filepath="Scripts/StateMachines/Rules/Count.lua" x="200" y="0"/>
+    <State Name="First" Filepath="Scripts/StateMachines/Rules/Count.lua" x="440" y="-100"/>
+    <State Name="Second" Filepath="Scripts/StateMachines/Rules/Count.lua" x="440" y="100"/>
+    <State Name="Third" Filepath="Scripts/StateMachines/Rules/Count.lua" x="680" y="-100"/>
+    <Transition From="Idle" To="First">
+        <Compare Key="Go" Type="Bool" Op="Equal" Value="true"/>
+    </Transition>
+    <Transition From="Idle" To="Second">
+        <Compare Key="Go" Type="Bool" Op="Equal" Value="true"/>
+    </Transition>
+    <Transition From="First" To="Third">
+        <Compare Key="Go" Type="Bool" Op="Equal" Value="true"/>
+    </Transition>
+</StateMachine>

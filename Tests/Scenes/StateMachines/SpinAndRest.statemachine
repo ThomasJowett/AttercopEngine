@@ -1,5 +1,7 @@
-<StateMachine EngineVersion="1" InitialState="Spin">
+<StateMachine FormatVersion="2" InitialState="Spin">
+    <Blackboard/>
     <Entry x="0" y="0"/>
+    <AnyState x="0" y="120"/>
     <State Name="Spin" Filepath="Scripts/StateMachines/Spin.lua" x="200" y="0"/>
     <State Name="Rest" Filepath="Scripts/StateMachines/Rest.lua" x="440" y="0"/>
     <Transition From="Spin" To="Rest"/>
