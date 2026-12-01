@@ -92,10 +92,20 @@ void PhysicsMaterialView::SaveAs()
 
 	if (dialogPath)
 	{
-		m_Filepath = dialogPath.value();
-		if (!m_Filepath.has_extension())
-			m_Filepath.replace_extension(ext);
-		Save();
+		std::filesystem::path newPath = dialogPath.value();
+		if (!newPath.has_extension())
+			newPath.replace_extension(ext);
+		if (!FollowSaveAs(newPath))
+			return;
+
+		// The edits go to the new file; the original goes back to what was saved
+		m_PhysicsMaterial->SaveAs(m_Filepath);
+		m_PhysicsMaterial->Reload();
+		m_PhysicsMaterial = AssetManager::GetAsset<PhysicsMaterial>(m_Filepath);
+		m_PhysicsMaterial->Reload();
+		m_Dirty = false;
+
+		WebProject::Sync();
 	}
 }
 

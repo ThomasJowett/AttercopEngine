@@ -352,9 +352,15 @@ void ScriptView::SaveAs()
 	std::optional<std::wstring> dialogPath = FileDialog::SaveAs(L"Save As...", { {L"Script File", std::wstring(L"*") + ConvertToWideChar(m_Filepath.extension().string())} });
 	if (dialogPath)
 	{
-		m_Filepath = dialogPath.value();
-		if (!m_Filepath.has_extension())
-			m_Filepath.replace_extension(ext);
+		std::filesystem::path newPath = dialogPath.value();
+		if (!newPath.has_extension())
+			newPath.replace_extension(ext);
+		if (!FollowSaveAs(newPath))
+			return;
+
+		// Written before the script asset is loaded from it
+		m_TextEditor.SaveTextToFile(std::filesystem::absolute(Application::GetOpenDocumentDirectory() / m_Filepath));
+		m_Script = AssetManager::GetAsset<LuaScript>(m_Filepath);
 		Save();
 	}
 }

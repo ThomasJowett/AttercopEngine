@@ -1241,9 +1241,13 @@ void StateMachineView::SaveAs()
 
 	if (dialogPath)
 	{
-		m_SavePath = dialogPath.value();
-		if (!m_SavePath.has_extension())
-			m_SavePath.replace_extension(".statemachine");
+		std::filesystem::path newPath = dialogPath.value();
+		if (!newPath.has_extension())
+			newPath.replace_extension(".statemachine");
+		if (!FollowSaveAs(newPath))
+			return;
+
+		m_SavePath = std::filesystem::absolute(newPath);
 		Save();
 	}
 }

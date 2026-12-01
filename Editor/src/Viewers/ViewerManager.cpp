@@ -93,6 +93,18 @@ std::string View::GetPopupName(const char* label) const
 	return std::string(label) + " " + GetDisplayTitle() + "###" + label + m_WindowId;
 }
 
+bool View::FollowSaveAs(const std::filesystem::path& newPath)
+{
+	std::filesystem::path relativePath = FileUtils::RelativePath(newPath, Application::GetOpenDocumentDirectory());
+	if (!ViewerManager::MoveViewer(m_Filepath, relativePath))
+	{
+		CLIENT_ERROR("Not saving {0}: it's open in another viewer", relativePath);
+		return false;
+	}
+	View::OnFileRenamed(relativePath);
+	return true;
+}
+
 std::string View::GetDisplayTitle() const
 {
 	return m_Icon + " " + m_Filepath.filename().string();
@@ -199,6 +211,20 @@ void ViewerManager::OnAssetRenamed(const std::filesystem::path& oldPath, const s
 
 	for (auto& [path, viewer] : s_AssetViewers)
 		viewer.first->OnReferenceRenamed(oldPath, newPath);
+}
+
+bool ViewerManager::MoveViewer(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+{
+	if (oldPath == newPath)
+		return true;
+	if (s_AssetViewers.find(newPath) != s_AssetViewers.end())
+		return false;
+	auto node = s_AssetViewers.extract(oldPath);
+	if (node.empty())
+		return false;
+	node.key() = newPath;
+	s_AssetViewers.insert(std::move(node));
+	return true;
 }
 
 std::optional<std::string> ViewerManager::GetUnsavedText(const std::filesystem::path& assetPath)
