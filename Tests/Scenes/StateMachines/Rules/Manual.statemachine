@@ -1,0 +1,12 @@
+<StateMachine FormatVersion="2" InitialState="Idle">
+    <Blackboard>
+        <Int Key="Score" Value="7"/>
+    </Blackboard>
+    <Entry x="0" y="0"/>
+    <AnyState x="0" y="120"/>
+    <State Name="Idle" Filepath="Scripts/StateMachines/Rules/Count.lua" x="200" y="0"/>
+    <State Name="Other" Filepath="Scripts/StateMachines/Rules/Count.lua" x="440" y="0"/>
+    <State Name="Far" Filepath="Scripts/StateMachines/Rules/Count.lua" x="680" y="0"/>
+    <Transition From="Idle" To="Other"/>
+    <Transition From="Other" To="Idle"/>
+</StateMachine>

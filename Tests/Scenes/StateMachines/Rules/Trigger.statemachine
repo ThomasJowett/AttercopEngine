@@ -1,0 +1,31 @@
+<StateMachine FormatVersion="2" InitialState="Idle">
+    <Blackboard>
+        <Bool Key="Attack" Value="false" Trigger="true"/>
+        <Bool Key="Busy" Value="false"/>
+        <Bool Key="Kick" Value="false"/>
+    </Blackboard>
+    <Entry x="0" y="0"/>
+    <AnyState x="0" y="120"/>
+    <State Name="Idle" Filepath="Scripts/StateMachines/Rules/Count.lua" x="200" y="0"/>
+    <State Name="Attack" Filepath="Scripts/StateMachines/Rules/Count.lua" x="440" y="-100"/>
+    <State Name="Busy" Filepath="Scripts/StateMachines/Rules/Count.lua" x="440" y="0"/>
+    <State Name="Kicked" Filepath="Scripts/StateMachines/Rules/Count.lua" x="440" y="100"/>
+    <Transition From="Idle" To="Attack">
+        <Trigger Key="Attack"/>
+    </Transition>
+    <Transition From="Idle" To="Busy">
+        <Compare Key="Busy" Type="Bool" Op="Equal" Value="true"/>
+    </Transition>
+    <Transition From="Idle" To="Kicked">
+        <Trigger Key="Kick"/>
+    </Transition>
+    <Transition From="Attack" To="Idle">
+        <TimeInState Min="0"/>
+    </Transition>
+    <Transition From="Busy" To="Idle">
+        <Compare Key="Busy" Type="Bool" Op="Equal" Value="false"/>
+    </Transition>
+    <Transition From="Kicked" To="Idle">
+        <TimeInState Min="0"/>
+    </Transition>
+</StateMachine>

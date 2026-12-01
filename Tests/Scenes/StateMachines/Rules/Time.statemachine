@@ -1,0 +1,13 @@
+<StateMachine FormatVersion="2" InitialState="Wait">
+    <Blackboard/>
+    <Entry x="0" y="0"/>
+    <AnyState x="0" y="120"/>
+    <State Name="Wait" Filepath="Scripts/StateMachines/Rules/Count.lua" x="200" y="0"/>
+    <State Name="Done" Filepath="Scripts/StateMachines/Rules/Count.lua" x="440" y="0"/>
+    <Transition From="Wait" To="Done">
+        <TimeInState Min="0.5"/>
+    </Transition>
+    <Transition From="Done" To="Wait">
+        <TimeInState Min="0.25"/>
+    </Transition>
+</StateMachine>

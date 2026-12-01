@@ -1,0 +1,91 @@
+<Scene FormatVersion="2">
+    <Gravity X="0" Y="-9.8100004"/>
+    <Entity Name="Camera" ID="7300000000000000001-7300000000000000001">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Camera Primary="true" FixedAspectRatio="false" Projection="Orthographic" OrthoSize="14" OrthoNear="-1" OrthoFar="1" PerspectiveNear="0.0099999998" PerspectiveFar="1000" Fov="45"/>
+    </Entity>
+    <Entity Name="Compare" ID="7300000000000000100-7300000000000000100">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <StateMachine Filepath="StateMachines/Rules/Compare.statemachine"/>
+    </Entity>
+    <Entity Name="Priority" ID="7300000000000000101-7300000000000000101">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <StateMachine Filepath="StateMachines/Rules/Priority.statemachine"/>
+    </Entity>
+    <Entity Name="Trigger" ID="7300000000000000102-7300000000000000102">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <StateMachine Filepath="StateMachines/Rules/Trigger.statemachine"/>
+    </Entity>
+    <Entity Name="Time" ID="7300000000000000103-7300000000000000103">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <StateMachine Filepath="StateMachines/Rules/Time.statemachine"/>
+    </Entity>
+    <Entity Name="AnyState" ID="7300000000000000104-7300000000000000104">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <StateMachine Filepath="StateMachines/Rules/AnyState.statemachine"/>
+    </Entity>
+    <Entity Name="Manual" ID="7300000000000000105-7300000000000000105">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <StateMachine Filepath="StateMachines/Rules/Manual.statemachine"/>
+    </Entity>
+    <Entity Name="ManualCopy" ID="7300000000000000106-7300000000000000106">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <StateMachine Filepath="StateMachines/Rules/Manual.statemachine"/>
+    </Entity>
+    <Entity Name="Chain" ID="7300000000000000107-7300000000000000107">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <StateMachine Filepath="StateMachines/Rules/Chain.statemachine"/>
+    </Entity>
+    <Entity Name="BrokenChain" ID="7300000000000000108-7300000000000000108">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <StateMachine Filepath="StateMachines/Rules/BrokenChain.statemachine"/>
+    </Entity>
+    <Entity Name="Referee" ID="7300000000000000900-7300000000000000900">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <LuaScript Filepath="Scripts/StateMachines/RulesReferee.lua"/>
+    </Entity>
+</Scene>
