@@ -192,3 +192,23 @@ TEST_CASE("Script references in behaviour trees and state machines are renamed")
 	CHECK(project.Read("Enemy.behaviourtree").find("AI/Scripts/Chase.lua") != std::string::npos);
 	CHECK(project.Read("Door.statemachine").find("AI/Scripts/Chase.lua") != std::string::npos);
 }
+
+TEST_CASE("References in a viewer's saved text are renamed")
+{
+	std::string text = R"(<Tileset TileWidth="16"><Texture Filepath="Textures/Brick.png" FilterMethod="0"/></Tileset>)";
+
+	CHECK_FALSE(AssetReferenceUtils::UpdateReferencesInText(text, "Textures/Grass.png", "Textures/Lawn.png"));
+	CHECK(text.find("Textures/Brick.png") != std::string::npos);
+
+	CHECK(AssetReferenceUtils::UpdateReferencesInText(text, "Textures/Brick.png", "Textures/Wall.png"));
+	CHECK(text.find("\"Textures/Wall.png\"") != std::string::npos);
+	CHECK(text.find("TileWidth=\"16\"") != std::string::npos);
+
+	// A folder renames what's inside it
+	CHECK(AssetReferenceUtils::UpdateReferencesInText(text, "Textures", "Art/Textures"));
+	CHECK(text.find("\"Art/Textures/Wall.png\"") != std::string::npos);
+
+	std::string notXml = "not <xml";
+	CHECK_FALSE(AssetReferenceUtils::UpdateReferencesInText(notXml, "Textures", "Art"));
+	CHECK(notXml == "not <xml");
+}

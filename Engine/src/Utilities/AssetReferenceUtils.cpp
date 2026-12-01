@@ -15,6 +15,7 @@
 #include "Reflection/Reflection.h"
 #include "Utilities/FileUtils.h"
 #include "Utilities/MeshSerializer.h"
+#include "Utilities/SerializationUtils.h"
 #include "Asset/Material.h"
 #include "Asset/SpriteSheet.h"
 #include "Asset/Tileset.h"
@@ -142,6 +143,29 @@ namespace AssetReferenceUtils
 	std::vector<std::filesystem::path> UpdateReferences(const std::filesystem::path& oldPath, const std::filesystem::path& newPath, const std::filesystem::path& projectDirectory)
 	{
 		return UpdateReferences(std::vector<Move>{ { oldPath, newPath } }, projectDirectory);
+	}
+
+	bool UpdateReferencesInText(std::string& text, const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+	{
+		tinyxml2::XMLDocument doc;
+		if (doc.Parse(text.c_str(), text.size()) != tinyxml2::XML_SUCCESS || !doc.RootElement())
+			return false;
+
+		const std::string oldPathString = NormalisePath(oldPath);
+		const std::string newPathString = NormalisePath(newPath);
+		const bool changed = VisitFilepathAttributesRecursive({}, doc.RootElement(),
+			[&](const std::filesystem::path&, tinyxml2::XMLElement* element, const char* referencedPath)
+			{
+				std::optional<std::string> rest = MatchReference(NormalisePath(referencedPath), oldPathString);
+				if (!rest)
+					return false;
+				element->SetAttribute("Filepath", (newPathString + *rest).c_str());
+				return true;
+			});
+
+		if (changed)
+			text = SerializationUtils::ToText(doc);
+		return changed;
 	}
 
 	std::vector<std::filesystem::path> UpdateReferences(const std::vector<Move>& moves)

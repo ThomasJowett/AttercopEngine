@@ -45,6 +45,8 @@ public:
 
 	bool SaveMaterial(const std::filesystem::path& filepath) const;
 	bool SaveMaterial() const;
+	// The file's contents as SaveMaterial writes them
+	std::string SaveToText() const;
 
 	bool IsTwoSided() const { return m_TwoSided; }
 	void SetTwoSided(bool twoSided) { m_TwoSided = twoSided; }
@@ -90,4 +92,5 @@ private:
 	static Ref<Material> s_MissingMaterial;
 
 	bool LoadXML(tinyxml2::XMLDocument* doc);
+	void SaveXML(tinyxml2::XMLDocument& doc) const;
 };

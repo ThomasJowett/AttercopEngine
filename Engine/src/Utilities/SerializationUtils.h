@@ -34,6 +34,9 @@ void Encode(tinyxml2::XMLElement* pElement, const Ref<Texture2D>& texture, Textu
 
 void Decode(tinyxml2::XMLElement const* pElement, Ref<Texture2D>& texture, Texture::FilterMethod& filterMethod, Texture::WrapMethod& wrapMethod);
 
+// The document as it would be written to a file
+std::string ToText(const tinyxml2::XMLDocument& doc);
+
 std::string RelativePath(const std::filesystem::path& path);
 std::filesystem::path AbsolutePath(const char* path);
 

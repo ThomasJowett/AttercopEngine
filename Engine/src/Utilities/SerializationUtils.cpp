@@ -108,6 +108,13 @@ void SerializationUtils::Decode(tinyxml2::XMLElement const* pElement, Ref<Textur
 	}
 }
 
+std::string SerializationUtils::ToText(const tinyxml2::XMLDocument& doc)
+{
+	tinyxml2::XMLPrinter printer;
+	doc.Print(&printer);
+	return printer.CStr();
+}
+
 std::string SerializationUtils::RelativePath(const std::filesystem::path& path)
 {
 	std::string relativePath = FileUtils::RelativePath(path, Application::GetOpenDocumentDirectory()).make_preferred().string();
