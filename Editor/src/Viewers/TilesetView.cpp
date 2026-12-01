@@ -11,6 +11,7 @@
 
 #include <cmath>
 #include "FileSystem/WebProject.h"
+#include "Utilities/AssetReferenceUtils.h"
 #include "ImGui/ImGuiShortcut.h"
 
 TilesetView::TilesetView(bool* show, std::filesystem::path filepath)
@@ -39,13 +40,16 @@ void TilesetView::OnAttach()
 
 	m_SelectedXCoord = 0;
 	m_SelectedYCoord = 0;
+	m_History.Reset(m_LocalTileset->SaveToText());
 }
 
 void TilesetView::OnImGuiRender()
 {
+	CloseEdit();
+
 	if (!*m_Show)
 	{
-		if (m_Dirty)
+		if (NeedsSaving())
 		{
 			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
 		}
@@ -61,7 +65,7 @@ void TilesetView::OnImGuiRender()
 			ImGui::SameLine();
 			if (ImGui::Button("Don't Save"))
 			{
-				m_Dirty = false;
+				DiscardEdits();
 				ImGui::CloseCurrentPopup();
 			}
 			ImGui::SameLine();
@@ -91,7 +95,7 @@ void TilesetView::OnImGuiRender()
 
 	ImGuiWindowFlags flags = ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_MenuBar;
 
-	if (m_Dirty)
+	if (NeedsSaving())
 		flags |= ImGuiWindowFlags_UnsavedDocument;
 
 	if (ImGui::Begin(m_WindowName.c_str(), m_Show, flags))
@@ -128,7 +132,7 @@ void TilesetView::OnImGuiRender()
 
 			if (ImGui::Texture2DEdit("Texture", m_LocalTileset->GetSubTexture()->GetTexture(), m_LocalTileset->GetFilterMethod(), m_LocalTileset->GetWrapMethod()))
 			{
-				m_Dirty = true;
+				m_History.Changed();
 				m_LocalTileset->SetCurrentTile(0);
 				m_LocalTileset->GetSubTexture()->RecalculateCellsDimensions();
 				m_LocalTileset->ResizeTiles();
@@ -139,7 +143,7 @@ void TilesetView::OnImGuiRender()
 			{
 				m_LocalTileset->GetSubTexture()->SetSpriteDimensions(tileSize[0], tileSize[1]);
 				m_LocalTileset->ResizeTiles();
-				m_Dirty = true;
+				m_History.Changed();
 			}
 
 			int cellsWide = m_LocalTileset->GetSubTexture()->GetCellsWide();
@@ -149,13 +153,13 @@ void TilesetView::OnImGuiRender()
 			{
 				m_LocalTileset->GetSubTexture()->SetCellDimensions(cellsWide, cellsTall);
 				m_LocalTileset->ResizeTiles();
-				m_Dirty = true;
+				m_History.Changed();
 			}
 			if (ImGui::InputInt("Cells Tall", &cellsTall))
 			{
 				m_LocalTileset->GetSubTexture()->SetCellDimensions(cellsWide, cellsTall);
 				m_LocalTileset->ResizeTiles();
-				m_Dirty = true;
+				m_History.Changed();
 			}
 
 			ImGui::Separator();
@@ -175,7 +179,7 @@ void TilesetView::OnImGuiRender()
 				{
 					selectedTile.SetCollisionShape(Tile::CollisionShape::Polygon);
 					m_LocalTileset->SetHasCollision(true);
-					m_Dirty = true;
+					m_History.Changed();
 				}
 			}
 			if (pushedColor)
@@ -187,7 +191,7 @@ void TilesetView::OnImGuiRender()
 			ImGui::SameLine();
 			if (ImGui::Button(ICON_FA_VECTOR_SQUARE"##Add Box Collider"))
 			{
-				m_Dirty = true;
+				m_History.Changed();
 				selectedTile.SetCollisionShape(Tile::CollisionShape::Rect);
 				m_LocalTileset->SetHasCollision(true);
 				m_AddingPolygon = false;
@@ -210,7 +214,7 @@ void TilesetView::OnImGuiRender()
 			ImGui::SameLine();
 			if (ImGui::Button(ICON_FA_TRASH"##Delete Collider"))
 			{
-				m_Dirty = true;
+				m_History.Changed();
 				selectedTile.SetCollisionShape(Tile::CollisionShape::None);
 				selectedTile.SetVertices(std::vector<Vector2f>());
 				m_AddingPolygon = false;
@@ -293,7 +297,7 @@ void TilesetView::OnImGuiRender()
 						{
 							vertices.push_back(relativeMousePos);
 							selectedTile.SetVertices(vertices);
-							m_Dirty = true;
+							m_History.Changed();
 						}
 					}
 				}
@@ -312,7 +316,7 @@ void TilesetView::OnImGuiRender()
 							{
 								vertices.erase(vertices.begin() + i);
 								selectedTile.SetVertices(vertices);
-								m_Dirty = true;
+								m_History.Changed();
 								break;
 							}
 						}
@@ -341,7 +345,7 @@ void TilesetView::OnImGuiRender()
 				{
 					vertices[m_DraggedPoint] = relativeMousePos;
 					selectedTile.SetVertices(vertices);
-					m_Dirty = true;
+					m_History.Changed();
 				}
 			}
 
@@ -349,6 +353,7 @@ void TilesetView::OnImGuiRender()
 				ImGui::SliderFloat("Probability", &probability, 0.0f, 1.0f, "%.2f"))
 			{
 				selectedTile.SetProbability((double)probability);
+				m_History.Changed();
 			}
 
 			if (m_LocalTileset->GetTilesForBitmask(1))
@@ -453,9 +458,11 @@ void TilesetView::OnImGuiRender()
 
 void TilesetView::Save()
 {
+	CloseEdit(true);
 	m_LocalTileset->Save();
 	m_Tileset->Load(m_Filepath);
-	m_Dirty = false;
+	m_History.Reset(m_LocalTileset->SaveToText());
+	m_History.MarkSaved();
 
 	WebProject::Sync();
 }
@@ -470,8 +477,9 @@ void TilesetView::SaveAs()
 		std::filesystem::path filepath = dialogPath.value();
 		if (!filepath.has_extension())
 			filepath.replace_extension(ext);
+		CloseEdit(true);
 		m_LocalTileset->SaveAs(filepath);
-		m_Dirty = false;
+		m_History.MarkSaved();
 	}
 }
 
@@ -480,4 +488,60 @@ void TilesetView::OnFileRenamed(const std::filesystem::path& newPath)
 	View::OnFileRenamed(newPath);
 	if (m_LocalTileset && m_Tileset)
 		m_LocalTileset->SetCopyFilepath(m_Tileset->GetFilepath());
+}
+
+void TilesetView::OnReferenceRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+{
+	m_History.ForEachState([&](std::string& state) { AssetReferenceUtils::UpdateReferencesInText(state, oldPath, newPath); });
+}
+
+void TilesetView::CloseEdit(bool force)
+{
+	if (m_LocalTileset && m_History.IsEditing() && (force || (!ImGui::IsAnyItemActive() && m_DraggedPoint == -1)))
+		m_History.Close(m_LocalTileset->SaveToText());
+}
+
+void TilesetView::ApplyState(const std::string& state)
+{
+	const std::filesystem::path filepath = m_LocalTileset->GetFilepath();
+	m_LocalTileset->Load(filepath, std::vector<uint8_t>(state.begin(), state.end()));
+	m_AddingPolygon = false;
+	m_DraggedPoint = -1;
+	if ((size_t)m_SelectedYCoord * m_LocalTileset->GetSubTexture()->GetCellsWide() + m_SelectedXCoord >= m_LocalTileset->GetNumberOfTiles())
+	{
+		m_SelectedXCoord = 0;
+		m_SelectedYCoord = 0;
+	}
+	m_LocalTileset->SetCurrentTile(m_SelectedXCoord, m_SelectedYCoord);
+}
+
+void TilesetView::DiscardEdits()
+{
+	ApplyState(m_Tileset->SaveToText());
+	m_History = {};
+	m_History.Reset(m_LocalTileset->SaveToText());
+}
+
+void TilesetView::Undo(int asteps)
+{
+	CloseEdit(true);
+	while (CanUndo() && asteps-- > 0)
+		ApplyState(*m_History.Undo());
+}
+
+void TilesetView::Redo(int asteps)
+{
+	CloseEdit(true);
+	while (CanRedo() && asteps-- > 0)
+		ApplyState(*m_History.Redo());
+}
+
+bool TilesetView::CanUndo() const
+{
+	return m_History.CanUndo() || m_History.IsEditing();
+}
+
+bool TilesetView::CanRedo() const
+{
+	return m_History.CanRedo();
 }

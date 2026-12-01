@@ -38,6 +38,7 @@ void StaticMeshView::OnAttach()
 		m_Materials = m_Mesh->GetMesh()->GetMaterials();
 		m_Bounds = m_Mesh->GetBounds();
 	}
+	m_History.Reset(m_Materials);
 	m_NeedsFraming = true;
 
 	m_GridMaterial = CreateRef<Material>("Grid", Colour(0.2f, 0.2f, 0.2f, 1.0f));
@@ -49,6 +50,8 @@ void StaticMeshView::OnAttach()
 
 void StaticMeshView::OnImGuiRender()
 {
+	CloseEdit();
+
 	if (!*m_Show)
 	{
 		if (m_MouseLooking)
@@ -57,7 +60,7 @@ void StaticMeshView::OnImGuiRender()
 			ViewportCameraController::EndMouseLook();
 		}
 
-		if (m_Dirty)
+		if (NeedsSaving())
 		{
 			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
 		}
@@ -73,9 +76,10 @@ void StaticMeshView::OnImGuiRender()
 			ImGui::SameLine();
 			if (ImGui::Button("Don't Save"))
 			{
-				m_Dirty = false;
 				if (m_Mesh && m_Mesh->GetMesh())
 					m_Materials = m_Mesh->GetMesh()->GetMaterials();
+				m_History = {};
+				m_History.Reset(m_Materials);
 				ImGui::CloseCurrentPopup();
 			}
 			ImGui::SameLine();
@@ -92,7 +96,7 @@ void StaticMeshView::OnImGuiRender()
 
 	ImGuiWindowFlags flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
 
-	if (m_Dirty)
+	if (NeedsSaving())
 		flags |= ImGuiWindowFlags_UnsavedDocument;
 
 	ImGui::CentreNextWindowOnFirstUse(ImVec2(960, 540));
@@ -115,7 +119,7 @@ void StaticMeshView::OnImGuiRender()
 		{
 			if (ImGui::BeginMenu("File"))
 			{
-				if (ImGui::MenuItem(ICON_FA_FLOPPY_DISK" Save", ShortcutLabel("S").c_str(), nullptr, m_Dirty))
+				if (ImGui::MenuItem(ICON_FA_FLOPPY_DISK" Save", ShortcutLabel("S").c_str(), nullptr, NeedsSaving()))
 					Save();
 				if (ImGui::MenuItem(ICON_FA_FILE_SIGNATURE" Save As", ShortcutLabel("Shift + S").c_str()))
 					SaveAs();
@@ -183,7 +187,7 @@ void StaticMeshView::DrawDetailsPanel()
 				m_Materials[i] = Material::GetDefaultMaterial();
 
 			if (m_Materials[i] != previous)
-				m_Dirty = true;
+				m_History.Changed();
 		}
 	}
 
@@ -317,6 +321,7 @@ void StaticMeshView::Save()
 {
 	if (!m_Mesh || !m_Mesh->GetMesh())
 		return;
+	CloseEdit(true);
 
 	// Write a copy so the cached asset only changes once the file has been written
 	Ref<Mesh> mesh = CreateRef<Mesh>(*m_Mesh->GetMesh());
@@ -333,7 +338,7 @@ void StaticMeshView::Save()
 			m_Mesh->GetMesh()->SetMaterials(m_Materials);
 	}
 
-	m_Dirty = false;
+	m_History.MarkSaved();
 
 	WebProject::Sync();
 }
@@ -352,4 +357,34 @@ void StaticMeshView::SaveAs()
 		if (FollowSaveAs(newPath))
 			Save();
 	}
+}
+
+void StaticMeshView::CloseEdit(bool force)
+{
+	if (m_History.IsEditing() && (force || !ImGui::IsAnyItemActive()))
+		m_History.Close(m_Materials);
+}
+
+void StaticMeshView::Undo(int asteps)
+{
+	CloseEdit(true);
+	while (CanUndo() && asteps-- > 0)
+		m_Materials = *m_History.Undo();
+}
+
+void StaticMeshView::Redo(int asteps)
+{
+	CloseEdit(true);
+	while (CanRedo() && asteps-- > 0)
+		m_Materials = *m_History.Redo();
+}
+
+bool StaticMeshView::CanUndo() const
+{
+	return m_History.CanUndo() || m_History.IsEditing();
+}
+
+bool StaticMeshView::CanRedo() const
+{
+	return m_History.CanRedo();
 }

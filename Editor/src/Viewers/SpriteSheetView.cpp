@@ -44,6 +44,7 @@ void SpriteSheetView::OnAttach()
 		m_PreviewSprite.animation = m_LocalSpriteSheet->GetAnimations().begin()->first;
 	}
 	GetListOfAnimations();
+	m_History.Reset(CaptureState());
 }
 
 void SpriteSheetView::OnUpdate(float deltaTime)
@@ -53,9 +54,11 @@ void SpriteSheetView::OnUpdate(float deltaTime)
 
 void SpriteSheetView::OnImGuiRender()
 {
+	CloseEdit();
+
 	if (!*m_Show)
 	{
-		if (m_Dirty)
+		if (NeedsSaving())
 		{
 			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
 		}
@@ -71,7 +74,7 @@ void SpriteSheetView::OnImGuiRender()
 			ImGui::SameLine();
 			if (ImGui::Button("Don't Save"))
 			{
-				m_Dirty = false;
+				DiscardEdits();
 				ImGui::CloseCurrentPopup();
 			}
 			ImGui::SameLine();
@@ -101,7 +104,7 @@ void SpriteSheetView::OnImGuiRender()
 
 	ImGuiWindowFlags flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
 
-	if (m_Dirty)
+	if (NeedsSaving())
 		flags |= ImGuiWindowFlags_UnsavedDocument;
 
 	if (ImGui::Begin(m_WindowName.c_str(), m_Show, flags))
@@ -139,7 +142,7 @@ void SpriteSheetView::OnImGuiRender()
 
 			if (ImGui::Texture2DEdit("Texture", m_LocalSpriteSheet->GetSubTexture()->GetTexture(), m_LocalSpriteSheet->GetFilterMethod(), m_LocalSpriteSheet->GetWrapMethod()))
 			{
-				m_Dirty = true;
+				m_History.Changed();
 				m_LocalSpriteSheet->GetSubTexture()->RecalculateCellsDimensions();
 			}
 
@@ -147,7 +150,7 @@ void SpriteSheetView::OnImGuiRender()
 			if (ImGui::InputInt2("Sprite Size", spriteSize))
 			{
 				m_LocalSpriteSheet->GetSubTexture()->SetSpriteDimensions(spriteSize[0], spriteSize[1]);
-				m_Dirty = true;
+				m_History.Changed();
 			}
 
 			int cellsWide = m_LocalSpriteSheet->GetSubTexture()->GetCellsWide();
@@ -156,12 +159,12 @@ void SpriteSheetView::OnImGuiRender()
 			if (ImGui::InputInt("Cells Wide", &cellsWide))
 			{
 				m_LocalSpriteSheet->GetSubTexture()->SetCellDimensions(cellsWide, cellsTall);
-				m_Dirty = true;
+				m_History.Changed();
 			}
 			if (ImGui::InputInt("Cells Tall", &cellsTall))
 			{
 				m_LocalSpriteSheet->GetSubTexture()->SetCellDimensions(cellsWide, cellsTall);
-				m_Dirty = true;
+				m_History.Changed();
 			}
 
 			ImGui::Separator();
@@ -180,7 +183,7 @@ void SpriteSheetView::OnImGuiRender()
 					m_LocalSpriteSheet->AddAnimation("New Animation", 0, 3, 0.1f);
 					GetListOfAnimations();
 					m_PreviewSprite.animation = "New Animation";
-					m_Dirty = true;
+					m_History.Changed();
 				}
 				ImGui::Tooltip("Add animation");
 
@@ -278,7 +281,7 @@ void SpriteSheetView::OnImGuiRender()
 								m_PreviewSprite.animation = m_InputBuffer;
 							m_LocalSpriteSheet->RenameAnimation(name, m_InputBuffer);
 							m_PendingAnimationRenames.emplace_back(name, m_InputBuffer);
-							m_Dirty = true;
+							m_History.Changed();
 							m_ActiveIndex = -1;
 							GetListOfAnimations();
 							break;
@@ -296,7 +299,7 @@ void SpriteSheetView::OnImGuiRender()
 							if (frameStart < 0)
 								frameStart = 0;
 							m_LocalSpriteSheet->GetAnimations().at(name).SetStartFrame((uint32_t)frameStart);
-							m_Dirty = true;
+							m_History.Changed();
 						}
 
 						ImGui::TableSetColumnIndex(3);
@@ -307,7 +310,7 @@ void SpriteSheetView::OnImGuiRender()
 							if (frameCount < 0)
 								frameCount = 0;
 							m_LocalSpriteSheet->GetAnimations().at(name).SetFrameCount((uint32_t)frameCount);
-							m_Dirty = true;
+							m_History.Changed();
 						}
 
 						ImGui::TableSetColumnIndex(4);
@@ -316,7 +319,7 @@ void SpriteSheetView::OnImGuiRender()
 						if (ImGui::DragFloat(frameTimeStr.c_str(), &frameTime, 0.001f, 0.001f, 10.0f, "% .3f"))
 						{
 							m_LocalSpriteSheet->GetAnimations().at(name).SetHoldTime(frameTime);
-							m_Dirty = true;
+							m_History.Changed();
 						}
 
 						ImGui::TableSetColumnIndex(5);
@@ -335,7 +338,7 @@ void SpriteSheetView::OnImGuiRender()
 						GetListOfAnimations();
 						if (m_PreviewSprite.animation == deletedAnimation)
 							m_PreviewSprite.animation = m_AnimationsSorted.empty() ? "" : m_AnimationsSorted[m_SelectedAnimation].first;
-						m_Dirty = true;
+						m_History.Changed();
 					}
 				}
 				ImGui::TreePop();
@@ -516,7 +519,7 @@ void SpriteSheetView::DrawEventStrip(Animation& animation)
 			for (int suffix = 1; animation.HasEvent(frame, name); ++suffix)
 				name = "Event (" + std::to_string(suffix) + ")";
 			animation.AddEvent(frame, name);
-			m_Dirty = true;
+			m_History.Changed();
 		}
 		ImGui::Tooltip("Add an event on this frame");
 
@@ -530,12 +533,12 @@ void SpriteSheetView::DrawEventStrip(Animation& animation)
 	{
 		animation.RenameEvent(renamedEvent->first, renamedEvent->second, m_EventNameBuffer);
 		m_IsEditingEvent = false;
-		m_Dirty = true;
+		m_History.Changed();
 	}
 	if (removedEvent)
 	{
 		animation.RemoveEvent(removedEvent->first, removedEvent->second);
-		m_Dirty = true;
+		m_History.Changed();
 	}
 
 	uint32_t hiddenEvents = 0;
@@ -548,6 +551,7 @@ void SpriteSheetView::DrawEventStrip(Animation& animation)
 
 void SpriteSheetView::Save()
 {
+	CloseEdit(true);
 	m_LocalSpriteSheet->Save();
 	m_SpriteSheet->Load(m_Filepath);
 
@@ -555,7 +559,8 @@ void SpriteSheetView::Save()
 		AssetReferenceUtils::UpdateCurrentSceneAnimationReferences(m_SpriteSheet, oldName, newName);
 	m_PendingAnimationRenames.clear();
 
-	m_Dirty = false;
+	m_History.Reset(CaptureState());
+	m_History.MarkSaved();
 
 	WebProject::Sync();
 }
@@ -570,8 +575,9 @@ void SpriteSheetView::SaveAs()
 		std::filesystem::path filepath = dialogPath.value();
 		if (!filepath.has_extension())
 			filepath.replace_extension(ext);
+		CloseEdit(true);
 		m_LocalSpriteSheet->SaveAs(filepath);
-		m_Dirty = false;
+		m_History.MarkSaved();
 	}
 }
 
@@ -625,4 +631,66 @@ void SpriteSheetView::OnFileRenamed(const std::filesystem::path& newPath)
 	View::OnFileRenamed(newPath);
 	if (m_LocalSpriteSheet && m_SpriteSheet)
 		m_LocalSpriteSheet->SetCopyFilepath(m_SpriteSheet->GetFilepath());
+}
+
+void SpriteSheetView::OnReferenceRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+{
+	m_History.ForEachState([&](State& state) { AssetReferenceUtils::UpdateReferencesInText(state.saved, oldPath, newPath); });
+}
+
+SpriteSheetView::State SpriteSheetView::CaptureState() const
+{
+	return { m_LocalSpriteSheet->SaveToText(), m_PendingAnimationRenames };
+}
+
+void SpriteSheetView::ApplyState(const State& state)
+{
+	const std::filesystem::path filepath = m_LocalSpriteSheet->GetFilepath();
+	m_LocalSpriteSheet->Load(filepath, std::vector<uint8_t>(state.saved.begin(), state.saved.end()));
+	m_PendingAnimationRenames = state.animationRenames;
+
+	// Pointers into the animations that were made again
+	m_ActiveIndex = -1;
+	m_IsEditingEvent = false;
+	m_EditingEventAnimation = nullptr;
+	GetListOfAnimations();
+	if (!m_LocalSpriteSheet->GetAnimation(m_PreviewSprite.animation))
+		m_PreviewSprite.animation = m_AnimationsSorted.empty() ? "" : m_AnimationsSorted.front().first;
+}
+
+void SpriteSheetView::DiscardEdits()
+{
+	ApplyState({ m_SpriteSheet->SaveToText(), {} });
+	m_History = {};
+	m_History.Reset(CaptureState());
+}
+
+void SpriteSheetView::CloseEdit(bool force)
+{
+	if (m_LocalSpriteSheet && m_History.IsEditing() && (force || !ImGui::IsAnyItemActive()))
+		m_History.Close(CaptureState());
+}
+
+void SpriteSheetView::Undo(int asteps)
+{
+	CloseEdit(true);
+	while (CanUndo() && asteps-- > 0)
+		ApplyState(*m_History.Undo());
+}
+
+void SpriteSheetView::Redo(int asteps)
+{
+	CloseEdit(true);
+	while (CanRedo() && asteps-- > 0)
+		ApplyState(*m_History.Redo());
+}
+
+bool SpriteSheetView::CanUndo() const
+{
+	return m_History.CanUndo() || m_History.IsEditing();
+}
+
+bool SpriteSheetView::CanRedo() const
+{
+	return m_History.CanRedo();
 }
