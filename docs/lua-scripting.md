@@ -33,7 +33,8 @@ A behaviour tree's **Custom Task** node also runs a Lua script, with its own set
 [Behaviour Trees](behaviour-trees.md#custom-task-scripts).
 
 A [state machine](state-machines.md#state-scripts) state uses the same three functions, with a
-`StateMachine` global for changing state.
+`StateMachine` global for changing state and a `Blackboard` global for the values its transitions
+test.
 
 ## Reading and writing components
 
