@@ -349,7 +349,7 @@ void StaticMeshView::SaveAs()
 		if (!newPath.has_extension())
 			newPath.replace_extension(ext);
 
-		m_Filepath = FileUtils::RelativePath(newPath, Application::GetOpenDocumentDirectory());
-		Save();
+		if (FollowSaveAs(newPath))
+			Save();
 	}
 }

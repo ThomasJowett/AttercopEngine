@@ -48,6 +48,9 @@ protected:
 	void SetWindowName(const char* icon);
 	// The title of a window the viewer opens, such as its save prompt, with an ID of its own
 	std::string GetPopupName(const char* label) const;
+	// Moves the viewer to newPath, a Save As dialog's path: its path, title and place in the open viewers. False, with
+	// nothing changed, if another viewer has that file open
+	bool FollowSaveAs(const std::filesystem::path& newPath);
 
 	std::filesystem::path m_Filepath;
 	std::string m_WindowName;
@@ -70,6 +73,8 @@ public:
 
 	// Moves viewers of oldPath, or of files inside it when it's a folder, to the new path; both paths are project-relative
 	static void OnAssetRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
+	// Moves the viewer open at oldPath to newPath, for a file saved somewhere else; false if another viewer has newPath open
+	static bool MoveViewer(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 
 	// The text of an open script with unsaved edits, so searches can match what's on screen
 	static std::optional<std::string> GetUnsavedText(const std::filesystem::path& assetPath);
