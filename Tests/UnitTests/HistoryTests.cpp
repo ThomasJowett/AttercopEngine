@@ -3,6 +3,7 @@
 #include "History/HistoryCommands.h"
 #include "History/PropertyCommands.h"
 #include "History/SceneHistory.h"
+#include "History/SnapshotHistory.h"
 #include "Inspector/MultiEdit.h"
 #include "Inspector/PropertyEdits.h"
 #include "ComponentFixture.h"
@@ -1747,4 +1748,165 @@ TEST_CASE("Renaming many entities is one step that undoes to each one's own name
 	history.Redo(scene);
 	for (Entity entity : entities)
 		CHECK(entity.GetName() == "Enemy");
+}
+
+TEST_CASE("A viewer's history undoes and redoes its snapshots in order")
+{
+	SnapshotHistory<int> history;
+	CHECK_FALSE(history.CanUndo());
+	CHECK_FALSE(history.CanRedo());
+	CHECK(history.Undo() == nullptr);
+	CHECK(history.Redo() == nullptr);
+
+	history.Commit(0, 1);
+	history.Commit(1, 2);
+	history.Commit(2, 3);
+	CHECK(history.GetStepCount() == 3);
+
+	CHECK(*history.Undo() == 2);
+	CHECK(*history.Undo() == 1);
+	CHECK(*history.Redo() == 2);
+	CHECK(*history.Undo() == 1);
+	CHECK(*history.Undo() == 0);
+	CHECK_FALSE(history.CanUndo());
+	CHECK(history.Undo() == nullptr);
+	CHECK(*history.Redo() == 1);
+}
+
+TEST_CASE("A commit after an undo drops the viewer's redo tail")
+{
+	SnapshotHistory<int> history;
+	history.Commit(0, 1);
+	history.Commit(1, 2);
+	history.Commit(2, 3);
+	history.Undo();
+	history.Undo();
+	CHECK(history.CanRedo());
+
+	history.Commit(1, 5);
+	CHECK_FALSE(history.CanRedo());
+	CHECK(history.GetStepCount() == 2);
+	CHECK(*history.Undo() == 1);
+	CHECK(*history.Redo() == 5);
+}
+
+TEST_CASE("A viewer's document is clean at the saved position")
+{
+	SnapshotHistory<int> history;
+	CHECK_FALSE(history.IsDirty());
+
+	SUBCASE("edit, then undo back to the save")
+	{
+		history.Commit(0, 1);
+		CHECK(history.IsDirty());
+		history.Undo();
+		CHECK_FALSE(history.IsDirty());
+		history.Redo();
+		CHECK(history.IsDirty());
+	}
+
+	SUBCASE("save part way, then undo and redo past it")
+	{
+		history.Commit(0, 1);
+		history.Commit(1, 2);
+		history.MarkSaved();
+		CHECK_FALSE(history.IsDirty());
+		history.Undo();
+		CHECK(history.IsDirty());
+		history.Redo();
+		CHECK_FALSE(history.IsDirty());
+	}
+
+	SUBCASE("save, undo, then commit stays dirty until the next save")
+	{
+		history.Commit(0, 1);
+		history.Commit(1, 2);
+		history.MarkSaved();
+		history.Undo();
+		history.Commit(1, 7);
+		CHECK(history.IsDirty());
+
+		// The saved step was dropped, so no position is clean
+		history.Undo();
+		CHECK(history.IsDirty());
+		history.Undo();
+		CHECK(history.IsDirty());
+		history.Redo();
+		history.Redo();
+		CHECK(history.IsDirty());
+
+		history.MarkSaved();
+		CHECK_FALSE(history.IsDirty());
+	}
+}
+
+TEST_CASE("Rewriting a viewer's stored states changes what undo and redo give back")
+{
+	SnapshotHistory<std::string> history;
+	history.Commit("Scripts/Old.lua", "Scripts/Old.lua, Scripts/Other.lua");
+	history.BeginEdit("Scripts/Old.lua, Scripts/Other.lua");
+
+	history.ForEachState([](std::string& state)
+		{
+			for (size_t found = state.find("Old"); found != std::string::npos; found = state.find("Old"))
+				state.replace(found, 3, "New");
+		});
+
+	CHECK(history.EndEdit("Scripts/New.lua"));
+	CHECK(*history.Undo() == "Scripts/New.lua, Scripts/Other.lua");
+	CHECK(*history.Undo() == "Scripts/New.lua");
+	CHECK(*history.Redo() == "Scripts/New.lua, Scripts/Other.lua");
+}
+
+TEST_CASE("An edit over several frames is one viewer step, and an edit back to the start is none")
+{
+	SnapshotHistory<int> history;
+
+	history.BeginEdit(0);
+	CHECK(history.IsEditing());
+	// Later frames of the same edit keep the first before
+	history.BeginEdit(4);
+	history.BeginEdit(5);
+	CHECK(history.EndEdit(6));
+	CHECK_FALSE(history.IsEditing());
+	CHECK(history.GetStepCount() == 1);
+	CHECK(*history.Undo() == 0);
+	CHECK(*history.Redo() == 6);
+
+	history.BeginEdit(6);
+	history.BeginEdit(9);
+	CHECK_FALSE(history.EndEdit(6));
+	CHECK(history.GetStepCount() == 1);
+	CHECK_FALSE(history.EndEdit(6));
+}
+
+TEST_CASE("A document history keeps the current state as the next edit's before")
+{
+	DocumentHistory<int> history;
+	history.Reset(10);
+	CHECK_FALSE(history.IsDirty());
+
+	// The document changes over several frames, then nothing is active
+	history.Changed();
+	CHECK(history.IsDirty());
+	history.Changed();
+	history.Close(12);
+	CHECK(history.GetCurrent() == 12);
+	CHECK(history.GetStepCount() == 1);
+
+	history.Changed();
+	history.Close(15);
+	CHECK(*history.Undo() == 12);
+	CHECK(history.GetCurrent() == 12);
+	CHECK(*history.Undo() == 10);
+	CHECK_FALSE(history.IsDirty());
+	CHECK(*history.Redo() == 12);
+
+	// Closing with no edit open only follows the document
+	history.Close(12);
+	CHECK(history.GetStepCount() == 2);
+
+	history.ForEachState([](int& state) { state += 100; });
+	CHECK(history.GetCurrent() == 112);
+	CHECK(*history.Undo() == 110);
 }

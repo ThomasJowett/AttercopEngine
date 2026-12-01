@@ -132,7 +132,7 @@ void StateMachineView::OnImGuiRender()
 			ImGui::SameLine();
 			if (ImGui::Button("Don't Save"))
 			{
-				m_SavedUndoIndex = m_UndoIndex;
+				m_History.MarkSaved();
 				ImGui::CloseCurrentPopup();
 			}
 			ImGui::SameLine();
@@ -1228,7 +1228,7 @@ void StateMachineView::Save()
 
 	Ref<StateMachine> stateMachine = BuildStateMachine();
 	if (StateMachineSerializer::Serialize(m_SavePath, stateMachine.get()))
-		m_SavedUndoIndex = m_UndoIndex;
+		m_History.MarkSaved();
 	else
 		ENGINE_ERROR("Failed to save state machine {0}", m_SavePath);
 
@@ -1259,46 +1259,31 @@ bool StateMachineView::NeedsSaving()
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
-void StateMachineView::UndoRecord::Undo(StateMachineView* editor)
-{
-	editor->RestoreState(m_Before);
-}
-
-void StateMachineView::UndoRecord::Redo(StateMachineView* editor)
-{
-	editor->RestoreState(m_After);
-}
-
 void StateMachineView::Undo(int asteps)
 {
 	while (CanUndo() && asteps-- > 0)
-		m_UndoBuffer[--m_UndoIndex].Undo(this);
+		RestoreState(*m_History.Undo());
 }
 
 void StateMachineView::Redo(int asteps)
 {
 	while (CanRedo() && asteps-- > 0)
-		m_UndoBuffer[m_UndoIndex++].Redo(this);
+		RestoreState(*m_History.Redo());
 }
 
 bool StateMachineView::CanUndo() const
 {
-	return m_UndoIndex > 0;
+	return m_History.CanUndo();
 }
 
 bool StateMachineView::CanRedo() const
 {
-	return m_UndoIndex < (int)m_UndoBuffer.size();
+	return m_History.CanRedo();
 }
 
 void StateMachineView::Commit(const EditorState& before)
 {
-	m_UndoBuffer.erase(m_UndoBuffer.begin() + m_UndoIndex, m_UndoBuffer.end());
-	if (m_SavedUndoIndex > m_UndoIndex)
-		m_SavedUndoIndex = -1;
-
-	m_UndoBuffer.emplace_back(before, m_State);
-	m_UndoIndex = (int)m_UndoBuffer.size();
+	m_History.Commit(before, m_State);
 }
 
 void StateMachineView::RestoreState(const EditorState& state)
@@ -1433,9 +1418,17 @@ void StateMachineView::OnReferenceRenamed(const std::filesystem::path& oldPath, 
 	if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(m_NewerFormatPath, oldPath, newPath, projectDirectory))
 		m_NewerFormatPath = *renamed;
 
-	for (Node& node : m_State.nodes)
-	{
-		if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(node.scriptPath, oldPath, newPath, projectDirectory))
-			node.scriptPath = *renamed;
-	}
+	// In the open edit and every undo step too
+	auto renameScripts = [&](EditorState& state)
+		{
+			for (Node& node : state.nodes)
+			{
+				if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(node.scriptPath, oldPath, newPath, projectDirectory))
+					node.scriptPath = *renamed;
+			}
+		};
+	renameScripts(m_State);
+	if (m_EditBefore)
+		renameScripts(*m_EditBefore);
+	m_History.ForEachState(renameScripts);
 }

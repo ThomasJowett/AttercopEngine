@@ -5,6 +5,7 @@
 #include "Interfaces/ICopyable.h"
 #include "Interfaces/ISaveable.h"
 #include "Interfaces/IUndoable.h"
+#include "History/SnapshotHistory.h"
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include "ImGui/Node Editor/imgui_node_editor.h"
 
@@ -123,20 +124,6 @@ private:
 		std::vector<BlackboardEntry> blackboard;
 	};
 
-	class UndoRecord
-	{
-	public:
-		UndoRecord(const EditorState& before, const EditorState& after) : m_Before(before), m_After(after) {}
-
-		void Undo(BehaviourTreeView* editor);
-		void Redo(BehaviourTreeView* editor);
-
-		EditorState m_Before;
-		EditorState m_After;
-	};
-
-	typedef std::vector<UndoRecord> UndoBuffer;
-
 public:
 	BehaviourTreeView(bool* show, const std::filesystem::path& filepath);
 	~BehaviourTreeView() = default;
@@ -207,7 +194,7 @@ private:
 
 	void Commit(const EditorState& before);
 	void RestoreState(const EditorState& state);
-	bool IsDirty() const { return m_UndoIndex != m_SavedUndoIndex; }
+	bool IsDirty() const { return m_History.IsDirty(); }
 
 	void BuildGraph(Ref<BehaviourTree::BehaviourTree> behaviourTree);
 	int BuildGraphNode(Ref<BehaviourTree::Node> btNode);
@@ -229,9 +216,7 @@ private:
 	bool m_ClearSelection = false;
 	bool m_NavigateToContent = true;
 
-	UndoBuffer m_UndoBuffer;
-	int m_UndoIndex = 0;
-	int m_SavedUndoIndex = 0;
+	SnapshotHistory<EditorState> m_History;
 	std::optional<EditorState> m_EditBefore;
 
 	int m_RenamingEntry = -1;

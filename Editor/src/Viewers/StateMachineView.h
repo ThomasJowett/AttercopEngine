@@ -5,6 +5,7 @@
 #include "Interfaces/ICopyable.h"
 #include "Interfaces/ISaveable.h"
 #include "Interfaces/IUndoable.h"
+#include "History/SnapshotHistory.h"
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include "ImGui/Node Editor/imgui_node_editor.h"
 #include "imgui/imgui_internal.h"
@@ -42,20 +43,6 @@ private:
 		std::vector<Node> nodes;
 		std::vector<Link> links;
 	};
-
-	class UndoRecord
-	{
-	public:
-		UndoRecord(const EditorState& before, const EditorState& after) : m_Before(before), m_After(after) {}
-
-		void Undo(StateMachineView* editor);
-		void Redo(StateMachineView* editor);
-
-		EditorState m_Before;
-		EditorState m_After;
-	};
-
-	typedef std::vector<UndoRecord> UndoBuffer;
 
 public:
 	StateMachineView(bool* show, const std::filesystem::path& filepath);
@@ -126,7 +113,7 @@ private:
 
 	void Commit(const EditorState& before);
 	void RestoreState(const EditorState& state);
-	bool IsDirty() const { return m_UndoIndex != m_SavedUndoIndex; }
+	bool IsDirty() const { return m_History.IsDirty(); }
 
 	void BuildGraph(Ref<StateMachine> stateMachine);
 	void AutoLayout();
@@ -149,9 +136,7 @@ private:
 	bool m_NavigateToContent = true;
 	bool m_IsCreatingLink = false;
 
-	UndoBuffer m_UndoBuffer;
-	int m_UndoIndex = 0;
-	int m_SavedUndoIndex = 0;
+	SnapshotHistory<EditorState> m_History;
 	std::optional<EditorState> m_EditBefore;
 
 	int m_RenamingNodeId = 0;
