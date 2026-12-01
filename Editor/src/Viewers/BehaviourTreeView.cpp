@@ -94,37 +94,6 @@ std::string GetLabel(const NodeTypeInfo& info)
 	return std::string(info.icon) + " " + info.name;
 }
 
-using BlackboardType = BehaviourTreeView::BlackboardType;
-
-const char* const c_BlackboardTypeNames[] = { "Bool", "Int", "Float", "Double", "String", "Vec2", "Vec3" };
-
-const char* GetBlackboardTypeName(BlackboardType type)
-{
-	return c_BlackboardTypeNames[(int)type];
-}
-
-// Editor and runtime share the type order so they can be cast between
-static_assert((int)BehaviourTree::SetBlackboard::ValueType::Vec3 == (int)BlackboardType::Vec3, "Blackboard value types out of sync");
-
-template<typename Entry>
-std::string FormatBlackboardValue(const Entry& entry)
-{
-	switch (entry.type)
-	{
-	case BlackboardType::Bool:		return entry.boolValue ? "true" : "false";
-	case BlackboardType::Int:		return std::to_string(entry.intValue);
-	case BlackboardType::Float:
-	case BlackboardType::Double:	return fmt::format("{:g}", entry.numberValue);
-	case BlackboardType::String:	return "\"" + entry.stringValue + "\"";
-	case BlackboardType::Vec2:		return fmt::format("({:g}, {:g})", entry.vectorValue.x, entry.vectorValue.y);
-	case BlackboardType::Vec3:		return fmt::format("({:g}, {:g}, {:g})", entry.vectorValue.x, entry.vectorValue.y, entry.vectorValue.z);
-	}
-	return "";
-}
-
-const ImColor c_WarningColour(255, 200, 80);
-const ImColor c_ErrorColour(255, 90, 90);
-
 constexpr float c_NodeWidth = 160.0f;
 
 // Width of a node's contents, not counting the node editor's padding
@@ -145,6 +114,14 @@ BehaviourTreeView::BehaviourTreeView(bool* show, const std::filesystem::path& fi
 	:View("BehaviourTreeView", filepath), m_Show(show),
 	m_SavePath(std::filesystem::absolute(Application::GetOpenDocumentDirectory() / filepath))
 {
+	m_BlackboardEditor.onRename = [this](const std::string& oldKey, const std::string& newKey) { OnBlackboardKeyRenamed(oldKey, newKey); };
+	// Set Blackboard nodes take the type of the key they set
+	m_BlackboardEditor.onTypeChanged = [this](const std::string& key, BlackboardType type)
+		{
+			for (Node& node : m_State.nodes)
+				if (node.type == NodeType::SetBlackboard && node.setValue.key == key)
+					node.setValue.type = type;
+		};
 }
 
 void BehaviourTreeView::OnAttach()
@@ -857,12 +834,12 @@ void BehaviourTreeView::DrawProperties()
 		if (BlackboardKeyCombo("##Key", node->setValue.key, node->setValue.type, true))
 		{
 			// The node takes the type of the key it sets
-			if (const BlackboardEntry* entry = FindBlackboardEntry(node->setValue.key))
+			if (const BlackboardEntry* entry = FindBlackboardEntry(m_State.blackboard, node->setValue.key))
 				node->setValue.type = entry->type;
 			changed = finished = true;
 		}
 		ImGui::TextUnformatted("Value");
-		DrawBlackboardValue(node->setValue, changed, finished);
+		BlackboardEditor::DrawValue(node->setValue, changed, finished);
 		break;
 	case NodeType::EmitSignal:
 		ImGui::TextUnformatted("Signal name");
@@ -932,238 +909,31 @@ void BehaviourTreeView::FinishEdit(const EditorState& before, bool changed, bool
 
 void BehaviourTreeView::DrawBlackboard()
 {
-	ImGui::SeparatorText(ICON_FA_TABLE_LIST" Blackboard");
-	ImGui::TextDisabled("Starting values, shared by tasks and scripts");
-
 	EditorState before = m_State;
 	bool changed = false;
 	bool finished = false;
-	std::optional<size_t> removeIndex;
-
-	const ImGuiStyle& style = ImGui::GetStyle();
-	const float typeWidth = ImGui::CalcTextSize("Double").x + ImGui::GetFrameHeight() + style.FramePadding.x * 2.0f;
-	const float buttonWidth = ImGui::GetFrameHeight();
-
-	for (size_t i = 0; i < m_State.blackboard.size(); ++i)
-	{
-		BlackboardEntry& entry = m_State.blackboard[i];
-		ImGui::PushID((int)i);
-
-		// Renames are applied when the field is released so partial keys never reach the nodes
-		bool renaming = m_RenamingEntry == (int)i;
-		char keyBuffer[256];
-		strncpy(keyBuffer, renaming ? m_RenameBuffer.c_str() : entry.key.c_str(), sizeof(keyBuffer) - 1);
-		keyBuffer[sizeof(keyBuffer) - 1] = '\0';
-
-		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - typeWidth - buttonWidth - style.ItemSpacing.x * 2.0f);
-		if (ImGui::InputText("##Key", keyBuffer, sizeof(keyBuffer)))
-		{
-			m_RenamingEntry = (int)i;
-			m_RenameBuffer = keyBuffer;
-			renaming = true;
-		}
-		if (ImGui::IsItemDeactivated() && renaming)
-		{
-			RenameBlackboardEntry(i, m_RenameBuffer);
-			m_RenamingEntry = -1;
-		}
-
-		ImGui::SameLine();
-		ImGui::SetNextItemWidth(typeWidth);
-		int type = (int)entry.type;
-		if (ImGui::Combo("##Type", &type, c_BlackboardTypeNames, IM_ARRAYSIZE(c_BlackboardTypeNames)))
-		{
-			entry.type = (BlackboardType)type;
-			for (Node& node : m_State.nodes)
-				if (node.type == NodeType::SetBlackboard && node.setValue.key == entry.key)
-					node.setValue.type = entry.type;
-			changed = finished = true;
-		}
-
-		ImGui::SameLine();
-		if (ImGui::Button(ICON_FA_TRASH_CAN, ImVec2(buttonWidth, 0)))
-			removeIndex = i;
-		ImGui::Tooltip("Remove this key");
-
-		if (renaming && m_RenameBuffer != entry.key)
-		{
-			if (m_RenameBuffer.empty())
-				ImGui::TextColored(c_ErrorColour, "Key can't be empty");
-			else if (FindBlackboardEntry(m_RenameBuffer))
-				ImGui::TextColored(c_ErrorColour, "Key already exists");
-		}
-
-		DrawBlackboardValue(entry, changed, finished);
-
-		ImGui::PopID();
-		ImGui::Spacing();
-	}
-
-	if (m_State.blackboard.empty())
-		ImGui::TextDisabled("No keys yet");
-
-	if (ImGui::Button(ICON_FA_PLUS" Add key", ImVec2(-FLT_MIN, 0)))
-	{
-		BlackboardEntry entry;
-		entry.key = MakeUniqueBlackboardKey("NewKey");
-		m_State.blackboard.push_back(entry);
-		changed = finished = true;
-	}
-
-	if (removeIndex)
-	{
-		m_State.blackboard.erase(m_State.blackboard.begin() + *removeIndex);
-		m_RenamingEntry = -1;
-		changed = finished = true;
-	}
-
+	m_BlackboardEditor.Draw(m_State.blackboard, "Starting values, shared by tasks and scripts", changed, finished);
 	FinishEdit(before, changed, finished);
-}
-
-void BehaviourTreeView::DrawBlackboardValue(BlackboardEntry& entry, bool& changed, bool& finished)
-{
-	ImGui::SetNextItemWidth(-FLT_MIN);
-	switch (entry.type)
-	{
-	case BlackboardType::Bool:
-		if (ImGui::Checkbox("##Value", &entry.boolValue))
-			changed = finished = true;
-		break;
-	case BlackboardType::Int:
-		changed |= ImGui::DragInt("##Value", &entry.intValue);
-		finished |= ImGui::IsItemDeactivatedAfterEdit();
-		break;
-	case BlackboardType::Float:
-	{
-		float value = (float)entry.numberValue;
-		if (ImGui::DragFloat("##Value", &value, 0.1f))
-		{
-			entry.numberValue = value;
-			changed = true;
-		}
-		finished |= ImGui::IsItemDeactivatedAfterEdit();
-		break;
-	}
-	case BlackboardType::Double:
-		changed |= ImGui::DragScalar("##Value", ImGuiDataType_Double, &entry.numberValue, 0.1f);
-		finished |= ImGui::IsItemDeactivatedAfterEdit();
-		break;
-	case BlackboardType::String:
-	{
-		char buffer[256];
-		strncpy(buffer, entry.stringValue.c_str(), sizeof(buffer) - 1);
-		buffer[sizeof(buffer) - 1] = '\0';
-		if (ImGui::InputText("##Value", buffer, sizeof(buffer)))
-		{
-			entry.stringValue = buffer;
-			changed = true;
-		}
-		finished |= ImGui::IsItemDeactivatedAfterEdit();
-		break;
-	}
-	case BlackboardType::Vec2:
-	{
-		Vector2f value(entry.vectorValue.x, entry.vectorValue.y);
-		if (ImGui::Vector("##Value", value))
-		{
-			entry.vectorValue = Vector3f(value.x, value.y, 0.0f);
-			changed = true;
-			// A right click reset isn't a drag, so it has no release to wait for
-			finished |= !ImGui::IsAnyItemActive();
-		}
-		finished |= ImGui::IsItemDeactivatedAfterEdit();
-		break;
-	}
-	case BlackboardType::Vec3:
-		if (ImGui::Vector("##Value", entry.vectorValue))
-		{
-			changed = true;
-			finished |= !ImGui::IsAnyItemActive();
-		}
-		finished |= ImGui::IsItemDeactivatedAfterEdit();
-		break;
-	}
 }
 
 bool BehaviourTreeView::BlackboardKeyCombo(const char* label, std::string& key, BlackboardType type, bool anyType)
 {
-	bool changed = false;
-
-	if (ImGui::BeginCombo(label, key.c_str()))
-	{
-		bool any = false;
-		for (const BlackboardEntry& entry : m_State.blackboard)
-		{
-			if (!anyType && entry.type != type)
-				continue;
-			any = true;
-			std::string itemLabel = anyType ? fmt::format("{} ({})", entry.key, GetBlackboardTypeName(entry.type)) : entry.key;
-			if (ImGui::Selectable(itemLabel.c_str(), entry.key == key))
-			{
-				key = entry.key;
-				changed = true;
-			}
-		}
-		if (!any)
-			ImGui::TextDisabled(anyType ? "No keys in the blackboard" : "No %s keys in the blackboard", GetBlackboardTypeName(type));
-		ImGui::EndCombo();
-	}
-
-	if (BlackboardEntry* entry = FindBlackboardEntry(key))
-	{
-		if (entry->type != type)
-			ImGui::TextColored(c_ErrorColour, ICON_FA_TRIANGLE_EXCLAMATION" '%s' is a %s, not a %s", key.c_str(), GetBlackboardTypeName(entry->type), GetBlackboardTypeName(type));
-	}
-	else if (!key.empty())
-	{
-		ImGui::TextColored(c_WarningColour, ICON_FA_TRIANGLE_EXCLAMATION" Not in the blackboard");
-		ImGui::Tooltip(anyType ? "Created when this task first runs" : "Reads as false until a script sets it");
-		ImGui::SameLine();
-		if (ImGui::SmallButton((std::string(ICON_FA_PLUS" Add##") + label).c_str()))
-		{
-			BlackboardEntry newEntry;
-			newEntry.key = key;
-			newEntry.type = type;
-			m_State.blackboard.push_back(newEntry);
-			changed = true;
-		}
-	}
-
-	return changed;
+	BlackboardEditor::KeyComboOptions options;
+	options.anyType = anyType;
+	options.missingTooltip = anyType ? "Created when this task first runs" : "Reads as false until a script sets it";
+	return BlackboardEditor::KeyCombo(label, key, type, m_State.blackboard, options);
 }
 
-BehaviourTreeView::BlackboardEntry* BehaviourTreeView::FindBlackboardEntry(const std::string& key)
+void BehaviourTreeView::OnBlackboardKeyRenamed(const std::string& oldKey, const std::string& newKey)
 {
-	for (BlackboardEntry& entry : m_State.blackboard)
-		if (entry.key == key)
-			return &entry;
-	return nullptr;
-}
-
-std::string BehaviourTreeView::MakeUniqueBlackboardKey(const std::string& base)
-{
-	std::string key = base;
-	for (int i = 1; FindBlackboardEntry(key); ++i)
-		key = base + std::to_string(i);
-	return key;
-}
-
-void BehaviourTreeView::RenameBlackboardEntry(size_t index, const std::string& newKey)
-{
-	BlackboardEntry& entry = m_State.blackboard[index];
-	if (newKey.empty() || newKey == entry.key || FindBlackboardEntry(newKey))
-		return;
-
-	EditorState before = m_State;
-	std::string oldKey = entry.key;
-	entry.key = newKey;
+	const BlackboardEntry* entry = FindBlackboardEntry(m_State.blackboard, newKey);
 
 	// Keep blackboard nodes pointing at the renamed key
 	for (Node& node : m_State.nodes)
 		if (node.type == NodeType::SetBlackboard && node.setValue.key == oldKey)
 			node.setValue.key = newKey;
 
-	if (entry.type == BlackboardType::Bool)
+	if (entry && entry->type == BlackboardType::Bool)
 	{
 		for (Node& node : m_State.nodes)
 		{
@@ -1175,8 +945,6 @@ void BehaviourTreeView::RenameBlackboardEntry(size_t index, const std::string& n
 				node.key2 = newKey;
 		}
 	}
-
-	Commit(before);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -1624,7 +1392,7 @@ void BehaviourTreeView::RestoreState(const EditorState& state)
 {
 	m_State = state;
 	m_EditBefore.reset();
-	m_RenamingEntry = -1;
+	m_BlackboardEditor.CancelRename();
 	m_ClearSelection = true;
 	for (const Node& node : m_State.nodes)
 		m_PendingPositions.push_back(node.id);

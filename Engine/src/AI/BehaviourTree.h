@@ -220,6 +220,14 @@ public:
 	std::unordered_map<std::string, Vector3f>::iterator getVector3sBegin() { return m_Vector3fs.begin(); }
 	std::unordered_map<std::string, Vector3f>::iterator getVector3sEnd() { return m_Vector3fs.end(); }
 
+	const std::unordered_map<std::string, bool>& getBools() const { return m_Bools; }
+	const std::unordered_map<std::string, int>& getInts() const { return m_Ints; }
+	const std::unordered_map<std::string, float>& getFloats() const { return m_Floats; }
+	const std::unordered_map<std::string, double>& getDoubles() const { return m_Doubles; }
+	const std::unordered_map<std::string, std::string>& getStrings() const { return m_Strings; }
+	const std::unordered_map<std::string, Vector2f>& getVector2s() const { return m_Vector2s; }
+	const std::unordered_map<std::string, Vector3f>& getVector3s() const { return m_Vector3fs; }
+
 private:
 	std::unordered_map<std::string, bool> m_Bools;
 	std::unordered_map<std::string, int> m_Ints;

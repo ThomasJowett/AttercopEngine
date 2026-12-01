@@ -5,6 +5,7 @@
 #include "Interfaces/ICopyable.h"
 #include "Interfaces/ISaveable.h"
 #include "Interfaces/IUndoable.h"
+#include "BlackboardEditor.h"
 #include "History/SnapshotHistory.h"
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include "ImGui/Node Editor/imgui_node_editor.h"
@@ -59,31 +60,7 @@ public:
 		Task
 	};
 
-	enum class BlackboardType
-	{
-		Bool,
-		Int,
-		Float,
-		Double,
-		String,
-		Vec2,
-		Vec3
-	};
-
 private:
-	struct BlackboardEntry
-	{
-		std::string key;
-		BlackboardType type = BlackboardType::Bool;
-
-		// Only the value matching the type is used
-		bool boolValue = false;
-		int intValue = 0;
-		double numberValue = 0.0; // Float and Double
-		std::string stringValue;
-		Vector3f vectorValue; // Vec2 uses x and y
-	};
-
 	struct Node
 	{
 		int id = 0;
@@ -165,7 +142,6 @@ private:
 	void DrawProperties();
 	void DrawBlackboard();
 	bool BlackboardKeyCombo(const char* label, std::string& key, BlackboardType type, bool anyType = false);
-	void DrawBlackboardValue(BlackboardEntry& entry, bool& changed, bool& finished);
 	void FinishEdit(const EditorState& before, bool changed, bool finished);
 	void HandleCreate();
 	void HandleDelete();
@@ -182,9 +158,7 @@ private:
 	void AddLink(int parentId, int childId);
 	void RemoveNodes(const std::vector<int>& nodeIds, const std::vector<int>& linkIds);
 
-	BlackboardEntry* FindBlackboardEntry(const std::string& key);
-	std::string MakeUniqueBlackboardKey(const std::string& base);
-	void RenameBlackboardEntry(size_t index, const std::string& newKey);
+	void OnBlackboardKeyRenamed(const std::string& oldKey, const std::string& newKey);
 
 	std::vector<int> GetSelectedNodeIds() const;
 	std::vector<int> GetSelectedLinkIds() const;
@@ -219,8 +193,7 @@ private:
 	SnapshotHistory<EditorState> m_History;
 	std::optional<EditorState> m_EditBefore;
 
-	int m_RenamingEntry = -1;
-	std::string m_RenameBuffer;
+	BlackboardEditor m_BlackboardEditor;
 
 	std::optional<std::string> m_PendingPaste;
 	bool m_PasteAtMouse = false;

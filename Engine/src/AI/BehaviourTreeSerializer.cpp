@@ -1,6 +1,7 @@
 #include "BehaviourTreeSerializer.h"
 
 #include "BehaviourTree.h"
+#include "BlackboardSerializer.h"
 #include "Decorators.h"
 #include "Tasks.h"
 
@@ -12,19 +13,6 @@
 
 namespace BehaviourTree
 {
-namespace
-{
-const char* const c_ValueTypeNames[] = { "Bool", "Int", "Float", "Double", "String", "Vec2", "Vec3" };
-
-SetBlackboard::ValueType ValueTypeFromName(const char* name)
-{
-	for (int i = 0; i < (int)std::size(c_ValueTypeNames); ++i)
-		if (name && strcmp(name, c_ValueTypeNames[i]) == 0)
-			return (SetBlackboard::ValueType)i;
-	return SetBlackboard::ValueType::Bool;
-}
-}
-
 void Serializer::SerializeNode(tinyxml2::XMLElement* pElement, const Ref<Node> node)
 {
 	if (!node)
@@ -122,17 +110,8 @@ void Serializer::SerializeNode(tinyxml2::XMLElement* pElement, const Ref<Node> n
 		pNode = pElement->InsertNewChildElement("SetBlackboard");
 		const SetBlackboard::Value& value = setBlackboard->getValue();
 		pNode->SetAttribute("Key", setBlackboard->getKey().c_str());
-		pNode->SetAttribute("Type", c_ValueTypeNames[(int)value.type]);
-		switch (value.type)
-		{
-		case SetBlackboard::ValueType::Bool:	pNode->SetAttribute("Value", value.boolValue); break;
-		case SetBlackboard::ValueType::Int:		pNode->SetAttribute("Value", value.intValue); break;
-		case SetBlackboard::ValueType::Float:
-		case SetBlackboard::ValueType::Double:	pNode->SetAttribute("Value", value.numberValue); break;
-		case SetBlackboard::ValueType::String:	pNode->SetAttribute("Value", value.stringValue.c_str()); break;
-		case SetBlackboard::ValueType::Vec2:	SerializationUtils::Encode(pNode->InsertNewChildElement("Vector"), Vector2f(value.vectorValue.x, value.vectorValue.y)); break;
-		case SetBlackboard::ValueType::Vec3:	SerializationUtils::Encode(pNode->InsertNewChildElement("Vector"), value.vectorValue); break;
-		}
+		pNode->SetAttribute("Type", BlackboardSerializer::ValueTypeName(value.type));
+		BlackboardSerializer::SerializeValue(pNode, value);
 	}
 	else if (Ref<EmitSignal> emitSignal = std::dynamic_pointer_cast<EmitSignal>(node)) {
 		pNode = pElement->InsertNewChildElement("EmitSignal");
@@ -297,26 +276,8 @@ Ref<Node> Serializer::DeserializeNode(tinyxml2::XMLElement* pElement, BehaviourT
 	else if (name == "SetBlackboard")
 	{
 		SetBlackboard::Value value;
-		value.type = ValueTypeFromName(pElement->Attribute("Type"));
-		switch (value.type)
-		{
-		case SetBlackboard::ValueType::Bool:	value.boolValue = pElement->BoolAttribute("Value"); break;
-		case SetBlackboard::ValueType::Int:		value.intValue = pElement->IntAttribute("Value"); break;
-		case SetBlackboard::ValueType::Float:
-		case SetBlackboard::ValueType::Double:	value.numberValue = pElement->DoubleAttribute("Value"); break;
-		case SetBlackboard::ValueType::String:
-			if (const char* stringValue = pElement->Attribute("Value"))
-				value.stringValue = stringValue;
-			break;
-		case SetBlackboard::ValueType::Vec2:
-		{
-			Vector2f vector;
-			SerializationUtils::Decode(pElement->FirstChildElement("Vector"), vector);
-			value.vectorValue = Vector3f(vector.x, vector.y, 0.0f);
-			break;
-		}
-		case SetBlackboard::ValueType::Vec3:	SerializationUtils::Decode(pElement->FirstChildElement("Vector"), value.vectorValue); break;
-		}
+		BlackboardSerializer::ValueTypeFromName(pElement->Attribute("Type"), value.type);
+		BlackboardSerializer::DeserializeValue(pElement, value);
 
 		const char* key = pElement->Attribute("Key");
 		Ref<SetBlackboard> setBlackboard = CreateRef<SetBlackboard>(behaviourTree, behaviourTree->getBlackboard(), key ? key : "", value);
@@ -351,50 +312,7 @@ bool Serializer::Serialize(const std::filesystem::path& filepath, BehaviourTree*
 
 	tinyxml2::XMLElement* pBlackboard = pRoot->InsertNewChildElement("Blackboard");
 
-	Ref<Blackboard> blackboard = behaviourTree->getBlackboard();
-
-
-	for (auto iter = blackboard->getBoolsBegin(); iter != blackboard->getBoolsEnd(); ++iter) {
-		auto pBool = pBlackboard->InsertNewChildElement("Bool");
-		pBool->SetAttribute("Key", iter->first.c_str());
-		pBool->SetAttribute("Value", iter->second);
-	}
-
-	for (auto iter = blackboard->getIntsBegin(); iter != blackboard->getIntsEnd(); ++iter) {
-		auto pInt = pBlackboard->InsertNewChildElement("Int");
-		pInt->SetAttribute("Key", iter->first.c_str());
-		pInt->SetAttribute("Value", iter->second);
-	}
-
-	for (auto iter = blackboard->getFloatsBegin(); iter != blackboard->getFloatsEnd(); ++iter) {
-		auto pFloat = pBlackboard->InsertNewChildElement("Float");
-		pFloat->SetAttribute("Key", iter->first.c_str());
-		pFloat->SetAttribute("Value", iter->second);
-	}
-
-	for (auto iter = blackboard->getDoublesBegin(); iter != blackboard->getDoublesEnd(); ++iter) {
-		auto pDouble = pBlackboard->InsertNewChildElement("Double");
-		pDouble->SetAttribute("Key", iter->first.c_str());
-		pDouble->SetAttribute("Value", iter->second);
-	}
-
-	for (auto iter = blackboard->getStringsBegin(); iter != blackboard->getStringsEnd(); ++iter) {
-		auto pString = pBlackboard->InsertNewChildElement("String");
-		pString->SetAttribute("Key", iter->first.c_str());
-		pString->SetAttribute("Value", iter->second.c_str());
-	}
-
-	for (auto iter = blackboard->getVector2sBegin(); iter != blackboard->getVector2sEnd(); ++iter) {
-		auto pVec2 = pBlackboard->InsertNewChildElement("Vec2");
-		pVec2->SetAttribute("Key", iter->first.c_str());
-		SerializationUtils::Encode(pVec2, iter->second);
-	}
-
-	for (auto iter = blackboard->getVector3sBegin(); iter != blackboard->getVector3sEnd(); ++iter) {
-		auto pVec3 = pBlackboard->InsertNewChildElement("Vec3");
-		pVec3->SetAttribute("Key", iter->first.c_str());
-		SerializationUtils::Encode(pVec3, iter->second);
-	}
+	BlackboardSerializer::Serialize(pBlackboard, *behaviourTree->getBlackboard());
 
 	tinyxml2::XMLElement* pEntry = pRoot->InsertNewChildElement("Root");
 	pEntry->SetAttribute("x", behaviourTree->GetEditorPosition().x);
@@ -475,70 +393,7 @@ Ref<BehaviourTree> Serializer::LoadXML(tinyxml2::XMLDocument* doc)
 	// Blackboard
 	tinyxml2::XMLElement* pBlackboardElement = pRoot->FirstChildElement("Blackboard");
 
-	if (pBlackboardElement) {
-		Ref<Blackboard> blackboard = behaviourTree->getBlackboard();
-
-		tinyxml2::XMLElement* pBool = pBlackboardElement->FirstChildElement("Bool");
-		while (pBool)
-		{
-			const char* key = pBool->Attribute("Key");
-			bool value = pBool->BoolAttribute("Value");
-			if (key) blackboard->setBool(key, value);
-			pBool = pBool->NextSiblingElement("Bool");
-		}
-
-		tinyxml2::XMLElement* pInt = pBlackboardElement->FirstChildElement("Int");
-		while (pInt)
-		{
-			const char* key = pInt->Attribute("Key");
-			int value = pInt->IntAttribute("Value");
-			if (key) blackboard->setInt(key, value);
-			pInt = pInt->NextSiblingElement("Int");
-		}
-
-		tinyxml2::XMLElement* pFloat = pBlackboardElement->FirstChildElement("Float");
-		while (pFloat)
-		{
-			const char* key = pFloat->Attribute("Key");
-			float value = pFloat->FloatAttribute("Value");
-			if (key) blackboard->setFloat(key, value);
-			pFloat = pFloat->NextSiblingElement("Float");
-		}
-
-		tinyxml2::XMLElement* pDouble = pBlackboardElement->FirstChildElement("Double");
-		while (pDouble) {
-			const char* key = pDouble->Attribute("Key");
-			double value = pDouble->DoubleAttribute("Value");
-			if (key) blackboard->setDouble(key, value);
-			pDouble = pDouble->NextSiblingElement("Double");
-		}
-
-		tinyxml2::XMLElement* pString = pBlackboardElement->FirstChildElement("String");
-		while (pString) {
-			const char* key = pString->Attribute("Key");
-			const char* value = pString->Attribute("Value");
-			if (key) blackboard->setString(key, value ? value : "");
-			pString = pString->NextSiblingElement("String");
-		}
-
-		tinyxml2::XMLElement* pVec2 = pBlackboardElement->FirstChildElement("Vec2");
-		while (pVec2) {
-			const char* key = pVec2->Attribute("Key");
-			Vector2f value;
-			SerializationUtils::Decode(pVec2, value);
-			if (key) blackboard->setVector2(key, value);
-			pVec2 = pVec2->NextSiblingElement("Vec2");
-		}
-
-		tinyxml2::XMLElement* pVec3 = pBlackboardElement->FirstChildElement("Vec3");
-		while (pVec3) {
-			const char* key = pVec3->Attribute("Key");
-			Vector3f value;
-			SerializationUtils::Decode(pVec3, value);
-			if (key) blackboard->setVector3(key, value);
-			pVec3 = pVec3->NextSiblingElement("Vec3");
-		}
-	}
+	BlackboardSerializer::Deserialize(pBlackboardElement, *behaviourTree->getBlackboard());
 
 	// Root Node
 	tinyxml2::XMLElement* pRootElement = pRoot->FirstChildElement("Root");
