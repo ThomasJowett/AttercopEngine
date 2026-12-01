@@ -39,6 +39,10 @@ public:
 
 	const Region* GetRegion(const std::filesystem::path& path) const;
 
+	// Moves the regions and sources at oldPath, or inside it when it's a folder, to newPath; both project-relative.
+	// The manifest on disk keeps the old paths, so the builder sees it as stale and rebuilds it
+	void RenameSources(const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
+
 	Ref<Texture2D> GetPage(uint32_t index) const;
 	uint32_t GetPageCount() const { return (uint32_t)m_PagePaths.size(); }
 	const std::vector<SourceRecord>& GetSources() const { return m_Sources; }

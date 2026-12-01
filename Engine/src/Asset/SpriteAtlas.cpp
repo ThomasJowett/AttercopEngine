@@ -3,6 +3,9 @@
 #include "TinyXml2/tinyxml2.h"
 #include "Scene/AssetManager.h"
 #include "Logging/Instrumentor.h"
+#include "Utilities/FileUtils.h"
+
+#include <optional>
 
 #include <stb/stb_image.h>
 #include <stb/stb_image_write.h>
@@ -172,6 +175,26 @@ const SpriteAtlas::Region* SpriteAtlas::GetRegion(const std::filesystem::path& p
 {
 	auto it = m_Regions.find(path);
 	return it != m_Regions.end() ? &it->second : nullptr;
+}
+
+void SpriteAtlas::RenameSources(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+{
+	const std::string oldPathString = FileUtils::NormalisePath(oldPath);
+	const std::string newPathString = FileUtils::NormalisePath(newPath);
+
+	for (SourceRecord& source : m_Sources)
+	{
+		if (std::optional<std::string> rest = FileUtils::MatchReference(FileUtils::NormalisePath(source.path), oldPathString))
+			source.path = newPathString + *rest;
+	}
+
+	std::unordered_map<std::filesystem::path, Region> regions;
+	for (const auto& [path, region] : m_Regions)
+	{
+		std::optional<std::string> rest = FileUtils::MatchReference(FileUtils::NormalisePath(path), oldPathString);
+		regions[rest ? std::filesystem::path(newPathString + *rest) : path] = region;
+	}
+	m_Regions = std::move(regions);
 }
 
 Ref<Texture2D> SpriteAtlas::GetPage(uint32_t index) const

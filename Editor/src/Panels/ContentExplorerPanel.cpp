@@ -26,6 +26,7 @@
 #include "FileSystem/FileDialog.h"
 #include "FileSystem/ExternalEditor.h"
 #include "FileSystem/AssetRename.h"
+#include "FileSystem/WebProject.h"
 
 #include "Importers/ImportManager.h"
 
@@ -53,35 +54,39 @@ void ContentExplorerPanel::Paste()
 {
 	if (m_Cut)
 	{
-		// if the files have been cut then rename them
-		for (auto path : m_CopiedPaths)
+		if (!AssetRename::CanRename())
+			return;
+
+		// Cut files and folders move in one batch
+		std::vector<AssetRename::Move> moves;
+		for (const std::filesystem::path& path : m_CopiedPaths)
+			moves.emplace_back(path, m_CurrentPath / path.filename());
+
+		std::string error;
+		if (AssetRename::RenameAssets(moves, &error))
 		{
-			try
-			{
-				std::filesystem::path newPath = m_CurrentPath / path.filename();
-				std::filesystem::rename(path, newPath);
-				if (path != newPath)
-					UpdateReferencesAfterRename(path, newPath);
-			}
-			catch (const std::filesystem::filesystem_error&)
-			{
-				try
-				{
-					std::filesystem::copy_file(path, m_CurrentPath / path.filename(), std::filesystem::copy_options::skip_existing);
-				}
-				catch (const std::filesystem::filesystem_error& e)
-				{
-					CLIENT_ERROR("Could not paste cut files: {0}", e.what());
-				}
-			}
+			m_Cut = false;
+			m_CopiedPaths.clear();
 		}
-		m_Cut = false;
+		else
+		{
+			ShowRenameError(error);
+		}
 	}
 	else
 	{
-		for (auto path : m_CopiedPaths)
+		for (const std::filesystem::path& path : m_CopiedPaths)
 		{
 			auto target = m_CurrentPath / path.filename();
+
+			// A folder pasted inside itself would copy forever
+			std::optional<std::string> inside = FileUtils::MatchReference(FileUtils::NormalisePath(std::filesystem::absolute(target)),
+				FileUtils::NormalisePath(std::filesystem::absolute(path)));
+			if (inside && !inside->empty())
+			{
+				CLIENT_ERROR("Can't paste {0} into itself", path.filename());
+				continue;
+			}
 
 			if (std::filesystem::exists(target))
 			{
@@ -102,15 +107,12 @@ void ContentExplorerPanel::Paste()
 				target = temp;
 			}
 
-			try
-			{
-				std::filesystem::copy_file(path, target, std::filesystem::copy_options::skip_existing);
-			}
-			catch (std::exception& e)
-			{
-				CLIENT_ERROR(e.what());
-			}
+			std::error_code error;
+			std::filesystem::copy(path, target, std::filesystem::copy_options::recursive | std::filesystem::copy_options::skip_existing, error);
+			if (error)
+				CLIENT_ERROR("Could not paste {0}: {1}", path.filename(), error.message());
 		}
+		WebProject::Sync();
 	}
 
 	m_ForceRescan = true;
@@ -145,6 +147,9 @@ static void ForEachFile(const std::filesystem::path& path, const std::function<v
 
 void ContentExplorerPanel::Delete()
 {
+	if (!AssetRename::CanRename())
+		return;
+
 	std::vector<std::filesystem::path> targets;
 	if (m_NumberSelected == 1)
 		targets.push_back(m_CurrentSelectedPath);
@@ -205,6 +210,9 @@ void ContentExplorerPanel::Delete()
 
 void ContentExplorerPanel::PerformDelete(const std::vector<std::filesystem::path>& targets, const std::vector<std::filesystem::path>& affectedReferences)
 {
+	if (!AssetRename::CanRename())
+		return;
+
 	for (const std::filesystem::path& target : targets)
 	{
 		ForEachFile(target, [](const std::filesystem::path& file)
@@ -276,20 +284,12 @@ bool ContentExplorerPanel::Rename()
 
 	if (confirmed)
 	{
-		std::string newFilename = std::string(m_RenameInputBuffer) + extension;
-		if (!std::filesystem::exists(m_CurrentPath / newFilename))
-		{
-			std::filesystem::path newPath = m_CurrentPath / newFilename;
-
-			std::filesystem::rename(m_CurrentSelectedPath, newPath);
-			UpdateReferencesAfterRename(m_CurrentSelectedPath, newPath);
-
+		std::filesystem::path newPath = m_CurrentSelectedPath.parent_path() / (std::string(m_RenameInputBuffer) + extension);
+		std::string error;
+		if (AssetRename::RenameAssets({ { m_CurrentSelectedPath, newPath } }, &error))
 			m_ForceRescan = true;
-		}
 		else
-		{
-			CLIENT_ERROR("Could not name folder: Folder already exists!");
-		}
+			ShowRenameError(error);
 
 		ImGui::CloseCurrentPopup();
 		m_Renaming = false;
@@ -311,18 +311,6 @@ bool ContentExplorerPanel::Rename()
 		once = true;
 	}
 	return false;
-}
-
-/* ------------------------------------------------------------------------------------------------------------------ */
-
-void ContentExplorerPanel::UpdateReferencesAfterRename(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
-{
-	std::filesystem::path oldRelative = FileUtils::RelativePath(oldPath, Application::GetOpenDocumentDirectory());
-	std::filesystem::path newRelative = FileUtils::RelativePath(newPath, Application::GetOpenDocumentDirectory());
-
-	AssetReferenceUtils::UpdateReferences(oldRelative, newRelative);
-	AssetManager::RenameAssets(oldRelative, newRelative);
-	AssetRename::UpdateEditor(oldRelative, newRelative);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -598,6 +586,35 @@ void ContentExplorerPanel::HandleKeyboardInputs()
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
+namespace
+{
+	// For an item that renames, moves or deletes files, when it's disabled because the scene is playing
+	void StopToChangeFilesTooltip()
+	{
+		if (!AssetRename::CanRename() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+			ImGui::SetTooltip("Stop the scene to rename, move or delete files");
+	}
+}
+
+void ContentExplorerPanel::FileMenuItems()
+{
+	const bool canChangeFiles = AssetRename::CanRename();
+	if (ImGui::MenuItem(ICON_FA_SCISSORS" Cut", ShortcutLabel("X").c_str(), nullptr, m_NumberSelected > 0 && canChangeFiles))
+		Cut();
+	StopToChangeFilesTooltip();
+	if (ImGui::MenuItem(ICON_FA_COPY" Copy", ShortcutLabel("C").c_str(), nullptr, m_NumberSelected > 0))
+		Copy();
+	if (ImGui::MenuItem(ICON_FA_PASTE" Paste", ShortcutLabel("V").c_str(), nullptr, !m_CopiedPaths.empty() && (!m_Cut || canChangeFiles)))
+		Paste();
+	if (m_Cut)
+		StopToChangeFilesTooltip();
+	if (ImGui::MenuItem(ICON_FA_CLONE" Duplicate", ShortcutLabel("D").c_str(), nullptr, m_NumberSelected > 0))
+		Duplicate();
+	if (ImGui::MenuItem(ICON_FA_TRASH_CAN" Delete", "Del", nullptr, m_NumberSelected > 0 && canChangeFiles))
+		Delete();
+	StopToChangeFilesTooltip();
+}
+
 void ContentExplorerPanel::RightClickMenu()
 {
 	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
@@ -625,16 +642,7 @@ void ContentExplorerPanel::RightClickMenu()
 		}
 	}
 	ImGui::Separator();
-	if (ImGui::MenuItem(ICON_FA_SCISSORS" Cut", ShortcutLabel("X").c_str(), nullptr, m_NumberSelected > 0))
-		Cut();
-	if (ImGui::MenuItem(ICON_FA_COPY" Copy", ShortcutLabel("C").c_str(), nullptr, m_NumberSelected > 0))
-		Copy();
-	if (ImGui::MenuItem(ICON_FA_PASTE" Paste", ShortcutLabel("V").c_str(), nullptr, !m_CopiedPaths.empty()))
-		Paste();
-	if (ImGui::MenuItem(ICON_FA_CLONE" Duplicate", ShortcutLabel("D").c_str(), nullptr, m_NumberSelected > 0))
-		Duplicate();
-	if (ImGui::MenuItem(ICON_FA_TRASH_CAN" Delete", "Del", nullptr, m_NumberSelected > 0))
-		Delete();
+	FileMenuItems();
 
 	ImGui::PopStyleColor();
 	ImGui::PopStyleVar(2);
@@ -804,26 +812,18 @@ void ContentExplorerPanel::ItemContextMenu(size_t index, bool isDirectory, const
 			}
 		}
 
-		if (ImGui::Selectable(ICON_FA_PEN" Rename") && m_NumberSelected == 1)
+		if (ImGui::Selectable(ICON_FA_PEN" Rename", false, AssetRename::CanRename() ? ImGuiSelectableFlags_None : ImGuiSelectableFlags_Disabled) && m_NumberSelected == 1)
 		{
 			m_Renaming = true;
 		}
+		StopToChangeFilesTooltip();
 
 		if (ImGui::Selectable(ICON_FA_MAGNIFYING_GLASS" Find References"))
 			FindInFilesPanel::RequestFindReferences(FileUtils::RelativePath(m_CurrentSelectedPath, Application::GetOpenDocumentDirectory()));
 
 		ImGui::Separator();
 
-		if (ImGui::MenuItem(ICON_FA_SCISSORS" Cut", ShortcutLabel("X").c_str(), nullptr, m_NumberSelected > 0))
-			Cut();
-		if (ImGui::MenuItem(ICON_FA_COPY" Copy", ShortcutLabel("C").c_str(), nullptr, m_NumberSelected > 0))
-			Copy();
-		if (ImGui::MenuItem(ICON_FA_PASTE" Paste", ShortcutLabel("V").c_str(), nullptr, !m_CopiedPaths.empty()))
-			Paste();
-		if (ImGui::MenuItem(ICON_FA_CLONE" Duplicate", ShortcutLabel("D").c_str(), nullptr, m_NumberSelected > 0))
-			Duplicate();
-		if (ImGui::MenuItem(ICON_FA_TRASH_CAN" Delete", "Del", nullptr, m_NumberSelected > 0))
-			Delete();
+		FileMenuItems();
 
 		ImGui::EndPopup();
 	}
@@ -1928,7 +1928,10 @@ void ContentExplorerPanel::OnImGuiRender()
 		}
 
 		if (m_Renaming) {
-			ImGui::OpenPopup("Rename");
+			if (AssetRename::CanRename())
+				ImGui::OpenPopup("Rename");
+			else
+				m_Renaming = false;
 		}
 
 		if (ImGui::BeginPopup("Rename"))
@@ -2018,6 +2021,27 @@ void ContentExplorerPanel::OnImGuiRender()
 			m_ShowImportError = false;
 		}
 
+		if (m_ShowRenameError)
+		{
+			ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+			ImGui::OpenPopup("Rename Failed");
+			m_ShowRenameError = false;
+		}
+
+		if (ImGui::BeginPopupModal("Rename Failed", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+		{
+			ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30.0f);
+			ImGui::TextUnformatted(m_RenameError.c_str());
+			ImGui::PopTextWrapPos();
+			ImGui::Separator();
+			if (ImGui::Button("OK"))
+			{
+				m_RenameError.clear();
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::EndPopup();
+		}
+
 		if (ImGui::BeginPopupModal("Import Failed", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
 		{
 			ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30.0f);
@@ -2037,8 +2061,14 @@ void ContentExplorerPanel::OnImGuiRender()
 
 void ContentExplorerPanel::Copy()
 {
+	m_Cut = false;
 	m_CopiedPaths.clear();
-	for (size_t i = 0; i < m_SelectedFiles.size(); i++)
+	for (size_t i = 0; i < m_SelectedDirs.size() && i < m_Dirs.size(); i++)
+	{
+		if (m_SelectedDirs[i])
+			m_CopiedPaths.push_back(m_Dirs[i]);
+	}
+	for (size_t i = 0; i < m_SelectedFiles.size() && i < m_Files.size(); i++)
 	{
 		if (m_SelectedFiles[i])
 			m_CopiedPaths.push_back(m_Files[i]);
@@ -2047,6 +2077,14 @@ void ContentExplorerPanel::Copy()
 
 void ContentExplorerPanel::Cut()
 {
-	m_Cut = true;
+	if (!AssetRename::CanRename())
+		return;
 	Copy();
+	m_Cut = true;
+}
+
+void ContentExplorerPanel::ShowRenameError(const std::string& error)
+{
+	m_RenameError = error;
+	m_ShowRenameError = true;
 }
