@@ -491,6 +491,78 @@ TEST_CASE("AssetRename: A batch whose rename fails part way puts the earlier mov
 	CHECK(AssetManager::Exists("Materials/Wall.material"));
 }
 
+TEST_CASE("AssetRename: Every holder of a missing asset keeps its path, saves it unchanged and is listed")
+{
+	AssetRenameTests::TemporaryProject project;
+
+	// No asset file exists, so each loads as missing
+	Scene source("");
+	Entity sourceRoot = AssetRenameTests::CreateWithPathFields(source);
+	const std::string saved = SceneSerializer::SerializeEntity(sourceRoot);
+
+	Scene loaded("");
+	Entity root = SceneSerializer::DeserializeEntity(&loaded, saved);
+	CHECK(SceneSerializer::SerializeEntity(root) == saved);
+
+	const SpriteComponent& sprite = root.GetComponent<SpriteComponent>();
+	CHECK(ComponentFixture::SamePath(sprite.texturePath, "Textures/Brick.png"));
+	CHECK(ComponentFixture::SamePath(root.GetComponent<BehaviourTreeComponent>().filepath, "AI/Enemy.behaviourtree"));
+	CHECK(ComponentFixture::SamePath(root.GetComponent<StateMachineComponent>().filepath, "AI/Door.statemachine"));
+
+	const TextComponent& text = root.GetComponent<TextComponent>();
+	REQUIRE(text.font);
+	CHECK(text.font->IsMissing());
+	CHECK(ComponentFixture::HasAsset(text.font, "Fonts/Title.ttf"));
+
+	const AudioSourceComponent& audio = root.GetComponent<AudioSourceComponent>();
+	REQUIRE(audio.audioClip);
+	CHECK(audio.audioClip->IsMissing());
+	CHECK(ComponentFixture::HasAsset(audio.audioClip, "Audio/Jump.wav"));
+
+	const StaticMeshComponent& staticMesh = root.GetComponent<StaticMeshComponent>();
+	REQUIRE(staticMesh.mesh);
+	CHECK(staticMesh.mesh->IsMissing());
+	REQUIRE(staticMesh.materialOverrides.size() == 3);
+	CHECK(ComponentFixture::HasAsset(staticMesh.materialOverrides[2], "Materials/Moss.material"));
+	CHECK(staticMesh.materialOverrides[2]->IsMissing());
+
+	const LuaScriptComponent& script = root.GetComponent<LuaScriptComponent>();
+	REQUIRE(script.script);
+	CHECK(script.script->IsMissing());
+	CHECK(ComponentFixture::HasAsset(script.script, "Scripts/Player.lua"));
+
+	std::vector<AssetReferenceUtils::MissingAsset> missing = AssetReferenceUtils::FindMissingAssets(loaded);
+	auto find = [&missing](const char* path)
+	{
+		return std::find_if(missing.begin(), missing.end(),
+			[path](const AssetReferenceUtils::MissingAsset& asset) { return ComponentFixture::SamePath(asset.path, path); });
+	};
+	for (const char* path : { "Textures/Brick.png", "AI/Enemy.behaviourtree", "AI/Door.statemachine", "Fonts/Title.ttf",
+		"Audio/Jump.wav", "Meshes/Rock.staticmesh", "Materials/Moss.material", "Scripts/Player.lua" })
+	{
+		INFO(path);
+		auto it = find(path);
+		REQUIRE(it != missing.end());
+		CHECK(std::find(it->entities.begin(), it->entities.end(), "Root") != it->entities.end());
+	}
+
+	// Each path is one row, whichever components and entities share it
+	for (const AssetReferenceUtils::MissingAsset& asset : missing)
+		CHECK(std::count_if(missing.begin(), missing.end(), [&asset](const AssetReferenceUtils::MissingAsset& other) { return other.path == asset.path; }) == 1);
+}
+
+TEST_CASE("AssetRename: A sprite whose texture exists isn't listed as missing")
+{
+	AssetRenameTests::TemporaryProject project;
+	project.Write("Textures/Hero.png", "");
+
+	Scene scene("");
+	Entity entity = scene.CreateEntity("Hero");
+	entity.AddComponent<SpriteComponent>().texturePath = "Textures/Hero.png";
+
+	CHECK(AssetReferenceUtils::FindMissingAssets(scene).empty());
+}
+
 TEST_CASE("AssetRename: The sprite atlas finds a renamed texture's region under its new path")
 {
 	AssetRenameTests::TemporaryProject project;

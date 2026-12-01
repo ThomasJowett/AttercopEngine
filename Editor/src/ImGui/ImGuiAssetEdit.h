@@ -11,10 +11,10 @@
 
 namespace ImGui
 {
-// Opens an asset drop-down, previewed in red with a warning icon when the asset failed to load
-inline bool BeginAssetCombo(const char* id, const std::string& preview, const Asset* asset)
+// Opens an asset drop-down, previewed in red with a warning icon when missingPath is set
+inline bool BeginAssetCombo(const char* id, const std::string& preview, const std::filesystem::path& missingPath)
 {
-	bool missing = asset && asset->IsMissing();
+	bool missing = !missingPath.empty();
 	if (missing)
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.35f, 0.35f, 1.0f));
 
@@ -25,9 +25,15 @@ inline bool BeginAssetCombo(const char* id, const std::string& preview, const As
 	{
 		ImGui::PopStyleColor();
 		if (ImGui::IsItemHovered())
-			ImGui::SetTooltip("Missing: %s couldn't be loaded", asset->GetFilepath().string().c_str());
+			ImGui::SetTooltip("Missing: %s couldn't be loaded", missingPath.string().c_str());
 	}
 	return open;
+}
+
+// The same, missing when the asset failed to load
+inline bool BeginAssetCombo(const char* id, const std::string& preview, const Asset* asset)
+{
+	return BeginAssetCombo(id, preview, asset && asset->IsMissing() ? asset->GetFilepath() : std::filesystem::path());
 }
 
 // True when the asset is picked, dropped or cleared; mixed shows a dash for values that differ across entities

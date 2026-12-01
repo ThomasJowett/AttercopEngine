@@ -9,8 +9,12 @@
 #include "Scene/Components/SpriteComponent.h"
 #include "Scene/Components/AnimatedSpriteComponent.h"
 #include "Scene/Components/BehaviourTreeComponent.h"
+#include "Scene/Components/IDComponent.h"
+#include "Scene/Components/NameComponent.h"
 #include "Scene/Components/StateMachineComponent.h"
 #include "Scene/Components/UIWidgets/ButtonComponent.h"
+#include "Scene/Entity.h"
+#include "Reflection/Reflection.h"
 #include "Utilities/FileUtils.h"
 #include "Utilities/MeshSerializer.h"
 #include "Asset/Material.h"
@@ -18,6 +22,7 @@
 #include "Asset/Tileset.h"
 #include "Asset/StaticMesh.h"
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <optional>
@@ -324,6 +329,105 @@ namespace AssetReferenceUtils
 
 		if (std::optional<std::filesystem::path> renamed = FileUtils::RenamedPath(scene.GetFilepath(), oldPath, newPath, projectDirectory))
 			scene.SetFilepath(*renamed);
+	}
+
+	namespace
+	{
+		// The default material has no file
+		bool AssetFileExists(const std::filesystem::path& path)
+		{
+			if (path == Material::DefaultFilepath)
+				return true;
+			std::error_code error;
+			return std::filesystem::exists(Application::GetOpenDocumentDirectory() / path, error)
+				|| (AssetManager::HasBundle() && AssetManager::FileExistsInBundle(path));
+		}
+
+		void CollectFilepaths(const tinyxml2::XMLElement* element, std::vector<std::filesystem::path>& paths)
+		{
+			if (const char* filepath = element->Attribute("Filepath"))
+				paths.emplace_back(filepath);
+			for (const tinyxml2::XMLElement* child = element->FirstChildElement(); child; child = child->NextSiblingElement())
+				CollectFilepaths(child, paths);
+		}
+	}
+
+	std::vector<MissingAsset> FindMissingAssets(Scene& scene)
+	{
+		PROFILE_FUNCTION();
+
+		std::vector<MissingAsset> missingAssets;
+		auto addMissing = [&missingAssets](const std::filesystem::path& path, const std::string& entityName)
+		{
+			const std::string pathString = NormalisePath(path);
+			auto it = std::find_if(missingAssets.begin(), missingAssets.end(),
+				[&pathString](const MissingAsset& missing) { return NormalisePath(missing.path) == pathString; });
+			if (it == missingAssets.end())
+				it = missingAssets.insert(missingAssets.end(), MissingAsset{ path, {} });
+			if (std::find(it->entities.begin(), it->entities.end(), entityName) == it->entities.end())
+				it->entities.push_back(entityName);
+		};
+		auto checkAsset = [&](const Reflection::Value& value, const std::string& entityName)
+		{
+			const Reflection::AssetValue* asset = value.TryAs<Reflection::AssetValue>();
+			if (!asset)
+				return;
+			if (asset->asset ? asset->asset->IsMissing() : (!asset->path.empty() && !AssetFileExists(asset->path)))
+				addMissing(asset->asset ? asset->asset->GetFilepath() : asset->path, entityName);
+		};
+
+		entt::registry& registry = scene.GetRegistry();
+		for (entt::entity handle : registry.view<IDComponent>())
+		{
+			const NameComponent* name = registry.try_get<NameComponent>(handle);
+			const std::string entityName = name ? name->name : std::string();
+
+			for (const Reflection::ComponentType* type : Reflection::Components())
+			{
+				void* component = type->tryGet(registry, handle);
+				if (!component)
+					continue;
+
+				for (const Reflection::FieldInfo& field : type->fields)
+				{
+					if (field.IsCustom())
+					{
+						// Custom fields keep their references as Filepath attributes, like the files they're saved in
+						if (!field.save)
+							continue;
+						tinyxml2::XMLDocument document;
+						tinyxml2::XMLElement* element = document.NewElement("Field");
+						document.InsertFirstChild(element);
+						field.save(component, element);
+						std::vector<std::filesystem::path> paths;
+						CollectFilepaths(element, paths);
+						for (const std::filesystem::path& path : paths)
+						{
+							if (!AssetFileExists(path))
+								addMissing(path, entityName);
+						}
+						continue;
+					}
+
+					if (!field.get)
+						continue;
+					if (field.type == Reflection::ValueType::Asset)
+					{
+						checkAsset(field.get(component), entityName);
+					}
+					else if (field.type == Reflection::ValueType::List && field.itemType == Reflection::ValueType::Asset)
+					{
+						Reflection::Value list = field.get(component);
+						if (const Reflection::ValueList* items = list.TryAs<Reflection::ValueList>())
+						{
+							for (const Reflection::Value& item : *items)
+								checkAsset(item, entityName);
+						}
+					}
+				}
+			}
+		}
+		return missingAssets;
 	}
 
 	void UpdateCurrentSceneAnimationReferences(const Ref<SpriteSheet>& spriteSheet, const std::string& oldName, const std::string& newName)

@@ -63,6 +63,16 @@ namespace AssetReferenceUtils
 	// newPath when oldPath is a folder. Paths are project-relative. Doesn't mark the scene dirty
 	void UpdateScenePaths(Scene& scene, const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
 
+	struct MissingAsset
+	{
+		std::filesystem::path path;
+		// Names of the entities that use it
+		std::vector<std::string> entities;
+	};
+
+	// Each path the scene's components hold whose asset failed to load or whose file doesn't exist, in the order found
+	std::vector<MissingAsset> FindMissingAssets(Scene& scene);
+
 	// Repoints any live AnimatedSpriteComponent using spriteSheet + oldName to newName instead.
 	void UpdateCurrentSceneAnimationReferences(const Ref<SpriteSheet>& spriteSheet, const std::string& oldName, const std::string& newName);
 

@@ -11,6 +11,10 @@
 #include "MainDockSpace.h"
 #include "Viewers/ViewerManager.h"
 #include <Events/SceneEvent.h>
+#include "Events/ApplicationEvent.h"
+#include "Utilities/AssetReferenceUtils.h"
+
+#include <algorithm>
 
 ErrorListPanel::ErrorListPanel(bool* show)
 	:Layer("ErrorList"), m_Show(show)
@@ -28,6 +32,13 @@ void ErrorListPanel::OnUpdate(float deltaTime)
 void ErrorListPanel::OnImGuiRender()
 {
 	PROFILE_FUNCTION();
+
+	// Once the scene has loaded or stopped
+	if (m_FindMissingAssets && SceneManager::GetSceneState() == SceneState::Edit)
+	{
+		m_FindMissingAssets = false;
+		FindMissingAssets();
+	}
 
 	if (m_PauseRequested)
 	{
@@ -65,10 +76,6 @@ void ErrorListPanel::OnImGuiRender()
 			| ImGuiTableFlags_Sortable | ImGuiTableFlags_SortMulti
 			| ImGuiTableFlags_ScrollY | ImGuiTableFlags_NoHostExtendY;
 
-		ImGuiSelectableFlags selectable_flags = ImGuiSelectableFlags_SpanAllColumns
-			| ImGuiSelectableFlags_AllowItemOverlap
-			| ImGuiSelectableFlags_AllowDoubleClick;
-
 		if (ImGui::BeginTable("Error List", 3, table_flags))
 		{
 			ImGui::TableSetupColumn("Message");
@@ -77,89 +84,134 @@ void ErrorListPanel::OnImGuiRender()
 			ImGui::TableSetupScrollFreeze(0, 1);
 			ImGui::TableHeadersRow();
 
+			for (size_t i = 0; i < m_MissingAssets.size(); i++)
+				DrawRow(i, m_MissingAssets[i].first, m_MissingAssets[i].second, true);
 			for (size_t i = 0; i < m_ErrorList.size(); i++)
-			{
-				auto& [error, selected] = m_ErrorList[i];
-				// Errors can share a message, so give each row its own ID
-				ImGui::PushID((int)i);
-				ImGui::TableNextRow();
-				ImGui::TableSetColumnIndex(0);
-
-				if (m_NewestError == i)
-				{
-					// Pulses for the first few seconds, then stays tinted
-					float t = (float)(ImGui::GetTime() - m_NewestErrorTime);
-					float alpha = t < 3.0f ? 0.35f + 0.25f * cosf(t * 6.0f) : 0.35f;
-					ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, ImGui::GetColorU32(ImVec4(0.9f, 0.1f, 0.1f, alpha)));
-				}
-
-				if (ImGui::Selectable(error.message.c_str(), selected, selectable_flags))
-				{
-					m_NewestError.reset();
-					if (!ImGui::GetIO().KeyCtrl)
-					{
-						if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-						{
-							ViewerManager::OpenViewer(error.filepath, error.lineNumber, error.message);
-						}
-
-						for (auto&& [_, s] : m_ErrorList)
-						{
-							s = false;
-						}
-						selected = true;
-
-						m_NumberSelected = 1;
-					}
-					else
-					{
-						m_NumberSelected -= selected;
-						selected = !selected;
-						m_NumberSelected += selected;
-
-						if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-						{
-							for (auto&& [e, s] : m_ErrorList)
-							{
-								if (s)
-									ViewerManager::OpenViewer(e.filepath, e.lineNumber, e.message);
-							}
-						}
-					}
-				}
-
-				if (ImGui::BeginPopupContextItem("ErrorContext"))
-				{
-					if (!selected)
-					{
-						for (auto&& [_, s] : m_ErrorList)
-							s = false;
-						selected = true;
-						m_NumberSelected = 1;
-					}
-					if (ImGui::MenuItem(m_NumberSelected > 1 ? "Copy Errors" : "Copy Error"))
-						CopyErrors(true);
-					if (ImGui::MenuItem("Copy All Errors"))
-						CopyErrors(false);
-					ImGui::EndPopup();
-				}
-
-				if (m_NewestError == i && m_ScrollToNewest)
-				{
-					ImGui::SetScrollHereY();
-					m_ScrollToNewest = false;
-				}
-
-				ImGui::TableSetColumnIndex(1);
-				ImGui::TextUnformatted(error.filepath.filename().string().c_str());
-				ImGui::TableSetColumnIndex(2);
-				ImGui::Text("%i", error.lineNumber);
-				ImGui::PopID();
-			}
+				DrawRow(m_MissingAssets.size() + i, m_ErrorList[i].first, m_ErrorList[i].second, false);
 			ImGui::EndTable();
 		}
 	}
 	ImGui::End();
+}
+
+void ErrorListPanel::DrawRow(size_t row, Error& error, bool& selected, bool missingAsset)
+{
+	ImGuiSelectableFlags selectableFlags = ImGuiSelectableFlags_SpanAllColumns
+		| ImGuiSelectableFlags_AllowItemOverlap
+		| ImGuiSelectableFlags_AllowDoubleClick;
+
+	// Errors can share a message, so give each row its own ID
+	ImGui::PushID((int)row);
+	ImGui::TableNextRow();
+	ImGui::TableSetColumnIndex(0);
+
+	const bool newest = !missingAsset && m_NewestError && *m_NewestError + m_MissingAssets.size() == row;
+	if (newest)
+	{
+		// Pulses for the first few seconds, then stays tinted
+		float t = (float)(ImGui::GetTime() - m_NewestErrorTime);
+		float alpha = t < 3.0f ? 0.35f + 0.25f * cosf(t * 6.0f) : 0.35f;
+		ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, ImGui::GetColorU32(ImVec4(0.9f, 0.1f, 0.1f, alpha)));
+	}
+
+	if (ImGui::Selectable(error.message.c_str(), selected, selectableFlags))
+	{
+		m_NewestError.reset();
+		if (!ImGui::GetIO().KeyCtrl)
+		{
+			// A missing asset has no file to open
+			if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !missingAsset)
+				ViewerManager::OpenViewer(error.filepath, error.lineNumber, error.message);
+
+			ClearSelection();
+			selected = true;
+			m_NumberSelected = 1;
+		}
+		else
+		{
+			m_NumberSelected -= selected;
+			selected = !selected;
+			m_NumberSelected += selected;
+
+			if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+			{
+				for (auto&& [e, s] : m_ErrorList)
+				{
+					if (s)
+						ViewerManager::OpenViewer(e.filepath, e.lineNumber, e.message);
+				}
+			}
+		}
+	}
+
+	if (ImGui::BeginPopupContextItem("ErrorContext"))
+	{
+		if (!selected)
+		{
+			ClearSelection();
+			selected = true;
+			m_NumberSelected = 1;
+		}
+		if (ImGui::MenuItem(m_NumberSelected > 1 ? "Copy Errors" : "Copy Error"))
+			CopyErrors(true);
+		if (ImGui::MenuItem("Copy All Errors"))
+			CopyErrors(false);
+		ImGui::EndPopup();
+	}
+
+	if (newest && m_ScrollToNewest)
+	{
+		ImGui::SetScrollHereY();
+		m_ScrollToNewest = false;
+	}
+
+	ImGui::TableSetColumnIndex(1);
+	ImGui::TextUnformatted(error.filepath.filename().string().c_str());
+	ImGui::TableSetColumnIndex(2);
+	if (!missingAsset)
+		ImGui::Text("%i", error.lineNumber);
+	ImGui::PopID();
+}
+
+void ErrorListPanel::ClearSelection()
+{
+	for (auto&& [_, s] : m_ErrorList)
+		s = false;
+	for (auto&& [_, s] : m_MissingAssets)
+		s = false;
+	m_NumberSelected = 0;
+}
+
+void ErrorListPanel::FindMissingAssets()
+{
+	Scene* scene = SceneManager::CurrentScene();
+	std::vector<AssetReferenceUtils::MissingAsset> missingAssets;
+	if (scene)
+		missingAssets = AssetReferenceUtils::FindMissingAssets(*scene);
+
+	bool found = false;
+	std::vector<std::pair<Error, bool>> rows;
+	for (const AssetReferenceUtils::MissingAsset& missing : missingAssets)
+	{
+		std::string entities;
+		for (const std::string& entity : missing.entities)
+			entities += (entities.empty() ? "" : ", ") + entity;
+		std::string message = "Missing asset " + missing.path.generic_string() + " -- used by " + entities;
+
+		auto previous = std::find_if(m_MissingAssets.begin(), m_MissingAssets.end(),
+			[&missing](const std::pair<Error, bool>& row) { return row.first.filepath == missing.path; });
+		found |= previous == m_MissingAssets.end();
+		rows.push_back({ Error(missing.path, 0, message), previous != m_MissingAssets.end() && previous->second });
+	}
+
+	m_MissingAssets = std::move(rows);
+	m_NumberSelected = 0;
+	for (auto&& [_, s] : m_ErrorList)
+		m_NumberSelected += s;
+	for (auto&& [_, s] : m_MissingAssets)
+		m_NumberSelected += s;
+	if (found)
+		m_FocusRequested = true;
 }
 
 void ErrorListPanel::OnEvent(Event& event)
@@ -186,6 +238,25 @@ void ErrorListPanel::OnEvent(Event& event)
 			{
 				ClearAllErrors();
 			}
+			else if (sceneStateChangedEvent.GetSceneState() == SceneState::Edit)
+			{
+				m_FindMissingAssets = true;
+			}
+			return false;
+		});
+	dispatcher.Dispatch<SceneChangedEvent>([this](SceneChangedEvent&)
+		{
+			m_FindMissingAssets = true;
+			return false;
+		});
+	dispatcher.Dispatch<AssetRenamedEvent>([this](AssetRenamedEvent&)
+		{
+			m_FindMissingAssets = true;
+			return false;
+		});
+	dispatcher.Dispatch<SceneSavedEvent>([this](SceneSavedEvent&)
+		{
+			m_FindMissingAssets = true;
 			return false;
 		});
 }
@@ -207,13 +278,20 @@ bool ErrorListPanel::AddError(Error& error)
 void ErrorListPanel::ClearAllErrors()
 {
 	m_ErrorList.clear();
-	m_NumberSelected = 0;
 	m_NewestError.reset();
+	m_NumberSelected = 0;
+	for (auto&& [_, s] : m_MissingAssets)
+		m_NumberSelected += s;
 }
 
 void ErrorListPanel::CopyErrors(bool selectedOnly)
 {
 	std::string text;
+	for (auto&& [error, selected] : m_MissingAssets)
+	{
+		if (!selectedOnly || selected)
+			text += error.message + "\n";
+	}
 	for (auto&& [error, selected] : m_ErrorList)
 	{
 		if (selectedOnly && !selected)
