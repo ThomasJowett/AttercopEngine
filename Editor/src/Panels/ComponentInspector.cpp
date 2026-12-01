@@ -228,7 +228,15 @@ namespace
 		ImGui::TextUnformatted(label);
 		std::string preview = mixed ? ComponentInspector::MixedText
 			: isDefault ? (defaultAsset ? "Default" : "None") : asset.path.filename().string();
-		if (ImGui::BeginAssetCombo("##Asset", preview, mixed ? nullptr : asset.asset.get()))
+		// A path held without a loaded asset is missing when its file is
+		std::filesystem::path missingPath;
+		std::error_code error;
+		if (!mixed && !isDefault && asset.asset && asset.asset->IsMissing())
+			missingPath = asset.asset->GetFilepath();
+		else if (!mixed && !isDefault && !asset.asset && !asset.path.empty() && !std::filesystem::exists(Application::GetOpenDocumentDirectory() / asset.path, error))
+			missingPath = asset.path;
+
+		if (ImGui::BeginAssetCombo("##Asset", preview, missingPath))
 		{
 			for (std::filesystem::path& file : Directory::GetFilesRecursive(Application::GetOpenDocumentDirectory(), ViewerManager::GetExtensions(kind.fileType)))
 			{

@@ -31,11 +31,17 @@ public:
 	void ClearAllErrors();
 private:
 	void CopyErrors(bool selectedOnly);
+	// One row per missing asset path in the open scene, kept apart from script errors so Play doesn't clear them
+	void FindMissingAssets();
+	void DrawRow(size_t row, Error& error, bool& selected, bool missingAsset);
+	void ClearSelection();
 
 private:
 	bool* m_Show;
 
 	std::vector<std::pair<Error, bool>> m_ErrorList;
+	std::vector<std::pair<Error, bool>> m_MissingAssets;
+	bool m_FindMissingAssets = false;
 	uint32_t m_NumberSelected = 0;
 
 	// Index of the most recent error, highlighted until a row is clicked
