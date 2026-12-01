@@ -1001,6 +1001,7 @@ ed::EditorContext::EditorContext(const NodeEditor::Config* config)
 	, m_DoubleClickedNode(0)
 	, m_DoubleClickedPin(0)
 	, m_DoubleClickedLink(0)
+	, m_HoveredLink(0)
 	, m_BackgroundClicked(false)
 	, m_BackgroundDoubleClicked(false)
 	, m_IsInitialized(false)
@@ -1101,6 +1102,7 @@ void ed::EditorContext::End()
 	m_DoubleClickedNode = control.DoubleClickedNode ? control.DoubleClickedNode->m_ID : 0;
 	m_DoubleClickedPin = control.DoubleClickedPin ? control.DoubleClickedPin->m_ID : 0;
 	m_DoubleClickedLink = control.DoubleClickedLink ? control.DoubleClickedLink->m_ID : 0;
+	m_HoveredLink = control.HotLink ? control.HotLink->m_ID : 0;
 	m_BackgroundClicked = control.BackgroundClicked;
 	m_BackgroundDoubleClicked = control.BackgroundDoubleClicked;
 

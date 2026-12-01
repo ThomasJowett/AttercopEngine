@@ -607,6 +607,11 @@ NodeEditor::LinkId NodeEditor::GetDoubleClickedLink()
     return s_Editor->GetDoubleClickedLink();
 }
 
+NodeEditor::LinkId NodeEditor::GetHoveredLink()
+{
+    return s_Editor->GetHoveredLink();
+}
+
 bool NodeEditor::IsBackgroundClicked()
 {
     return s_Editor->IsBackgroundClicked();

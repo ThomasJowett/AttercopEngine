@@ -324,6 +324,7 @@ float GetCurrentZoom();
 NodeId GetDoubleClickedNode();
 PinId GetDoubleClickedPin();
 LinkId GetDoubleClickedLink();
+LinkId GetHoveredLink();
 bool IsBackgroundClicked();
 bool IsBackgroundDoubleClicked();
 
