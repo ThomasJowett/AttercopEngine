@@ -5,6 +5,7 @@
 
 #include "Interfaces/ISaveable.h"
 #include "Interfaces/IUndoable.h"
+#include "History/SnapshotHistory.h"
 #include "Asset/PhysicsMaterial.h"
 #include "ViewerManager.h"
 
@@ -21,7 +22,7 @@ public:
 	// Inherited via ISaveable
 	virtual void Save() override;
 	virtual void SaveAs() override;
-	virtual bool NeedsSaving() override { return m_Dirty; }
+	virtual bool NeedsSaving() override { return m_History.IsDirty(); }
 
 	// Inherited via IUndoable
 	virtual void Undo(int asteps) override;
@@ -30,9 +31,27 @@ public:
 	virtual bool CanRedo() const override;
 
 private:
+	// The values the file saves
+	struct State
+	{
+		float density = 0.0f;
+		float friction = 0.0f;
+		float restitution = 0.0f;
+
+		bool operator==(const State& other) const
+		{
+			return density == other.density && friction == other.friction && restitution == other.restitution;
+		}
+	};
+
+	State CaptureState() const;
+	void ApplyState(const State& state);
+	// Commits the open edit once no item is active
+	void CloseEdit(bool force = false);
+
 	bool* m_Show;
 
 	Ref<PhysicsMaterial> m_PhysicsMaterial;
 
-	bool m_Dirty = false;
+	DocumentHistory<State> m_History;
 };

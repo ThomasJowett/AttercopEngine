@@ -12,6 +12,7 @@
 #include "Asset/Texture.h"
 #include "ImGui/ImGuiUtilities.h"
 #include "FileSystem/WebProject.h"
+#include "Utilities/AssetReferenceUtils.h"
 
 MaterialView::MaterialView(bool* show, std::filesystem::path filepath)
 	:View("MaterialView", filepath), m_Show(show), m_Camera(-1.0f, 1.0f, -1.0f, 1.0f)
@@ -35,13 +36,16 @@ void MaterialView::OnAttach()
 	}
 
 	m_LocalMaterial = CreateRef<Material>(*m_Material);
+	m_History.Reset(m_LocalMaterial->SaveToText());
 }
 
 void MaterialView::OnImGuiRender()
 {
+	CloseEdit();
+
 	if (!*m_Show)
 	{
-		if (m_Dirty)
+		if (NeedsSaving())
 		{
 			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
 		}
@@ -57,7 +61,7 @@ void MaterialView::OnImGuiRender()
 			ImGui::SameLine();
 			if (ImGui::Button("Don't Save"))
 			{
-				m_Dirty = false;
+				DiscardEdits();
 				ImGui::CloseCurrentPopup();
 			}
 			ImGui::SameLine();
@@ -74,7 +78,7 @@ void MaterialView::OnImGuiRender()
 
 	ImGuiWindowFlags flags = ImGuiWindowFlags_MenuBar;
 
-	if (m_Dirty)
+	if (NeedsSaving())
 		flags |= ImGuiWindowFlags_UnsavedDocument;
 
 	ImGui::CentreNextWindowOnFirstUse(ImVec2(1000, 640));
@@ -110,12 +114,12 @@ void MaterialView::OnImGuiRender()
 			if (ImGui::Selectable("Standard"))
 			{
 				m_LocalMaterial->SetShader("Standard");
-				m_Dirty = true;
+				m_History.Changed();
 			}
 			if (ImGui::Selectable("Grid"))
 			{
 				m_LocalMaterial->SetShader("Grid");
-				m_Dirty = true;
+				m_History.Changed();
 			}
 			ImGui::EndCombo();
 		}
@@ -124,28 +128,28 @@ void MaterialView::OnImGuiRender()
 		if (ImGui::ColorEdit4("Tint", &tintColour[0]))
 		{
 			m_LocalMaterial->SetTint(tintColour);
-			m_Dirty = true;
+			m_History.Changed();
 		}
 
 		bool twoSided = m_LocalMaterial->IsTwoSided();
 		if (ImGui::Checkbox("Two Sided", &twoSided))
 		{
 			m_LocalMaterial->SetTwoSided(twoSided);
-			m_Dirty = true;
+			m_History.Changed();
 		}
 
 		bool transparent = m_LocalMaterial->IsTransparent();
 		if (ImGui::Checkbox("Transparent", &transparent))
 		{
 			m_LocalMaterial->SetTransparency(transparent);
-			m_Dirty = true;
+			m_History.Changed();
 		}
 
 		bool castShadows = m_LocalMaterial->CastsShadows();
 		if (ImGui::Checkbox("Casts Shadows", &castShadows))
 		{
 			m_LocalMaterial->SetCastShadows(castShadows);
-			m_Dirty = true;
+			m_History.Changed();
 		}
 
 		Ref<Texture2D> albedo = m_LocalMaterial->GetTexture(0);
@@ -153,7 +157,7 @@ void MaterialView::OnImGuiRender()
 		if (ImGui::Texture2DEdit("Albedo", albedo, albedoSampling.filterMethod, albedoSampling.wrapMethod, ImVec2(128, 128)))
 		{
 			m_LocalMaterial->AddTexture(albedo, 0);
-			m_Dirty = true;
+			m_History.Changed();
 		}
 
 		Ref<Texture2D> normalMap = m_LocalMaterial->GetTexture(1);
@@ -161,7 +165,7 @@ void MaterialView::OnImGuiRender()
 		if (ImGui::Texture2DEdit("Normal Map", normalMap, normalMapSampling.filterMethod, normalMapSampling.wrapMethod, ImVec2(128, 128)))
 		{
 			m_LocalMaterial->AddTexture(normalMap, 1);
-			m_Dirty = true;
+			m_History.Changed();
 		}
 
 		Ref<Texture2D> mixMap = m_LocalMaterial->GetTexture(2);
@@ -169,7 +173,7 @@ void MaterialView::OnImGuiRender()
 		if (ImGui::Texture2DEdit("Mix Map", mixMap, mixMapSampling.filterMethod, mixMapSampling.wrapMethod, ImVec2(128, 128)))
 		{
 			m_LocalMaterial->AddTexture(mixMap, 2);
-			m_Dirty = true;
+			m_History.Changed();
 		}
 
 		ImGui::TableSetColumnIndex(1);
@@ -217,10 +221,12 @@ void MaterialView::OnUpdate(float deltaTime)
 
 void MaterialView::Save()
 {
+	CloseEdit(true);
 	m_LocalMaterial->SaveMaterial();
 	m_Material->Load(m_Filepath);
 	m_LocalMaterial = CreateRef<Material>(*m_Material);
-	m_Dirty = false;
+	m_History.Reset(m_LocalMaterial->SaveToText());
+	m_History.MarkSaved();
 
 	WebProject::Sync();
 }
@@ -239,12 +245,14 @@ void MaterialView::SaveAs()
 			return;
 
 		// The edits go to the new file; the original keeps what was saved
+		CloseEdit(true);
 		m_LocalMaterial->SetCopyFilepath(m_Filepath);
 		m_LocalMaterial->SaveMaterial();
 		m_Material = AssetManager::GetAsset<Material>(m_Filepath);
 		m_Material->Reload();
 		m_LocalMaterial = CreateRef<Material>(*m_Material);
-		m_Dirty = false;
+		m_History.Reset(m_LocalMaterial->SaveToText());
+		m_History.MarkSaved();
 
 		WebProject::Sync();
 	}
@@ -255,4 +263,52 @@ void MaterialView::OnFileRenamed(const std::filesystem::path& newPath)
 	View::OnFileRenamed(newPath);
 	if (m_LocalMaterial && m_Material)
 		m_LocalMaterial->SetCopyFilepath(m_Material->GetFilepath());
+}
+
+void MaterialView::OnReferenceRenamed(const std::filesystem::path& oldPath, const std::filesystem::path& newPath)
+{
+	m_History.ForEachState([&](std::string& state) { AssetReferenceUtils::UpdateReferencesInText(state, oldPath, newPath); });
+}
+
+void MaterialView::CloseEdit(bool force)
+{
+	if (m_LocalMaterial && m_History.IsEditing() && (force || !ImGui::IsAnyItemActive()))
+		m_History.Close(m_LocalMaterial->SaveToText());
+}
+
+void MaterialView::ApplyState(const std::string& state)
+{
+	const std::filesystem::path filepath = m_LocalMaterial->GetFilepath();
+	m_LocalMaterial->Load(filepath, std::vector<uint8_t>(state.begin(), state.end()));
+}
+
+void MaterialView::DiscardEdits()
+{
+	ApplyState(m_Material->SaveToText());
+	m_History = {};
+	m_History.Reset(m_LocalMaterial->SaveToText());
+}
+
+void MaterialView::Undo(int asteps)
+{
+	CloseEdit(true);
+	while (CanUndo() && asteps-- > 0)
+		ApplyState(*m_History.Undo());
+}
+
+void MaterialView::Redo(int asteps)
+{
+	CloseEdit(true);
+	while (CanRedo() && asteps-- > 0)
+		ApplyState(*m_History.Redo());
+}
+
+bool MaterialView::CanUndo() const
+{
+	return m_History.CanUndo() || m_History.IsEditing();
+}
+
+bool MaterialView::CanRedo() const
+{
+	return m_History.CanRedo();
 }
