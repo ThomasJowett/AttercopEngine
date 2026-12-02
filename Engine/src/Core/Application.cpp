@@ -49,6 +49,7 @@ Application::EventCallbackFn Application::s_EventCallback;
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
+#ifndef __EMSCRIPTEN__
 // The per-user folder for an application's settings and log, or empty if it can't be found
 static std::filesystem::path UserDataDirectory(const std::string& name)
 {
@@ -64,7 +65,7 @@ static std::filesystem::path UserDataDirectory(const std::string& name)
 	const char* home = std::getenv("HOME");
 	if (home && *home)
 		return std::filesystem::path(home) / "Library" / "Application Support" / name;
-#elif !defined(__EMSCRIPTEN__)
+#else
 	const char* config = std::getenv("XDG_CONFIG_HOME");
 	if (config && *config)
 		return std::filesystem::path(config) / name;
@@ -74,6 +75,7 @@ static std::filesystem::path UserDataDirectory(const std::string& name)
 #endif
 	return {};
 }
+#endif
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
