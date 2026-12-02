@@ -262,7 +262,8 @@ A file that breaks these rules - a state named `AnyState`, a transition to a sta
 exist, an unknown condition - is reported in the Console with the line, and the part that's wrong
 is left out.
 
-Files from Attercop 0.0.3 and earlier (format 1) are upgraded when they're loaded: they get an
-empty blackboard and an Any State node, and keep every arrow as a manual transition. As the arrows
+Files from Attercop 0.0.3 and earlier (format 1) are upgraded when they're loaded, and written in
+the new format when the project is first opened in a newer Editor: they get an empty blackboard
+and an Any State node, and keep every arrow as a manual transition. As the arrows
 now limit `ChangeState`, a script that changed state where no arrow is drawn reports an error
 naming the two states; draw the missing arrow to fix it.
