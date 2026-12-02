@@ -37,11 +37,12 @@ namespace Migration
 		int sceneVersion = 1;	// the current scene FormatVersion
 		int stateMachineVersion = 1;
 		std::vector<Step> steps;	// scene steps first, each type's in version order
+		int projectVersion = 1;	// the .proj's own format, which has no steps
 	};
 
 	const StepList& Steps();
 
-	// A project's is its scene and state machine versions added, less 1, so it goes up with either
+	// The FormatVersion a type is saved in now
 	int CurrentVersion(FileType type, const StepList& steps = Steps());
 
 	// The root's FormatVersion, 1 when it has none
@@ -69,12 +70,19 @@ namespace Migration
 
 		std::vector<File> upgraded;
 		std::vector<File> failed;
-		bool projectRaised = false;	// the .proj FormatVersion was raised
+		bool filesChecked = false;	// the project's files were read
+		bool projectRaised = false;	// the .proj was written with this engine's EngineVersion
 
 		bool Succeeded() const { return failed.empty(); }
 	};
 
-	// Upgrades and writes back every .scene and .statemachine file in the project, then raises the .proj
-	// FormatVersion if none failed. Does nothing when the .proj is current.
-	ProjectReport UpgradeProject(const std::filesystem::path& projectFile, const StepList& steps = Steps());
+	enum class Sweep
+	{
+		WhenOlder,	// only when the .proj's EngineVersion is older than this engine, or missing
+		Always
+	};
+
+	// Upgrades and writes back every .scene and .statemachine file in the project, then, if none failed, sets the
+	// .proj's EngineVersion to this engine's, which marks the project as upgraded by it
+	ProjectReport UpgradeProject(const std::filesystem::path& projectFile, const StepList& steps = Steps(), Sweep sweep = Sweep::WhenOlder);
 }

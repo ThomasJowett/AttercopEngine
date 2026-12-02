@@ -167,6 +167,11 @@ void ProjectSettingsPanel::SaveProjectFile()
 	m_ProjectData.defaultScene = m_DefaultScenePath.string();
 	m_ProjectData.description = m_DescriptionBuffer;
 
+	// As on disk now, since the project's upgrade may have marked it after it was read
+	ProjectData onDisk;
+	if (ProjectSerializer::Deserialize(onDisk, Application::GetOpenDocument()))
+		m_ProjectData.engineVersion = onDisk.engineVersion;
+
 	ProjectSerializer::Serialize(m_ProjectData, Application::GetOpenDocument());
 
 	WebProject::Sync();

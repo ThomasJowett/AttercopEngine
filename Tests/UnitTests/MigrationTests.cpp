@@ -6,6 +6,7 @@
 #include "Core/Version.h"
 #include "Migration/Migration.h"
 #include "Physics/CollisionLayers.h"
+#include "ProjectSerializer.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneSerializer.h"
 #include "AI/StateMachine.h"
@@ -130,7 +131,7 @@ namespace MigrationTests
 		{ FileType::Scene, 1, "Entities marked", &MarkEntities },
 		{ FileType::Scene, 2, "Marks counted", &CountMarks },
 		{ FileType::StateMachine, 1, "InitialState renamed", &RenameInitialState },
-	} };
+	}, 2 };
 
 	// A project folder under the temporary directory, removed afterwards
 	struct TemporaryProject
@@ -166,12 +167,14 @@ namespace MigrationTests
 		CHECK(report.warnings.size() == warnings);
 	}
 
-	TEST_CASE("Scenes and state machines are at format 2 and the project number follows")
+	TEST_CASE("Scenes, state machines and the .proj are at format 2")
 	{
 		CHECK(Migration::CurrentVersion(FileType::Scene) == 2);
 		CHECK(Migration::CurrentVersion(FileType::StateMachine) == 2);
-		CHECK(Migration::CurrentVersion(FileType::Project) == 3);
+		CHECK(Migration::CurrentVersion(FileType::Project) == 2);
 		CHECK(Migration::CurrentVersion(FileType::Project, k_NoSteps) == 1);
+		// The .proj's own format, whatever the others are
+		CHECK(Migration::CurrentVersion(FileType::Project, k_TestSteps) == 2);
 	}
 
 	TEST_CASE("A document at the current format is up to date and unchanged")
@@ -222,7 +225,6 @@ namespace MigrationTests
 			Migration::Report report;
 			CHECK(Migration::Upgrade(FileType::Scene, document, "Version1.scene", report, k_TestSteps) == Result::Upgraded);
 			CHECK(Migration::CurrentVersion(FileType::Scene, k_TestSteps) == 3);
-			CHECK(Migration::CurrentVersion(FileType::Project, k_TestSteps) == 4);
 			CHECK(report.warnings.size() == 1);
 
 			const tinyxml2::XMLElement* root = document.RootElement();
@@ -272,7 +274,7 @@ namespace MigrationTests
 			CHECK_FALSE(attribute->Next()->Next());
 		}
 
-		SUBCASE("a project, keeping EngineVersion as this engine's")
+		SUBCASE("a project, leaving EngineVersion as it was")
 		{
 			tinyxml2::XMLDocument document;
 			REQUIRE(document.Parse(k_Project) == tinyxml2::XML_SUCCESS);
@@ -281,9 +283,9 @@ namespace MigrationTests
 			CHECK(Migration::Upgrade(FileType::Project, document, "Project.proj", report, k_TestSteps) == Result::Upgraded);
 			const tinyxml2::XMLAttribute* attribute = document.RootElement()->FirstAttribute();
 			CHECK(std::string(attribute->Name()) == "EngineVersion");
-			CHECK(attribute->IntValue() == VERSION);
+			CHECK(attribute->IntValue() == 1);
 			CHECK(std::string(attribute->Next()->Name()) == "FormatVersion");
-			CHECK(attribute->Next()->IntValue() == 4);
+			CHECK(attribute->Next()->IntValue() == 2);
 		}
 	}
 
@@ -291,7 +293,6 @@ namespace MigrationTests
 	{
 		// At scene format 3, so the step from 1 was removed
 		const Migration::StepList steps = { 3, 1, { { FileType::Scene, 2, "Entities marked", &MarkEntities } } };
-		CHECK(Migration::CurrentVersion(FileType::Project, steps) == 3);
 
 		tinyxml2::XMLDocument document;
 		REQUIRE(document.Parse(k_SceneVersion1) == tinyxml2::XML_SUCCESS);
@@ -346,12 +347,27 @@ namespace MigrationTests
 		CHECK(Migration::GetVersion(document.RootElement()) == 1);
 	}
 
-	TEST_CASE("Upgrading a project reports broken files, upgrades the rest and raises its number last")
+	// The .proj's EngineVersion, 0 when it has none
+	int ReadEngineVersion(const std::filesystem::path& projectFile)
+	{
+		tinyxml2::XMLDocument document;
+		REQUIRE(document.LoadFile(projectFile.string().c_str()) == tinyxml2::XML_SUCCESS);
+		return document.RootElement()->IntAttribute("EngineVersion", 0);
+	}
+
+	std::string ProjectWithEngineVersion(int engineVersion)
+	{
+		return "<Project EngineVersion=\"" + std::to_string(engineVersion) + "\" FormatVersion=\"2\">\n    <Description>Migration test</Description>\n</Project>\n";
+	}
+
+	TEST_CASE("Upgrading a project from an older engine reports broken files, upgrades the rest and marks it last")
 	{
 		TemporaryProject project;
 		const std::filesystem::path& directory = project.directory;
 		const std::filesystem::path projectFile = directory / "Test.proj";
 
+		// Last upgraded by 0.0.1
+		REQUIRE(VERSION > 1);
 		WriteFile(projectFile, k_Project);
 		WriteFile(directory / "Scenes/Good.scene", k_SceneVersion1);
 		WriteFile(directory / "Scenes/Current.scene", R"xml(<Scene EngineVersion="3" FormatVersion="3"/>)xml");
@@ -363,6 +379,7 @@ namespace MigrationTests
 		const std::string currentBefore = ReadFile(directory / "Scenes/Current.scene");
 
 		Migration::ProjectReport first = Migration::UpgradeProject(projectFile, k_TestSteps);
+		CHECK(first.filesChecked);
 
 		REQUIRE(first.failed.size() == 1);
 		CHECK(first.failed[0].path == std::filesystem::path("Scenes/Broken.scene"));
@@ -375,6 +392,7 @@ namespace MigrationTests
 		CHECK(ReadFile(directory / "Scenes/Current.scene") == currentBefore);
 		CHECK(ReadFile(directory / ".hidden/Ignored.scene") == k_SceneVersion1);
 
+		// A file failed, so the .proj is left as it was
 		CHECK_FALSE(first.projectRaised);
 		CHECK(ReadFile(projectFile) == k_Project);
 
@@ -388,38 +406,126 @@ namespace MigrationTests
 		CHECK(ReadFile(directory / "StateMachines/Switch.statemachine") == switchMachine);
 		CHECK(ReadFile(projectFile) == k_Project);
 
-		// Once it's fixed, the project's number is raised
+		// Once it's fixed, the .proj is marked as upgraded by this engine, and gets its own current format
 		std::filesystem::remove(directory / "Scenes/Broken.scene");
 		Migration::ProjectReport third = Migration::UpgradeProject(projectFile, k_TestSteps);
 		CHECK(third.Succeeded());
 		CHECK(third.upgraded.empty());
 		CHECK(third.projectRaised);
+		CHECK(ReadEngineVersion(projectFile) == VERSION);
 		tinyxml2::XMLDocument proj;
 		REQUIRE(proj.LoadFile(projectFile.string().c_str()) == tinyxml2::XML_SUCCESS);
-		CHECK(Migration::GetVersion(proj.RootElement()) == 4);
+		CHECK(Migration::GetVersion(proj.RootElement()) == 2);
+		CHECK(proj.RootElement()->FirstChildElement("Description"));
 
-		// And then nothing is read at all
+		// And then the files aren't read at all
 		const std::string raised = ReadFile(projectFile);
 		WriteFile(directory / "Scenes/Broken.scene", brokenBefore);
 		Migration::ProjectReport fourth = Migration::UpgradeProject(projectFile, k_TestSteps);
 		CHECK(fourth.Succeeded());
+		CHECK_FALSE(fourth.filesChecked);
 		CHECK_FALSE(fourth.projectRaised);
 		CHECK(ReadFile(projectFile) == raised);
 	}
 
-	TEST_CASE("Upgrading a project with no steps changes nothing")
+	TEST_CASE("A project with no EngineVersion is upgraded and marked")
 	{
 		TemporaryProject project;
 		const std::filesystem::path projectFile = project.directory / "Test.proj";
-		WriteFile(projectFile, k_Project);
+		WriteFile(projectFile, "<Project FormatVersion=\"2\"/>");
 		WriteFile(project.directory / "Scenes/Good.scene", k_SceneVersion1);
 
-		Migration::ProjectReport report = Migration::UpgradeProject(projectFile, k_NoSteps);
+		Migration::ProjectReport report = Migration::UpgradeProject(projectFile, k_TestSteps);
+		CHECK(report.filesChecked);
+		CHECK(report.Succeeded());
+		CHECK(report.upgraded.size() == 1);
+		CHECK(report.projectRaised);
+		CHECK(ReadEngineVersion(projectFile) == VERSION);
+	}
+
+	TEST_CASE("A project last upgraded by this engine isn't read")
+	{
+		TemporaryProject project;
+		const std::filesystem::path projectFile = project.directory / "Test.proj";
+		const std::string proj = ProjectWithEngineVersion(VERSION);
+		WriteFile(projectFile, proj);
+		WriteFile(project.directory / "Scenes/Old.scene", k_SceneVersion1);
+		WriteFile(project.directory / "Scenes/Broken.scene", "<Scene><Entity></Scene>");
+
+		Migration::ProjectReport report = Migration::UpgradeProject(projectFile, k_TestSteps);
+		CHECK_FALSE(report.filesChecked);
 		CHECK(report.Succeeded());
 		CHECK(report.upgraded.empty());
 		CHECK_FALSE(report.projectRaised);
-		CHECK(ReadFile(projectFile) == k_Project);
-		CHECK(ReadFile(project.directory / "Scenes/Good.scene") == k_SceneVersion1);
+		CHECK(ReadFile(project.directory / "Scenes/Old.scene") == k_SceneVersion1);
+		CHECK(ReadFile(projectFile) == proj);
+	}
+
+	TEST_CASE("A project last upgraded by a newer engine isn't upgraded")
+	{
+		TemporaryProject project;
+		const std::filesystem::path projectFile = project.directory / "Test.proj";
+		const std::string proj = ProjectWithEngineVersion(VERSION + 1);
+		WriteFile(projectFile, proj);
+		WriteFile(project.directory / "Scenes/Old.scene", k_SceneVersion1);
+
+		WarningCapture warnings;
+		Migration::ProjectReport report = Migration::UpgradeProject(projectFile, k_TestSteps);
+		CHECK_FALSE(report.filesChecked);
+		CHECK(report.Succeeded());
+		CHECK_FALSE(report.projectRaised);
+		CHECK(ReadFile(project.directory / "Scenes/Old.scene") == k_SceneVersion1);
+		CHECK(ReadFile(projectFile) == proj);
+		CHECK(warnings.Text().find("last upgraded by a newer version of Attercop") != std::string::npos);
+	}
+
+	TEST_CASE("Sweeping a project always upgrades its files, whatever its EngineVersion")
+	{
+		for (int engineVersion : { VERSION, VERSION + 1 })
+		{
+			CAPTURE(engineVersion);
+			TemporaryProject project;
+			const std::filesystem::path projectFile = project.directory / "Test.proj";
+			WriteFile(projectFile, ProjectWithEngineVersion(engineVersion));
+			WriteFile(project.directory / "Scenes/Old.scene", k_SceneVersion1);
+
+			Migration::ProjectReport report = Migration::UpgradeProject(projectFile, k_TestSteps, Migration::Sweep::Always);
+			CHECK(report.filesChecked);
+			CHECK(report.Succeeded());
+			CHECK(report.upgraded.size() == 1);
+			// Never lowered
+			CHECK(ReadEngineVersion(projectFile) == engineVersion);
+		}
+	}
+
+	TEST_CASE("Saving project settings keeps the EngineVersion that was read")
+	{
+		TemporaryProject project;
+		const std::filesystem::path projectFile = project.directory / "Test.proj";
+		std::filesystem::create_directories(project.directory);
+
+		for (const std::string& before : { std::string(k_Project), ProjectWithEngineVersion(VERSION + 1), std::string("<Project FormatVersion=\"1\"><Description>Old</Description></Project>") })
+		{
+			CAPTURE(before);
+			WriteFile(projectFile, before);
+			tinyxml2::XMLDocument original;
+			REQUIRE(original.Parse(before.c_str()) == tinyxml2::XML_SUCCESS);
+			const int engineVersion = original.RootElement()->IntAttribute("EngineVersion", 0);
+
+			ProjectData data;
+			REQUIRE(ProjectSerializer::Deserialize(data, projectFile));
+			CHECK(data.engineVersion == engineVersion);
+			data.description = "Changed";
+			REQUIRE(ProjectSerializer::Serialize(data, projectFile));
+
+			CHECK(ReadEngineVersion(projectFile) == engineVersion);
+			tinyxml2::XMLDocument saved;
+			REQUIRE(saved.LoadFile(projectFile.string().c_str()) == tinyxml2::XML_SUCCESS);
+			CHECK(Migration::GetVersion(saved.RootElement()) == Migration::CurrentVersion(FileType::Project));
+		}
+
+		// A new project is marked as upgraded by this engine
+		CHECK(ProjectData().engineVersion == VERSION);
 	}
 
 	TEST_CASE("Saving over a scene from a newer engine is refused")

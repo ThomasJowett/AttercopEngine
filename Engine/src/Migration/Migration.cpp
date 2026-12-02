@@ -55,7 +55,7 @@ namespace Migration
 	{
 		static const StepList s_Steps = []()
 			{
-				StepList list{ k_SceneVersion, k_StateMachineVersion, SceneSteps() };
+				StepList list{ k_SceneVersion, k_StateMachineVersion, SceneSteps(), k_ProjectVersion };
 				std::vector<Step> stateMachineSteps = StateMachineSteps();
 				list.steps.insert(list.steps.end(), stateMachineSteps.begin(), stateMachineSteps.end());
 				return list;
@@ -69,7 +69,7 @@ namespace Migration
 		{
 		case FileType::Scene: return steps.sceneVersion;
 		case FileType::StateMachine: return steps.stateMachineVersion;
-		case FileType::Project: return steps.sceneVersion + steps.stateMachineVersion - 1;
+		case FileType::Project: return steps.projectVersion;
 		}
 		return 1;
 	}
@@ -127,7 +127,7 @@ namespace Migration
 		if (version < 1)
 			return Fail(report, file, "FormatVersion " + std::to_string(version) + " is not a format version");
 
-		// A project's number goes up with each scene and state machine format, so only its files are warned about
+		// The .proj has no steps, so being further behind loses nothing
 		if (type != FileType::Project && version < current - 1)
 		{
 			std::string message = file.string() + " is format " + std::to_string(version) + ", more than one behind "
@@ -167,41 +167,29 @@ namespace Migration
 		}
 
 		SetVersion(root, current);
-		if (type == FileType::Project)
-			root->SetAttribute("EngineVersion", VERSION);
-		else
+		if (type != FileType::Project)
 			root->DeleteAttribute("EngineVersion");
 		return Result::Upgraded;
 	}
 
 	/* -------------------------------------------------------------------------------------------------------------- */
 
-	ProjectReport UpgradeProject(const std::filesystem::path& projectFile, const StepList& steps)
+	ProjectReport UpgradeProject(const std::filesystem::path& projectFile, const StepList& steps, Sweep sweep)
 	{
 		ProjectReport result;
 		const std::filesystem::path directory = projectFile.parent_path();
 		const std::filesystem::path projectName = projectFile.filename();
 
 		tinyxml2::XMLDocument project;
-		if (project.LoadFile(projectFile.string().c_str()) != tinyxml2::XML_SUCCESS)
+		if (project.LoadFile(projectFile.string().c_str()) != tinyxml2::XML_SUCCESS || !project.RootElement())
 		{
-			std::string reason = std::string(project.ErrorName()) + " on line " + std::to_string(project.ErrorLineNum());
+			std::string reason = project.Error() ? std::string(project.ErrorName()) + " on line " + std::to_string(project.ErrorLineNum()) : "it has no root element";
 			ENGINE_ERROR("Could not upgrade {0}: {1}", projectFile.string(), reason);
 			result.failed.push_back({ projectName, { reason } });
 			return result;
 		}
 
-		const tinyxml2::XMLElement* projectRoot = project.RootElement();
-		const int projectVersion = projectRoot ? GetVersion(projectRoot) : 1;
-		const int current = CurrentVersion(FileType::Project, steps);
-
-		if (projectVersion == current)
-		{
-			ENGINE_INFO("{0} is up to date (format {1}), nothing to upgrade", projectName.string(), current);
-			return result;
-		}
-
-		if (projectVersion > current)
+		if (GetVersion(project.RootElement()) > CurrentVersion(FileType::Project, steps))
 		{
 			Report report;
 			Upgrade(FileType::Project, project, projectFile, report, steps);
@@ -209,6 +197,18 @@ namespace Migration
 			return result;
 		}
 
+		// 0 when it has none, which a project from before 0.0.4 might not
+		const int engineVersion = project.RootElement()->IntAttribute("EngineVersion", 0);
+		if (sweep == Sweep::WhenOlder && engineVersion == VERSION)
+			return result;
+		if (sweep == Sweep::WhenOlder && engineVersion > VERSION)
+		{
+			ENGINE_WARN("{0} was last upgraded by a newer version of Attercop, so its files aren't upgraded. Any that are too new for this version report it when they load",
+				projectName.string());
+			return result;
+		}
+
+		result.filesChecked = true;
 		for (const std::filesystem::path& path : FindFiles(directory))
 		{
 			const std::filesystem::path relative = path.lexically_relative(directory);
@@ -247,31 +247,36 @@ namespace Migration
 
 		if (!result.failed.empty())
 		{
-			ENGINE_ERROR("{0} file(s) in {1} could not be upgraded and were left as they were. The project stays at format {2}, so they're tried again next time",
-				result.failed.size(), projectName.string(), projectVersion);
+			ENGINE_ERROR("{0} file(s) in {1} could not be upgraded and were left as they were. They're tried again next time the project opens",
+				result.failed.size(), projectName.string());
 			return result;
 		}
 
-		// Raised last, so an interrupted upgrade is tried again
+		// Marked last, so an interrupted upgrade is tried again
 		Report report;
-		if (Upgrade(FileType::Project, project, projectFile, report, steps) == Result::Upgraded)
+		const Result projectResult = Upgrade(FileType::Project, project, projectFile, report, steps);
+		if (projectResult == Result::Failed)
 		{
-			if (project.SaveFile(projectFile.string().c_str()) == tinyxml2::XML_SUCCESS)
-				result.projectRaised = true;
-			else
+			result.failed.push_back({ projectName, report.errors });
+			return result;
+		}
+		if (engineVersion < VERSION || projectResult == Result::Upgraded)
+		{
+			if (engineVersion < VERSION)
+				project.RootElement()->SetAttribute("EngineVersion", VERSION);
+			if (project.SaveFile(projectFile.string().c_str()) != tinyxml2::XML_SUCCESS)
 			{
 				ENGINE_ERROR("Could not write {0}: {1}", projectFile.string(), project.ErrorName());
 				result.failed.push_back({ projectName, { std::string("could not write it: ") + project.ErrorName() } });
 				return result;
 			}
-		}
-		else
-		{
-			result.failed.push_back({ projectName, report.errors });
-			return result;
+			result.projectRaised = true;
 		}
 
-		ENGINE_INFO("Upgraded {0} to format {1}: {2} file(s) changed", projectName.string(), current, result.upgraded.size());
+		if (result.upgraded.empty())
+			ENGINE_INFO("The files in {0} are up to date", projectName.string());
+		else
+			ENGINE_INFO("Upgraded {0} for this version of Attercop: {1} file(s) changed", projectName.string(), result.upgraded.size());
 		return result;
 	}
 }
