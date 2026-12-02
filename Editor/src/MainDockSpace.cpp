@@ -442,15 +442,15 @@ void MainDockSpace::OnImGuiRender()
 					RedoScene();
 			}
 			ImGui::Separator();//-----------------------------------------------
-			if (ImGui::MenuItem(ICON_FA_SCISSORS" Cut", ShortcutLabel("X").c_str(), nullptr, copyable && iCopy->HasSelection()))
+			if (ImGui::MenuItem(ICON_FA_SCISSORS" Cut", ShortcutLabel("X").c_str(), nullptr, copyable && iCopy->HasSelection() && iCopy->CanCut()))
 				iCopy->Cut();
 			if (ImGui::MenuItem(ICON_FA_COPY" Copy", ShortcutLabel("C").c_str(), nullptr, copyable && iCopy->HasSelection()))
 				iCopy->Copy();
-			if (ImGui::MenuItem(ICON_FA_PASTE" Paste", ShortcutLabel("V").c_str(), nullptr, copyable && ImGui::GetClipboardText() != nullptr))
+			if (ImGui::MenuItem(ICON_FA_PASTE" Paste", ShortcutLabel("V").c_str(), nullptr, copyable && iCopy->CanPaste()))
 				iCopy->Paste();
 			if (ImGui::MenuItem(ICON_FA_CLONE" Duplicate", ShortcutLabel("D").c_str(), nullptr, copyable && iCopy->HasSelection()))
 				iCopy->Duplicate();
-			if (ImGui::MenuItem(ICON_FA_TRASH_CAN" Delete", "Del", nullptr, copyable && iCopy->HasSelection()))
+			if (ImGui::MenuItem(ICON_FA_TRASH_CAN" Delete", "Del", nullptr, copyable && iCopy->HasSelection() && iCopy->CanDelete()))
 				iCopy->Delete();
 			ImGui::Separator();//-----------------------------------------------
 			if (ImGui::MenuItem(ICON_FA_ARROW_POINTER" Select All", ShortcutLabel("A").c_str(), nullptr, copyable))
@@ -767,7 +767,7 @@ void MainDockSpace::HandleKeyBoardInputs()
 	else if (!ctrl && !shift && !alt && ImGui::IsKeyPressed(ImGuiKey_Delete))
 	{
 		if (ICopyable* iCopy = dynamic_cast<ICopyable*>(focusedPanel.get()))
-			if (iCopy->HasSelection())
+			if (iCopy->HasSelection() && iCopy->CanDelete())
 				iCopy->Delete();
 	}
 	else if ((ctrl && !shift && !alt && ImGui::IsKeyPressed(ImGuiKey_C))
@@ -786,7 +786,7 @@ void MainDockSpace::HandleKeyBoardInputs()
 	else if (ctrl && !shift && !alt && ImGui::IsKeyPressed(ImGuiKey_X))
 	{
 		if (ICopyable* iCopy = dynamic_cast<ICopyable*>(focusedPanel.get()))
-			if (iCopy->HasSelection())
+			if (iCopy->HasSelection() && iCopy->CanCut())
 				iCopy->Cut();
 	}
 	else if (ctrl && !shift && !alt && ImGui::IsKeyPressed(ImGuiKey_D))

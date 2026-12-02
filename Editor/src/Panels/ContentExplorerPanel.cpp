@@ -598,19 +598,18 @@ namespace
 
 void ContentExplorerPanel::FileMenuItems()
 {
-	const bool canChangeFiles = AssetRename::CanRename();
-	if (ImGui::MenuItem(ICON_FA_SCISSORS" Cut", ShortcutLabel("X").c_str(), nullptr, m_NumberSelected > 0 && canChangeFiles))
+	if (ImGui::MenuItem(ICON_FA_SCISSORS" Cut", ShortcutLabel("X").c_str(), nullptr, m_NumberSelected > 0 && CanCut()))
 		Cut();
 	StopToChangeFilesTooltip();
 	if (ImGui::MenuItem(ICON_FA_COPY" Copy", ShortcutLabel("C").c_str(), nullptr, m_NumberSelected > 0))
 		Copy();
-	if (ImGui::MenuItem(ICON_FA_PASTE" Paste", ShortcutLabel("V").c_str(), nullptr, !m_CopiedPaths.empty() && (!m_Cut || canChangeFiles)))
+	if (ImGui::MenuItem(ICON_FA_PASTE" Paste", ShortcutLabel("V").c_str(), nullptr, CanPaste()))
 		Paste();
 	if (m_Cut)
 		StopToChangeFilesTooltip();
 	if (ImGui::MenuItem(ICON_FA_CLONE" Duplicate", ShortcutLabel("D").c_str(), nullptr, m_NumberSelected > 0))
 		Duplicate();
-	if (ImGui::MenuItem(ICON_FA_TRASH_CAN" Delete", "Del", nullptr, m_NumberSelected > 0 && canChangeFiles))
+	if (ImGui::MenuItem(ICON_FA_TRASH_CAN" Delete", "Del", nullptr, m_NumberSelected > 0 && CanDelete()))
 		Delete();
 	StopToChangeFilesTooltip();
 }
@@ -2073,6 +2072,21 @@ void ContentExplorerPanel::Copy()
 		if (m_SelectedFiles[i])
 			m_CopiedPaths.push_back(m_Files[i]);
 	}
+}
+
+bool ContentExplorerPanel::CanCut() const
+{
+	return AssetRename::CanRename();
+}
+
+bool ContentExplorerPanel::CanPaste() const
+{
+	return !m_CopiedPaths.empty() && (!m_Cut || AssetRename::CanRename());
+}
+
+bool ContentExplorerPanel::CanDelete() const
+{
+	return AssetRename::CanRename();
 }
 
 void ContentExplorerPanel::Cut()
