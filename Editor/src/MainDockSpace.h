@@ -11,6 +11,7 @@
 class HierarchyPanel;
 
 class ContentExplorerPanel;
+class ErrorListPanel;
 
 class MainDockSpace :
 	public Layer
@@ -79,6 +80,7 @@ private:
 	static std::weak_ptr<Layer> s_CurrentlyFocusedPanel;
 
 	Ref<ContentExplorerPanel> m_ContentExplorer;
+	Ref<ErrorListPanel> m_ErrorList;
 	Ref<TilemapEditor> m_TilemapEditor;
 	Ref<HierarchyPanel> m_HierarchyPanel;
 

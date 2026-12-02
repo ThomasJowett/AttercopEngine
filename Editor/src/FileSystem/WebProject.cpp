@@ -114,7 +114,11 @@ bool WebProject::CanWriteToDisk()
 
 bool WebProject::IsReadOnly(const std::filesystem::path& projectDirectory)
 {
-	return WebProject_IsReadOnly(projectDirectory.lexically_normal().generic_string().c_str()) != 0;
+	// Projects are known by their folder without a trailing slash
+	std::filesystem::path directory = projectDirectory.lexically_normal();
+	if (!directory.has_filename())
+		directory = directory.parent_path();
+	return WebProject_IsReadOnly(directory.generic_string().c_str()) != 0;
 }
 
 void WebProject::Download(const std::filesystem::path& filepath, const std::string& downloadName)

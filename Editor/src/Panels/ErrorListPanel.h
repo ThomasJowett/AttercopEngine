@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <optional>
 #include "Core/Layer.h"
+#include "Migration/Migration.h"
 
 struct Error
 {
@@ -29,18 +30,24 @@ public:
 
 	bool AddError(Error& error);
 	void ClearAllErrors();
+	// One row per file the project's upgrade left as it was, until the next upgrade
+	void SetUpgradeFailures(const std::vector<Migration::ProjectReport::File>& failed);
 private:
 	void CopyErrors(bool selectedOnly);
 	// One row per missing asset path in the open scene, kept apart from script errors so Play doesn't clear them
 	void FindMissingAssets();
-	void DrawRow(size_t row, Error& error, bool& selected, bool missingAsset);
+	// A fixed row (a missing asset or a file that didn't upgrade) has no line to open
+	void DrawRow(size_t row, Error& error, bool& selected, bool fixedRow);
 	void ClearSelection();
+	void CountSelected();
+	size_t FixedRowCount() const { return m_MissingAssets.size() + m_UpgradeFailures.size(); }
 
 private:
 	bool* m_Show;
 
 	std::vector<std::pair<Error, bool>> m_ErrorList;
 	std::vector<std::pair<Error, bool>> m_MissingAssets;
+	std::vector<std::pair<Error, bool>> m_UpgradeFailures;
 	bool m_FindMissingAssets = false;
 	uint32_t m_NumberSelected = 0;
 

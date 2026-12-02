@@ -84,17 +84,19 @@ void ErrorListPanel::OnImGuiRender()
 			ImGui::TableSetupScrollFreeze(0, 1);
 			ImGui::TableHeadersRow();
 
+			for (size_t i = 0; i < m_UpgradeFailures.size(); i++)
+				DrawRow(i, m_UpgradeFailures[i].first, m_UpgradeFailures[i].second, true);
 			for (size_t i = 0; i < m_MissingAssets.size(); i++)
-				DrawRow(i, m_MissingAssets[i].first, m_MissingAssets[i].second, true);
+				DrawRow(m_UpgradeFailures.size() + i, m_MissingAssets[i].first, m_MissingAssets[i].second, true);
 			for (size_t i = 0; i < m_ErrorList.size(); i++)
-				DrawRow(m_MissingAssets.size() + i, m_ErrorList[i].first, m_ErrorList[i].second, false);
+				DrawRow(FixedRowCount() + i, m_ErrorList[i].first, m_ErrorList[i].second, false);
 			ImGui::EndTable();
 		}
 	}
 	ImGui::End();
 }
 
-void ErrorListPanel::DrawRow(size_t row, Error& error, bool& selected, bool missingAsset)
+void ErrorListPanel::DrawRow(size_t row, Error& error, bool& selected, bool fixedRow)
 {
 	ImGuiSelectableFlags selectableFlags = ImGuiSelectableFlags_SpanAllColumns
 		| ImGuiSelectableFlags_AllowItemOverlap
@@ -105,7 +107,7 @@ void ErrorListPanel::DrawRow(size_t row, Error& error, bool& selected, bool miss
 	ImGui::TableNextRow();
 	ImGui::TableSetColumnIndex(0);
 
-	const bool newest = !missingAsset && m_NewestError && *m_NewestError + m_MissingAssets.size() == row;
+	const bool newest = !fixedRow && m_NewestError && *m_NewestError + FixedRowCount() == row;
 	if (newest)
 	{
 		// Pulses for the first few seconds, then stays tinted
@@ -119,8 +121,8 @@ void ErrorListPanel::DrawRow(size_t row, Error& error, bool& selected, bool miss
 		m_NewestError.reset();
 		if (!ImGui::GetIO().KeyCtrl)
 		{
-			// A missing asset has no file to open
-			if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !missingAsset)
+			// A fixed row has no line to open
+			if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && !fixedRow)
 				ViewerManager::OpenViewer(error.filepath, error.lineNumber, error.message);
 
 			ClearSelection();
@@ -168,7 +170,7 @@ void ErrorListPanel::DrawRow(size_t row, Error& error, bool& selected, bool miss
 	ImGui::TableSetColumnIndex(1);
 	ImGui::TextUnformatted(error.filepath.filename().string().c_str());
 	ImGui::TableSetColumnIndex(2);
-	if (!missingAsset)
+	if (!fixedRow)
 		ImGui::Text("%i", error.lineNumber);
 	ImGui::PopID();
 }
@@ -179,7 +181,37 @@ void ErrorListPanel::ClearSelection()
 		s = false;
 	for (auto&& [_, s] : m_MissingAssets)
 		s = false;
+	for (auto&& [_, s] : m_UpgradeFailures)
+		s = false;
 	m_NumberSelected = 0;
+}
+
+void ErrorListPanel::CountSelected()
+{
+	m_NumberSelected = 0;
+	for (auto&& [_, s] : m_ErrorList)
+		m_NumberSelected += s;
+	for (auto&& [_, s] : m_MissingAssets)
+		m_NumberSelected += s;
+	for (auto&& [_, s] : m_UpgradeFailures)
+		m_NumberSelected += s;
+}
+
+void ErrorListPanel::SetUpgradeFailures(const std::vector<Migration::ProjectReport::File>& failed)
+{
+	m_UpgradeFailures.clear();
+	for (const Migration::ProjectReport::File& file : failed)
+	{
+		std::string reasons;
+		for (const std::string& reason : file.steps)
+			reasons += (reasons.empty() ? "" : "; ") + reason;
+		std::string message = "Could not upgrade " + file.path.generic_string() + " -- " + (reasons.empty() ? std::string("no reason given") : reasons)
+			+ ". It was left as it was, and is tried again when the project next opens";
+		m_UpgradeFailures.push_back({ Error(file.path, 0, message), false });
+	}
+	CountSelected();
+	if (!m_UpgradeFailures.empty())
+		m_FocusRequested = true;
 }
 
 void ErrorListPanel::FindMissingAssets()
@@ -205,11 +237,7 @@ void ErrorListPanel::FindMissingAssets()
 	}
 
 	m_MissingAssets = std::move(rows);
-	m_NumberSelected = 0;
-	for (auto&& [_, s] : m_ErrorList)
-		m_NumberSelected += s;
-	for (auto&& [_, s] : m_MissingAssets)
-		m_NumberSelected += s;
+	CountSelected();
 	if (found)
 		m_FocusRequested = true;
 }
@@ -279,14 +307,17 @@ void ErrorListPanel::ClearAllErrors()
 {
 	m_ErrorList.clear();
 	m_NewestError.reset();
-	m_NumberSelected = 0;
-	for (auto&& [_, s] : m_MissingAssets)
-		m_NumberSelected += s;
+	CountSelected();
 }
 
 void ErrorListPanel::CopyErrors(bool selectedOnly)
 {
 	std::string text;
+	for (auto&& [error, selected] : m_UpgradeFailures)
+	{
+		if (!selectedOnly || selected)
+			text += error.message + "\n";
+	}
 	for (auto&& [error, selected] : m_MissingAssets)
 	{
 		if (!selectedOnly || selected)
