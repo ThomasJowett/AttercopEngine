@@ -1,5 +1,7 @@
 #pragma once
 
+#include "imgui/imgui.h"
+
 class ICopyable
 {
 public:
@@ -15,4 +17,9 @@ public:
 	virtual void InvertSelection() {}
 
 	virtual bool IsReadOnly() const = 0;
+
+	// Whether each would do anything now; Cut and Delete also need a selection
+	virtual bool CanCut() const { return true; }
+	virtual bool CanPaste() const { return ImGui::GetClipboardText() != nullptr; }
+	virtual bool CanDelete() const { return true; }
 };

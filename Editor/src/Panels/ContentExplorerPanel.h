@@ -163,6 +163,10 @@ public:
 	virtual bool HasSelection() const override;
 
 	virtual bool IsReadOnly() const override { return false; }
+	// Moving and deleting files waits for the scene to stop; files are pasted from what was copied here
+	virtual bool CanCut() const override;
+	virtual bool CanPaste() const override;
+	virtual bool CanDelete() const override;
 
 	void SwitchTo(const std::filesystem::path& path);
 
