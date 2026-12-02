@@ -69,7 +69,7 @@ public:
 		return ss.str();
 	}
 
-	EVENT_CLASS_TYPE(SCENE_SAVED);
+	EVENT_CLASS_TYPE(SCENE_LOADED);
 	EVENT_CLASS_CATEGORY(EventCategory::SCENE);
 private:
 	const std::filesystem::path m_Filepath;
