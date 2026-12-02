@@ -13,6 +13,7 @@
 #include "FileSystem/FileDialog.h"
 #include "FileSystem/Webpage.h"
 #include "FileSystem/WebProject.h"
+#include "Migration/Migration.h"
 
 #include "ProjectsStartScreen.h"
 
@@ -151,7 +152,8 @@ void MainDockSpace::OnAttach()
 	// Added before the other bottom panels so it's their first tab
 	Application::GetLayerStack().AddOverlay(CreateRef<ConsolePanel>(&m_ShowConsole));
 	Application::GetLayerStack().AddOverlay(CreateRef<JoystickInfoPanel>(&m_ShowJoystickInfo));
-	Application::GetLayerStack().AddOverlay(CreateRef<ErrorListPanel>(&m_ShowErrorList));
+	m_ErrorList = CreateRef<ErrorListPanel>(&m_ShowErrorList);
+	Application::GetLayerStack().AddOverlay(m_ErrorList);
 	Application::GetLayerStack().AddOverlay(CreateRef<FindInFilesPanel>(&m_ShowFindInFiles));
 	Ref<HierarchyPanel> hierarchyPanel = CreateRef<HierarchyPanel>(&m_ShowHierarchy, m_History, m_Selection);
 	m_HierarchyPanel = hierarchyPanel;
@@ -637,6 +639,17 @@ void MainDockSpace::OpenProject(const std::filesystem::path& filename)
 	projectDirectory.remove_filename();
 	InputActionSystem::LoadMappings(projectDirectory / InputMappings::FilePath);
 	CollisionLayers::LoadNames(projectDirectory / CollisionLayers::FilePath);
+
+	// Files from an older Attercop are upgraded before anything else reads them
+	Migration::ProjectReport upgrade = Migration::UpgradeProject(filename);
+	if (!upgrade.upgraded.empty() || upgrade.projectRaised)
+	{
+		if (WebProject::IsReadOnly(projectDirectory))
+			ENGINE_INFO("{0} is read-only, so its upgrade is in memory only. Download the project to keep it", filename.filename().string());
+		else
+			WebProject::Sync();
+	}
+	m_ErrorList->SetUpgradeFailures(upgrade.failed);
 
 	SpriteAtlasBuilder::EnsureUpToDate();
 
