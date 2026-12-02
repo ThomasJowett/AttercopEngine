@@ -29,12 +29,20 @@ A prefab is a scene file too: spawn one from a script with
 </Scene>
 ```
 
-- **`<Scene>`** is the root. `FormatVersion` is the scene format version (currently `2`); A scene
-  in the previous format is upgraded when it's loaded, and
-  written in the current format when it's saved. A scene two or more formats behind is upgraded
-  as far as possible, with a warning: open and save it in each version of Attercop in between to
-  be sure. A scene from a newer version of Attercop loads as far as
-  it can, with an error, and the Editor won't save over it.
+- **`<Scene>`** is the root. `FormatVersion` is the scene format version (currently `2`). A scene
+  in the previous format is upgraded when it's loaded, and written in the current format when
+  it's saved. A scene two or more formats behind is upgraded as far as possible, with a warning:
+  open and save it in each version of Attercop in between to be sure. A scene from a newer version
+  of Attercop loads as far as it can, with an error, and the Editor won't save over it.
+
+!!! note "Upgrading a project"
+    The `.proj` file records the version of Attercop that last upgraded the project, in its
+    `EngineVersion` attribute; its own `FormatVersion` is the format of the `.proj` file itself.
+    When the Editor opens a project last upgraded by an older version, it upgrades every scene and
+    state machine in the project and writes them back, listing each file it changed in the Console.
+    A file that can't be upgraded is left as it was and listed in the Error List, and the project
+    is upgraded again the next time it opens. A project opened read-only in the web Editor is
+    upgraded in memory, and downloading it keeps the upgraded files.
 - **`<Gravity>`** is the 2D physics gravity, in world units per second squared.
 - **`<Lighting>`** is how 3D meshes are lit, for every camera: the `<AmbientColour>` child and
   `AmbientIlluminance` (lux) are the light that reaches every surface equally, and `Exposure`
