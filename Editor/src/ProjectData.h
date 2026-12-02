@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "Core/Version.h"
 #include "Migration/Migration.h"
 
 struct ProjectData
@@ -15,6 +16,9 @@ struct ProjectData
 
 	uint32_t spriteAtlasPageSize = 2048;
 
-	// The FormatVersion on disk, which only Migration::UpgradeProject raises
+	// The .proj's FormatVersion as read, so one from a newer Attercop isn't saved over
 	int formatVersion = Migration::CurrentVersion(Migration::FileType::Project);
+
+	// The engine the project was last upgraded by, 0 if none; only Migration::UpgradeProject raises it
+	int engineVersion = VERSION;
 };

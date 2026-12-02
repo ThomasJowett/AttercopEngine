@@ -11,8 +11,8 @@ namespace ProjectSerializer
 	{
 		ENGINE_WARN("Replacing {0} with a new project file", filepath.string());
 		data = ProjectData();
-		// The project's other files may be old, so the next upgrade checks them
-		data.formatVersion = 1;
+		// The project's other files may be old, so the next open upgrades them
+		data.engineVersion = 0;
 		return Serialize(data, filepath);
 	}
 
@@ -28,8 +28,9 @@ namespace ProjectSerializer
 		tinyxml2::XMLElement* pRoot = doc.NewElement("Project");
 		doc.InsertFirstChild(pRoot);
 
-		pRoot->SetAttribute("EngineVersion", VERSION);
-		pRoot->SetAttribute("FormatVersion", data.formatVersion);
+		if (data.engineVersion > 0)
+			pRoot->SetAttribute("EngineVersion", data.engineVersion);
+		pRoot->SetAttribute("FormatVersion", Migration::CurrentVersion(Migration::FileType::Project));
 
 		if (!data.defaultScene.empty())
 			SerializationUtils::Encode(pRoot->InsertNewChildElement("DefaultScene"), std::filesystem::path(data.defaultScene));
@@ -66,6 +67,7 @@ namespace ProjectSerializer
 		}
 
 		const int formatVersion = Migration::GetVersion(pRoot);
+		const int engineVersion = pRoot->IntAttribute("EngineVersion", 0);
 		Migration::Report report;
 		Migration::Upgrade(Migration::FileType::Project, doc, filepath, report);
 		pRoot = doc.FirstChildElement("Project");
@@ -74,6 +76,7 @@ namespace ProjectSerializer
 
 		data = ProjectData();
 		data.formatVersion = formatVersion;
+		data.engineVersion = engineVersion;
 
 		std::filesystem::path defaultScene;
 		SerializationUtils::Decode(pRoot->FirstChildElement("DefaultScene"), defaultScene);

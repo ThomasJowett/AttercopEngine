@@ -80,7 +80,8 @@ static int RunProjectUpgrade(const std::filesystem::path& project)
 	// As the Editor does before upgrading, so steps can read the layer names
 	CollisionLayers::LoadNames(Application::GetOpenDocumentDirectory() / CollisionLayers::FilePath);
 
-	Migration::ProjectReport report = Migration::UpgradeProject(project);
+	// Whatever engine last upgraded it, so a format changed between releases is applied too
+	Migration::ProjectReport report = Migration::UpgradeProject(project, Migration::Steps(), Migration::Sweep::Always);
 	Logger::GetEngineLogger()->flush();
 	return report.Succeeded() ? EXIT_SUCCESS : EXIT_FAILURE;
 }
