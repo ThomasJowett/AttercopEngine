@@ -16,7 +16,7 @@ env:
   EMSCRIPTEN_VERSION: 3.1.74
   BUILD_TYPE: Release
   # Fails the build on a warning in the engine's own code, its shaders or the build log
-  WARNINGS_AS_ERRORS: OFF
+  WARNINGS_AS_ERRORS: ON
 
 jobs:
   build:
