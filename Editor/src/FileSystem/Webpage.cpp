@@ -1,5 +1,7 @@
 #include "Webpage.h"
 
+#include "Logging/Logger.h"
+
 #ifdef _WINDOWS
 #include <Windows.h>	
 #include <shellapi.h>
@@ -7,22 +9,21 @@ void Webpage::OpenWebpage(const std::wstring& url)
 {
 	ShellExecute(0, 0, url.c_str(), 0, 0, SW_SHOW);
 }
-#endif // _WINDOWS
-
-#ifdef _WINDOWS
-#elif __linux__
+#elif defined(__linux__) || defined(__APPLE__)
+#include <cstdlib>
 void Webpage::OpenWebpage(const std::wstring& url)
 {
-	std::string command = "xdg-open " + std::string(url.begin(), url.end());
+#ifdef __APPLE__
+	const char* opener = "open ";
+#else
+	const char* opener = "xdg-open ";
+#endif
+	std::string urlString(url.begin(), url.end());
+	std::string command = opener + urlString;
 
-	int result = system(command.c_str());
-}
-#elif __APPLE__
-void Webpage::OpenWebpage(const std::wstring& url)
-{
-	std::string command = "open " + std::string(url.begin(), url.end());
-
-	system(command.c_str());
+	int result = std::system(command.c_str());
+	if (result != 0)
+		CLIENT_ERROR("Failed to open webpage {0} (exit code {1})", urlString, result);
 }
 #elif defined(__EMSCRIPTEN__)
 #include <emscripten.h>
