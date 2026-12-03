@@ -13,11 +13,11 @@ laid out or drawn. Put the Canvas on a plain entity and build the UI as its chil
 Saved as a `<Canvas>` element inside the entity's `<Entity>` element. Attributes that are left out keep their default. See [Scene Files](../../scene-files.md) for how values like vectors, colours and file paths are written.
 
 ```xml
-<Entity Name="HUD" ID="...">
+<Entity Name="HUD" ID="1-1">
     <Canvas PixelPerUnit="1"/>
-    <Entity Name="Pause Button" ID="...">
-        <Widget .../>
-        <Button>...</Button>
+    <Entity Name="Pause Button" ID="1-2">
+        <Widget/>
+        <Button/>
     </Entity>
 </Entity>
 ```

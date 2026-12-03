@@ -10,9 +10,9 @@ the Hierarchy panel. Children move, rotate and scale with their parent, and hidi
 
 ```xml
 <Entity Name="Ship" ID="1-1">
-    <Transform>...</Transform>
+    <Transform/>
     <Entity Name="Turret" ID="1-2">
-        <Transform>...</Transform>
+        <Transform/>
     </Entity>
 </Entity>
 ```

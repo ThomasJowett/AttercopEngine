@@ -8,8 +8,8 @@ with `entity:GetName()` and `entity:SetName()`. Names don't have to be unique.
 ## Scene file
 
 ```xml
-<Entity Name="Player" ID="...">
-    ...
+<Entity Name="Player" ID="1-1">
+    <!-- components -->
 </Entity>
 ```
 

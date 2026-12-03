@@ -10,8 +10,8 @@ Text is drawn with MSDF fonts, so it stays sharp at any size. Lines wrap at `Max
 Saved as a `<Text>` element inside the entity's `<Entity>` element. Attributes that are left out keep their default. See [Scene Files](../../scene-files.md) for how values like vectors, colours and file paths are written.
 
 ```xml
-<Text MaxWidth="10">Hello world<Font Filepath="Fonts/Manrope.ttf"/>
-    <Colour R="1" G="1" B="1" A="1"/>
+<Text MaxWidth="10">Hello world<Colour R="1" G="1" B="1" A="1"/>
+    <Font Filepath="Fonts/Manrope.ttf"/>
 </Text>
 ```
 
