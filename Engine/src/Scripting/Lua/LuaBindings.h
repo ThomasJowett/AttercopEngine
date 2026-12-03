@@ -266,7 +266,8 @@ bool ParameterTypeNames(TypeList<Args...>, std::vector<std::string>& names)
 {
 	bool known = true;
 	bool first = true;
-	auto add = [&](auto tag)
+	// Unused when there are no arguments
+	[[maybe_unused]] auto add = [&](auto tag)
 	{
 		using T = std::decay_t<typename decltype(tag)::Type>;
 		if constexpr (std::is_same_v<T, sol::this_state>)
