@@ -178,6 +178,23 @@ std::optional<std::wstring> FileDialog::SaveAs(const wchar_t *title, const std::
 
 #include <linux/limits.h>
 
+// Decodes UTF-8 into UTF-32 wchar_t
+static std::wstring Utf8ToWide(const std::string& utf8)
+{
+	std::wstring result;
+	for (size_t i = 0; i < utf8.size();)
+	{
+		unsigned char lead = (unsigned char)utf8[i];
+		size_t length = lead < 0x80 ? 1 : (lead >> 5) == 0x6 ? 2 : (lead >> 4) == 0xE ? 3 : 4;
+		wchar_t codePoint = length == 1 ? lead : length == 2 ? (lead & 0x1F) : length == 3 ? (lead & 0x0F) : (lead & 0x07);
+		for (size_t j = 1; j < length && i + j < utf8.size(); ++j)
+			codePoint = (codePoint << 6) | (utf8[i + j] & 0x3F);
+		result += codePoint;
+		i += length;
+	}
+	return result;
+}
+
 static std::wstring BuildZenityFilter(const std::vector<DialogFilterItem>& filters)
 {
 	std::wstring result;
@@ -223,7 +240,7 @@ std::optional<std::wstring> FileDialog::Open(const wchar_t *title, const std::ve
 		pclose(f);
 
 		if(!outputString.empty())
-			return std::wstring_convert<std::codecvt_utf8<wchar_t>>().from_bytes(outputString);
+			return Utf8ToWide(outputString);
 	}
 	return std::nullopt;
 }
@@ -293,7 +310,7 @@ std::optional<std::wstring> FileDialog::SaveAs(const wchar_t *title, const std::
 		pclose(f);
 
 		if(!outputString.empty())
-			return std::wstring_convert<std::codecvt_utf8<wchar_t>>().from_bytes(outputString);
+			return Utf8ToWide(outputString);
 	}
 
 	return std::nullopt;
