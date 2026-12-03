@@ -1919,8 +1919,8 @@ void StateMachineView::BuildGraph(Ref<StateMachine> stateMachine)
 		addEntry(key, BlackboardType::Vec2).vectorValue = Vector3f(value.x, value.y, 0.0f);
 	for (const auto& [key, value] : blackboard.getVector3s())
 		addEntry(key, BlackboardType::Vec3).vectorValue = value;
-	for (BlackboardEntry& entry : m_State.blackboard)
-		entry.trigger = entry.type == BlackboardType::Bool && stateMachine->GetTriggers().count(entry.key) > 0;
+	for (BlackboardEntry& blackboardEntry : m_State.blackboard)
+		blackboardEntry.trigger = blackboardEntry.type == BlackboardType::Bool && stateMachine->GetTriggers().count(blackboardEntry.key) > 0;
 	std::sort(m_State.blackboard.begin(), m_State.blackboard.end(), [](const BlackboardEntry& a, const BlackboardEntry& b) { return a.key < b.key; });
 
 	if (auto initial = ids.find(stateMachine->GetInitialState()); initial != ids.end())

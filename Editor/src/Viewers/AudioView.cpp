@@ -112,9 +112,9 @@ void AudioView::OnAttach()
 		}
 
 		float rms = 0.0f;
-		for (ma_uint64 i = 0; i < framesRead * channels; i += channels)
+		for (ma_uint64 sample = 0; sample < framesRead * channels; sample += channels)
 		{
-			rms += floatBuffer[i] * floatBuffer[i];
+			rms += floatBuffer[sample] * floatBuffer[sample];
 		}
 		rms = sqrt(rms / framesRead);
 		m_VolumeHistory[i] = rms;

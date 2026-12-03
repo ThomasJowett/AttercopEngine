@@ -894,7 +894,7 @@ void ViewportPanel::OnImGuiRender()
 				float viewportScaleX = m_ViewportSize.x / (float)WidgetComponent::s_referenceWidth;
 				float viewportScaleY = m_ViewportSize.y / (float)WidgetComponent::s_referenceHeight;
 
-				ImVec2 topLeft(m_ViewportSize.x * widgetComp->anchorLeft + window_pos.x, m_ViewportSize.y * widgetComp->anchorTop + window_pos.y);
+				ImVec2 anchorTopLeft(m_ViewportSize.x * widgetComp->anchorLeft + window_pos.x, m_ViewportSize.y * widgetComp->anchorTop + window_pos.y);
 				ImVec2 bottomLeft(m_ViewportSize.x * widgetComp->anchorLeft + window_pos.x, m_ViewportSize.y * widgetComp->anchorBottom + window_pos.y);
 				ImVec2 bottomRight(m_ViewportSize.x * widgetComp->anchorRight + window_pos.x, m_ViewportSize.y * widgetComp->anchorBottom + window_pos.y);
 				ImVec2 topRight(m_ViewportSize.x * widgetComp->anchorRight + window_pos.x, m_ViewportSize.y * widgetComp->anchorTop + window_pos.y);
@@ -941,7 +941,7 @@ void ViewportPanel::OnImGuiRender()
 				// Corner handles drag the anchor point they sit on (both axes at once).
 				struct CornerHandle { const char* id; ImVec2 pos; bool left, top; };
 				CornerHandle corners[] = {
-					{ "anchor_tl", topLeft, true, true },
+					{ "anchor_tl", anchorTopLeft, true, true },
 					{ "anchor_bl", bottomLeft, true, false },
 					{ "anchor_br", bottomRight, false, false },
 					{ "anchor_tr", topRight, false, true },
@@ -1041,7 +1041,7 @@ void ViewportPanel::OnImGuiRender()
 				trackHandle();
 				ImGui::PopID();
 
-				drawHandle(topLeft);
+				drawHandle(anchorTopLeft);
 				drawHandle(bottomLeft);
 				drawHandle(bottomRight);
 				drawHandle(topRight);
@@ -1189,7 +1189,6 @@ void ViewportPanel::HandleKeyboardInputs()
 		if (shift && ImGui::IsKeyPressed(ImGuiKey_Tab))
 		{
 			Application::GetWindow()->EnableCursor();
-			ImGuiIO& io = ImGui::GetIO();
 			io.ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
 			io.ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;
 			io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
@@ -1892,8 +1891,8 @@ void ViewportPanel::DrawSelectedLightArrows(Scene& scene, const ImVec2& windowPo
 		Colour colour;
 		if (const DirectionalLightComponent* light = entity.TryGetComponent<DirectionalLightComponent>())
 			colour = light->colour;
-		else if (const SpotLightComponent* light = entity.TryGetComponent<SpotLightComponent>())
-			colour = light->colour;
+		else if (const SpotLightComponent* spotLight = entity.TryGetComponent<SpotLightComponent>())
+			colour = spotLight->colour;
 		else
 			continue;
 		const ImU32 fill = ImGui::ColorConvertFloat4ToU32(ImVec4(colour.r, colour.g, colour.b, 1.0f));

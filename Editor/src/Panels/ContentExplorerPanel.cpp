@@ -1564,8 +1564,6 @@ void ContentExplorerPanel::OnImGuiRender()
 
 				float width = ImGui::GetWindowSize().x;
 
-				ImGuiStyle& style = ImGui::GetStyle();
-
 				m_NumBrowsingColumns = (int)(width / (thumbnailSize + (style.FramePadding.x * 2)));
 
 				if (m_NumBrowsingColumns == 0)
@@ -1585,10 +1583,10 @@ void ContentExplorerPanel::OnImGuiRender()
 						std::string dirName = SplitString(m_Dirs[i].string(), std::filesystem::path::preferred_separator).back();
 						ImGui::BeginGroup();
 
-						std::string id = ICON_FA_FOLDER_OPEN "##dir" + std::to_string(i);
+						std::string buttonId = ICON_FA_FOLDER_OPEN "##dir" + std::to_string(i);
 
 						ImGui::PushFont(Fonts::Icons);
-						if (ImGui::Button(id.c_str(), {thumbnailSize, thumbnailSize}))
+						if (ImGui::Button(buttonId.c_str(), {thumbnailSize, thumbnailSize}))
 						{
 							if (!ImGui::GetIO().KeyCtrl)
 							{

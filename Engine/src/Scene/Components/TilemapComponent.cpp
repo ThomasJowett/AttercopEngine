@@ -182,13 +182,15 @@ void TilemapComponent::Rebuild()
 		}
 		else if (orient == Orientation::isometric)
 		{
-			//   0,0
-			//    /\
-			//   /\/\
-			// Y/\/\/\ X
-			//  \/\/\/
-			//   \/\/
-			//    \/
+			/*
+			   0,0
+			    /\
+			   /\/\
+			 Y/\/\/\ X
+			  \/\/\/
+			   \/\/
+			    \/
+			*/
 
 			Vector2f positions[4] = {
 					{ 0.0f, 0.0f },
