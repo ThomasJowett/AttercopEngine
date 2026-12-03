@@ -113,7 +113,7 @@ namespace RigidBody2DComponentReflection
 		REFLECT_LUA_FUNCTION(SetTransform, "Teleport the body to a position and angle (radians)")
 		REFLECT_LUA_FUNCTION_CUSTOM("GetTransform", "Get the body's position and angle (radians) as two return values", [](Self& c) {
 			Vector2f position;
-			float rotation;
+			float rotation = 0.0f;
 			c.GetTransform(position, rotation);
 			return std::make_tuple(position, rotation);
 		})
