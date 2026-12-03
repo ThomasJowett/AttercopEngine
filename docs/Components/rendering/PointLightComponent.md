@@ -29,6 +29,4 @@ Saved as a `<PointLight>` element inside the entity's `<Entity>` element. Attrib
 | `Range` | attribute | float, metres (world units) where the light reaches zero | `10` |
 | `CastShadows` | attribute | bool; saved, but shadows aren't drawn yet | `true` |
 
-0.0.3's `Attenuation` is dropped when an older scene is opened.
-
 --8<-- "LuaAPI/_fragments/PointLightComponent.md"

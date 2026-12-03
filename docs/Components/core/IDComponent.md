@@ -10,7 +10,7 @@ it's the way to refer to an entity in a save file or across a scene reload.
 
 ```xml
 <Entity Name="Player" ID="9642493918600844417-5194653471942092966">
-    ...
+    <!-- components -->
 </Entity>
 ```
 
