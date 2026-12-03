@@ -1473,5 +1473,5 @@ const Renderer2D::Stats& Renderer2D::GetStats()
 
 void Renderer2D::ResetStats()
 {
-	memset(&s_Data.statistics, 0, sizeof(Stats));
+	s_Data.statistics = Stats();
 }
