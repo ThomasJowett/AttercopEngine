@@ -264,9 +264,23 @@ void SceneHistory::Add(Scene& scene, Scope<SceneCommand> command, SelectionState
 	m_Steps.push_back(std::move(step));
 	m_Position = m_Steps.size();
 
-	// Over budget drops the oldest steps, always keeping the newest
+	// Always keeps the newest
+	DropOldest(m_Steps.size() - 1);
+
+	UpdateDirty(scene);
+}
+
+void SceneHistory::SetBudget(size_t budget)
+{
+	m_Budget = budget;
+	// Only done steps; the redo tail stays
+	DropOldest(m_Position);
+}
+
+void SceneHistory::DropOldest(size_t most)
+{
 	size_t dropped = 0;
-	while (m_Size > m_Budget && m_Steps.size() - dropped > 1)
+	while (m_Size > m_Budget && dropped < most)
 	{
 		m_Size -= m_Steps[dropped].size;
 		m_BaseId = m_Steps[dropped].id;
@@ -279,8 +293,6 @@ void SceneHistory::Add(Scene& scene, Scope<SceneCommand> command, SelectionState
 		m_DroppedCount += dropped;
 		m_Trimmed = true;
 	}
-
-	UpdateDirty(scene);
 }
 
 uint64_t SceneHistory::CurrentId() const

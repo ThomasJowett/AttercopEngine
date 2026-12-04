@@ -2224,3 +2224,42 @@ TEST_CASE("Clear History keeps an unsaved scene unsaved")
 		CHECK_FALSE(history.IsAtSavedPoint());
 	}
 }
+
+TEST_CASE("Lowering the memory budget drops the oldest done steps at once")
+{
+	RegisterComponents();
+	Scene scene("");
+	std::vector<std::string> log;
+	SceneHistory history(1000);
+	for (const char* name : { "1", "2", "3", "4" })
+		history.Push(scene, CreateScope<SizedCommand>(name, 30, log));
+	CHECK(history.GetBudget() == 1000);
+
+	SUBCASE("down to what fits")
+	{
+		history.SetBudget(70);
+		CHECK(history.GetStepCount() == 2);
+		CHECK(history.GetSize() == 60);
+		CHECK(history.GetPosition() == 2);
+		CHECK_FALSE(history.StartsAtOpen());
+		history.JumpTo(scene, 0);
+		CHECK(log == std::vector<std::string>{ "undo 4", "undo 3" });
+	}
+
+	SUBCASE("the redo tail is kept")
+	{
+		history.JumpTo(scene, 1);
+		log.clear();
+		history.SetBudget(10);
+		CHECK(history.GetStepCount() == 3);
+		CHECK(history.GetPosition() == 0);
+		history.JumpTo(scene, 3);
+		CHECK(log == std::vector<std::string>{ "redo 2", "redo 3", "redo 4" });
+	}
+
+	SUBCASE("raising it drops nothing")
+	{
+		history.SetBudget(5000);
+		CHECK(history.GetStepCount() == 4);
+	}
+}
