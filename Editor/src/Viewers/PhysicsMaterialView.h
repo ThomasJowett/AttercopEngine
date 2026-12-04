@@ -18,7 +18,8 @@ public:
 
 	virtual void OnAttach() override;
 	virtual void OnImGuiRender() override;
-	
+	virtual void OnFileRenamed(const std::filesystem::path& newPath) override;
+
 	// Inherited via ISaveable
 	virtual void Save() override;
 	virtual void SaveAs() override;
@@ -46,12 +47,16 @@ private:
 
 	State CaptureState() const;
 	void ApplyState(const State& state);
+	// Puts back what's saved, with a new history
+	void DiscardEdits();
 	// Commits the open edit once no item is active
 	void CloseEdit(bool force = false);
 
 	bool* m_Show;
 
 	Ref<PhysicsMaterial> m_PhysicsMaterial;
+	// The copy the viewer edits; the cached asset changes on save
+	Ref<PhysicsMaterial> m_LocalMaterial;
 
 	DocumentHistory<State> m_History;
 };

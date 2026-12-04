@@ -23,6 +23,7 @@ void PhysicsMaterialView::OnAttach()
 		*m_Show = false;
 		return;
 	}
+	m_LocalMaterial = CreateRef<PhysicsMaterial>(*m_PhysicsMaterial);
 	m_History.Reset(CaptureState());
 }
 
@@ -31,7 +32,34 @@ void PhysicsMaterialView::OnImGuiRender()
 	CloseEdit();
 
 	if (!*m_Show)
+	{
+		if (NeedsSaving())
+			ImGui::OpenPopup(GetPopupName("Save Prompt").c_str());
+
+		if (ImGui::BeginPopupModal(GetPopupName("Save Prompt").c_str()))
+		{
+			ImGui::TextUnformatted("Save unsaved changes?");
+			if (ImGui::Button("Save"))
+			{
+				Save();
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::SameLine();
+			if (ImGui::Button("Don't Save"))
+			{
+				DiscardEdits();
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::SameLine();
+			if (ImGui::Button("Cancel"))
+			{
+				*m_Show = true;
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::EndPopup();
+		}
 		return;
+	}
 	ImGuiWindowFlags flags = ImGuiWindowFlags_MenuBar;
 
 	if (NeedsSaving())
@@ -58,24 +86,24 @@ void PhysicsMaterialView::OnImGuiRender()
 			ImGui::EndMenuBar();
 		}
 
-		if (float density = m_PhysicsMaterial->GetDensity(); ImGui::DragFloat("Density", &density, 0.001f, 0.0f, 100.0f))
+		if (float density = m_LocalMaterial->GetDensity(); ImGui::DragFloat("Density", &density, 0.001f, 0.0f, 100.0f))
 		{
-			m_PhysicsMaterial->SetDensity(density);
+			m_LocalMaterial->SetDensity(density);
 			m_History.Changed();
 		}
 		ImGui::Tooltip("The substance's mass per unit of volume");
 
 
-		if (float friction = m_PhysicsMaterial->GetFriction(); ImGui::DragFloat("Friction", &friction, 0.001f, 0.0f, 1.0f))
+		if (float friction = m_LocalMaterial->GetFriction(); ImGui::DragFloat("Friction", &friction, 0.001f, 0.0f, 1.0f))
 		{
-			m_PhysicsMaterial->SetFriction(friction);
+			m_LocalMaterial->SetFriction(friction);
 			m_History.Changed();
 		}
 		ImGui::Tooltip("The force between two surfaces that are sliding, or trying to slide, across each other");
 
-		if (float restitution = m_PhysicsMaterial->GetRestitution(); ImGui::DragFloat("Restitution", &restitution, 0.001f, 0.0f, 1.0f))
+		if (float restitution = m_LocalMaterial->GetRestitution(); ImGui::DragFloat("Restitution", &restitution, 0.001f, 0.0f, 1.0f))
 		{
-			m_PhysicsMaterial->SetRestitution(restitution);
+			m_LocalMaterial->SetRestitution(restitution);
 			m_History.Changed();
 		}
 		ImGui::Tooltip("The restoration of an objects speed after a collision");
@@ -86,7 +114,15 @@ void PhysicsMaterialView::OnImGuiRender()
 void PhysicsMaterialView::Save()
 {
 	CloseEdit(true);
-	m_PhysicsMaterial->Save();
+	if (!m_LocalMaterial->Save())
+	{
+		CLIENT_ERROR("Could not save physics material {0}", m_Filepath);
+		return;
+	}
+	// The cached asset that scenes use takes the saved values
+	m_PhysicsMaterial->SetDensity(m_LocalMaterial->GetDensity());
+	m_PhysicsMaterial->SetFriction(m_LocalMaterial->GetFriction());
+	m_PhysicsMaterial->SetRestitution(m_LocalMaterial->GetRestitution());
 	m_History.MarkSaved();
 
 	WebProject::Sync();
@@ -105,17 +141,33 @@ void PhysicsMaterialView::SaveAs()
 		if (!FollowSaveAs(newPath))
 			return;
 
-		// The edits go to the new file; the original goes back to what was saved
+		// The edits go to the new file; the original keeps what was saved
 		CloseEdit(true);
-		m_PhysicsMaterial->SaveAs(m_Filepath);
-		m_PhysicsMaterial->Reload();
+		m_LocalMaterial->SetCopyFilepath(m_Filepath);
+		if (!m_LocalMaterial->Save())
+			CLIENT_ERROR("Could not save physics material {0}", m_Filepath);
 		m_PhysicsMaterial = AssetManager::GetAsset<PhysicsMaterial>(m_Filepath);
 		m_PhysicsMaterial->Reload();
+		m_LocalMaterial = CreateRef<PhysicsMaterial>(*m_PhysicsMaterial);
 		m_History.Reset(CaptureState());
 		m_History.MarkSaved();
 
 		WebProject::Sync();
 	}
+}
+
+void PhysicsMaterialView::OnFileRenamed(const std::filesystem::path& newPath)
+{
+	View::OnFileRenamed(newPath);
+	if (m_LocalMaterial && m_PhysicsMaterial)
+		m_LocalMaterial->SetCopyFilepath(m_PhysicsMaterial->GetFilepath());
+}
+
+void PhysicsMaterialView::DiscardEdits()
+{
+	m_LocalMaterial = CreateRef<PhysicsMaterial>(*m_PhysicsMaterial);
+	m_History = {};
+	m_History.Reset(CaptureState());
 }
 
 void PhysicsMaterialView::Undo(int asteps)
@@ -144,18 +196,18 @@ bool PhysicsMaterialView::CanRedo() const
 
 PhysicsMaterialView::State PhysicsMaterialView::CaptureState() const
 {
-	return { m_PhysicsMaterial->GetDensity(), m_PhysicsMaterial->GetFriction(), m_PhysicsMaterial->GetRestitution() };
+	return { m_LocalMaterial->GetDensity(), m_LocalMaterial->GetFriction(), m_LocalMaterial->GetRestitution() };
 }
 
 void PhysicsMaterialView::ApplyState(const State& state)
 {
-	m_PhysicsMaterial->SetDensity(state.density);
-	m_PhysicsMaterial->SetFriction(state.friction);
-	m_PhysicsMaterial->SetRestitution(state.restitution);
+	m_LocalMaterial->SetDensity(state.density);
+	m_LocalMaterial->SetFriction(state.friction);
+	m_LocalMaterial->SetRestitution(state.restitution);
 }
 
 void PhysicsMaterialView::CloseEdit(bool force)
 {
-	if (m_PhysicsMaterial && m_History.IsEditing() && (force || !ImGui::IsAnyItemActive()))
+	if (m_LocalMaterial && m_History.IsEditing() && (force || !ImGui::IsAnyItemActive()))
 		m_History.Close(CaptureState());
 }
