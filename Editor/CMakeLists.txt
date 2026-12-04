@@ -92,6 +92,10 @@ if(APPLE)
 
 else()
     add_executable(Editor ${SOURCES} ${HEADERS} Icon.ico ${RESOURCE_FILES} ${DATA_FILES})
+    # Attercop.exe on Windows and Attercop on Linux; the web build keeps Editor.html
+    if(NOT EMSCRIPTEN)
+        set_target_properties(Editor PROPERTIES OUTPUT_NAME "Attercop")
+    endif()
 endif()
 
 file(GLOB FONT_SOURCES "src/Fonts/*.cpp")
