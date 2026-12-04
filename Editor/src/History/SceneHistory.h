@@ -5,6 +5,7 @@
 #include "Selection/EntitySelection.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -50,6 +51,8 @@ public:
 	bool IsEnabled() const { return m_Enabled; }
 
 	void Clear();
+	// Drops every step, as the History panel's Clear History does; an unsaved scene stays unsaved
+	void ClearSteps(Scene& scene);
 
 	// Everything pushed or ended until the matching EndGroup is one step; nested groups join the outer one
 	void BeginGroup(Scene& scene, const std::string& name);
@@ -59,6 +62,18 @@ public:
 	size_t GetStepCount() const { return m_Steps.size(); }
 	// Steps that are done, the rest can be redone
 	size_t GetPosition() const { return m_Position; }
+	// The name of a kept step, oldest first
+	std::string GetStepName(size_t index) const;
+	// The step Undo takes back, the open one if there is one; empty if there's none
+	std::string GetUndoName() const;
+	// The step Redo does again; empty if there's none
+	std::string GetRedoName() const;
+	// Closes the open step, then undoes or redoes every step to the position, which counts the kept steps done
+	void JumpTo(Scene& scene, size_t position);
+	// The position the saved file matches; nullopt if that step was dropped or a change has no step
+	std::optional<size_t> GetSavedPosition() const;
+	// False once older steps were dropped or cleared, so position 0 isn't the scene as it was opened
+	bool StartsAtOpen() const { return !m_Trimmed; }
 	// Bytes held by all steps
 	size_t GetSize() const { return m_Size; }
 	// The same id means the same recorded state of the scene, after undo and redo too
@@ -92,6 +107,9 @@ private:
 	uint64_t m_BaseId = 0;
 	uint64_t m_SavedId = 0;
 	bool m_UnrecordedChange = false;
+	// Steps dropped from the front over the history's life
+	size_t m_DroppedCount = 0;
+	bool m_Trimmed = false;
 
 	EntitySelection* m_Selection = nullptr;
 
