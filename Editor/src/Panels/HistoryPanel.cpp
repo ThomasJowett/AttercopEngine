@@ -7,9 +7,24 @@
 #include "History/SceneHistory.h"
 #include "ImGui/ImGuiUtilities.h"
 #include "Scene/SceneManager.h"
+#include "Core/Settings.h"
+
+#include <algorithm>
 
 #include <optional>
 #include <string>
+
+static constexpr const char* s_BudgetSection = "Editor";
+static constexpr const char* s_BudgetKey = "Undo_Memory_MB";
+static constexpr int s_MinBudgetMB = 1;
+static constexpr int s_MaxBudgetMB = 4096;
+static constexpr size_t s_Megabyte = 1024 * 1024;
+
+size_t HistoryPanel::LoadBudget()
+{
+	Settings::SetDefaultInt(s_BudgetSection, s_BudgetKey, (int)(SceneHistory::DefaultBudget / s_Megabyte));
+	return (size_t)std::clamp(Settings::GetInt(s_BudgetSection, s_BudgetKey), s_MinBudgetMB, s_MaxBudgetMB) * s_Megabyte;
+}
 
 HistoryPanel::HistoryPanel(bool* show, Ref<SceneHistory> history)
 	:Layer("History"), m_Show(show), m_History(history)
@@ -44,6 +59,7 @@ void HistoryPanel::OnImGuiRender()
 		ImGui::SameLine();
 		ImGui::TextDisabled("Off while the scene runs");
 	}
+	DrawMemory();
 	ImGui::Separator();
 
 	const size_t stepCount = history.GetStepCount();
@@ -102,4 +118,28 @@ void HistoryPanel::OnImGuiRender()
 	ImGui::EndChild();
 
 	ImGui::End();
+}
+
+void HistoryPanel::DrawMemory()
+{
+	const size_t used = m_History->GetSize();
+	if (used < 1024)
+		ImGui::Text("Using %u bytes of", (unsigned)used);
+	else if (used < s_Megabyte)
+		ImGui::Text("Using %.1f KB of", (double)used / 1024.0);
+	else
+		ImGui::Text("Using %.1f MB of", (double)used / (double)s_Megabyte);
+	ImGui::SameLine();
+
+	int budget = (int)(m_History->GetBudget() / s_Megabyte);
+	ImGui::SetNextItemWidth(ImGui::CalcTextSize("00000").x + ImGui::GetFrameHeight() * 2.0f);
+	ImGui::InputInt("MB##Budget", &budget, 16, 64);
+	ImGui::Tooltip("The most memory undo steps can use; the oldest steps are dropped past it");
+	// Applied once typing ends, so a half-typed number doesn't drop steps
+	if (ImGui::IsItemDeactivatedAfterEdit() || (ImGui::IsItemEdited() && !ImGui::IsItemActive()))
+	{
+		budget = std::clamp(budget, s_MinBudgetMB, s_MaxBudgetMB);
+		m_History->SetBudget((size_t)budget * s_Megabyte);
+		Settings::SetInt(s_BudgetSection, s_BudgetKey, budget);
+	}
 }

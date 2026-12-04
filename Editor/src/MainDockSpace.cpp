@@ -151,6 +151,7 @@ void MainDockSpace::OnAttach()
 	m_ShowHierarchy = Settings::GetBool("Windows", "Hierarchy");
 	m_ShowFindInFiles = Settings::GetBool("Windows", "FindInFiles");
 	m_ShowHistory = Settings::GetBool("Windows", "History");
+	m_History->SetBudget(HistoryPanel::LoadBudget());
 	m_ShowErrorList = Settings::GetBool("Windows", "ErrorList");
 
 	m_ShowPlayPauseToolbar = Settings::GetBool("Toolbars", "PlayPause");

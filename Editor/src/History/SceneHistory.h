@@ -78,7 +78,9 @@ public:
 	size_t GetSize() const { return m_Size; }
 	// The same id means the same recorded state of the scene, after undo and redo too
 	uint64_t GetStateId() const { return CurrentId(); }
-	void SetBudget(size_t budget) { m_Budget = budget; }
+	// Over the new budget drops the oldest done steps
+	void SetBudget(size_t budget);
+	size_t GetBudget() const { return m_Budget; }
 
 private:
 	struct Step
@@ -93,6 +95,8 @@ private:
 	// Adds a finished command to the open group, or as a new step
 	void Record(Scene& scene, Scope<SceneCommand> command, SelectionState before);
 	void Add(Scene& scene, Scope<SceneCommand> command, SelectionState before);
+	// Drops the oldest steps while over budget, at most the given number
+	void DropOldest(size_t most);
 	SelectionState CaptureSelection() const;
 	uint64_t CurrentId() const;
 	void UpdateDirty(Scene& scene) const;

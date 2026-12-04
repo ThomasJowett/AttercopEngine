@@ -17,7 +17,12 @@ public:
 
 	void OnImGuiRender() override;
 
+	// The memory limit saved in the editor settings, in bytes
+	static size_t LoadBudget();
+
 private:
+	void DrawMemory();
+
 	bool* m_Show;
 	Ref<SceneHistory> m_History;
 
