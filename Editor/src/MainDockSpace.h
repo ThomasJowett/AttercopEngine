@@ -61,6 +61,7 @@ private:
 	bool m_ShowHierarchy;
 	bool m_ShowContentExplorer;
 	bool m_ShowJoystickInfo;
+	bool m_ShowHistory;
 	bool m_ShowTilemapEditor;
 
 	bool m_ShowAssetPacker = false;

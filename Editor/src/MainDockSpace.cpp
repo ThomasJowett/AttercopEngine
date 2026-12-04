@@ -30,6 +30,7 @@
 #include "Panels/ConsolePanel.h"
 #include "Panels/ErrorListPanel.h"
 #include "Panels/FindInFilesPanel.h"
+#include "Panels/HistoryPanel.h"
 #include "Toolbars/PlayPauseToolbar.h"
 
 #include "Interfaces/ICopyable.h"
@@ -55,6 +56,18 @@
 #include "ImGui/ImGuiShortcut.h"
 
 std::weak_ptr<Layer> MainDockSpace::s_CurrentlyFocusedPanel;
+
+// A step's name cut to fit the Edit menu, on a UTF-8 character boundary
+static std::string MenuStepName(const std::string& name)
+{
+	constexpr size_t maxLength = 40;
+	if (name.size() <= maxLength)
+		return name;
+	size_t length = maxLength;
+	while (length > 0 && (static_cast<unsigned char>(name[length]) & 0xC0) == 0x80)
+		--length;
+	return name.substr(0, length) + "...";
+}
 
 // Whether a save or load is of the scene's own file
 static bool IsSceneFile(const Scene& scene, std::filesystem::path path)
@@ -113,6 +126,7 @@ void MainDockSpace::OnAttach()
 	Settings::SetDefaultBool("Windows", "Properties", m_ShowProperties);
 	Settings::SetDefaultBool("Windows", "ErrorList", m_ShowErrorList);
 	Settings::SetDefaultBool("Windows", "FindInFiles", m_ShowFindInFiles);
+	Settings::SetDefaultBool("Windows", "History", m_ShowHistory);
 	Settings::SetDefaultBool("Windows", "EditorPreferences", m_ShowEditorPreferences);
 	Settings::SetDefaultBool("Windows", "ProjectSettings", m_ShowProjectSettings);
 	Settings::SetDefaultBool("Windows", "InputMappings", m_ShowInputMappings);
@@ -136,6 +150,7 @@ void MainDockSpace::OnAttach()
 	m_ShowProperties = Settings::GetBool("Windows", "Properties");
 	m_ShowHierarchy = Settings::GetBool("Windows", "Hierarchy");
 	m_ShowFindInFiles = Settings::GetBool("Windows", "FindInFiles");
+	m_ShowHistory = Settings::GetBool("Windows", "History");
 	m_ShowErrorList = Settings::GetBool("Windows", "ErrorList");
 
 	m_ShowPlayPauseToolbar = Settings::GetBool("Toolbars", "PlayPause");
@@ -155,6 +170,7 @@ void MainDockSpace::OnAttach()
 	m_ErrorList = CreateRef<ErrorListPanel>(&m_ShowErrorList);
 	Application::GetLayerStack().AddOverlay(m_ErrorList);
 	Application::GetLayerStack().AddOverlay(CreateRef<FindInFilesPanel>(&m_ShowFindInFiles));
+	Application::GetLayerStack().AddOverlay(CreateRef<HistoryPanel>(&m_ShowHistory, m_History));
 	Ref<HierarchyPanel> hierarchyPanel = CreateRef<HierarchyPanel>(&m_ShowHierarchy, m_History, m_Selection);
 	m_HierarchyPanel = hierarchyPanel;
 	Application::GetLayerStack().AddOverlay(hierarchyPanel);
@@ -199,6 +215,7 @@ void MainDockSpace::OnDetach()
 	Settings::SetBool("Windows", "Properties", m_ShowProperties);
 	Settings::SetBool("Windows", "ErrorList", m_ShowErrorList);
 	Settings::SetBool("Windows", "FindInFiles", m_ShowFindInFiles);
+	Settings::SetBool("Windows", "History", m_ShowHistory);
 
 #ifdef DEBUG
 	Settings::SetBool("Windows", "ImGuiDemo", m_ShowImGuiDemo);
@@ -429,14 +446,27 @@ void MainDockSpace::OnImGuiRender()
 			const bool undoable = iUndo ? iUndo->CanUndo() : m_History->CanUndo();
 			const bool redoable = iUndo ? iUndo->CanRedo() : m_History->CanRedo();
 
-			if (ImGui::MenuItem(ICON_FA_ROTATE_LEFT" Undo", ShortcutLabel("Z").c_str(), nullptr, undoable))
+			// The scene's steps are named, a viewer's aren't
+			std::string undoLabel = ICON_FA_ROTATE_LEFT" Undo";
+			std::string redoLabel = ICON_FA_ROTATE_RIGHT" Redo";
+			if (!iUndo)
+			{
+				if (std::string name = m_History->GetUndoName(); undoable && !name.empty())
+					undoLabel += " " + MenuStepName(name);
+				if (std::string name = m_History->GetRedoName(); redoable && !name.empty())
+					redoLabel += " " + MenuStepName(name);
+			}
+			undoLabel += "###Undo";
+			redoLabel += "###Redo";
+
+			if (ImGui::MenuItem(undoLabel.c_str(), ShortcutLabel("Z").c_str(), nullptr, undoable))
 			{
 				if (iUndo)
 					iUndo->Undo();
 				else
 					UndoScene();
 			}
-			if (ImGui::MenuItem(ICON_FA_ROTATE_RIGHT" Redo", ShortcutLabel("Y", "Shift + Z").c_str(), nullptr, redoable))
+			if (ImGui::MenuItem(redoLabel.c_str(), ShortcutLabel("Y", "Shift + Z").c_str(), nullptr, redoable))
 			{
 				if (iUndo)
 					iUndo->Redo();
@@ -481,6 +511,7 @@ void MainDockSpace::OnImGuiRender()
 			ImGui::MenuItem(ICON_FA_CIRCLE_XMARK" Error List", "", &m_ShowErrorList);
 			ImGui::MenuItem(ICON_FA_CLIPBOARD_LIST" Task List", "", &m_ShowTaskList, false);//TODO: Create Task List ImguiPanel
 			ImGui::MenuItem(ICON_FA_GAMEPAD" Joystick Info", "", &m_ShowJoystickInfo);
+			ImGui::MenuItem(ICON_FA_CLOCK_ROTATE_LEFT" History", "", &m_ShowHistory);
 #ifdef DEBUG
 			ImGui::MenuItem("ImGui Demo", "", &m_ShowImGuiDemo);
 #endif // DEBUG
@@ -572,6 +603,7 @@ void MainDockSpace::ShowDefaultWindows()
 	m_ShowErrorList = true;
 	m_ShowFindInFiles = false;
 	m_ShowJoystickInfo = false;
+	m_ShowHistory = false;
 }
 
 // Floating windows aren't docked here, they centre themselves with ImGui::CentreNextWindowOnFirstUse
