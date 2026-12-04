@@ -524,9 +524,9 @@ void AssetPacker::ExportGameToAppBundle()
 	m_CurrentStage = Stage::ExportingGame;
 	m_Progress.store(0.0f);
 
-	// Application::GetWorkingDirectory() already resolves to Editor.app/Contents/Resources on
+	// Application::GetWorkingDirectory() already resolves to Attercop.app/Contents/Resources on
 	// macOS, and Editor/CMakeLists.txt copies the built Runtime.app straight into that directory
-	// (see "Copying Runtime.app into Editor.app bundle") - no extra "Resources" path segment.
+	// (see "Copying Runtime.app into the Attercop.app bundle") - no extra "Resources" path segment.
 	std::filesystem::path runtimeTemplate = Application::GetWorkingDirectory() / "Runtime.app";
 	std::filesystem::path destinationBundle = m_ExportDirectory / (m_GameName.stem().string() + ".app");
 

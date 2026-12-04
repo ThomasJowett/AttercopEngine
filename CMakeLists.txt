@@ -5,7 +5,14 @@ if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version" FORCE)
 endif()
 
-project(Attercop)
+# The version comes from Version.h, so the macOS bundles report the release they're built from
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/Engine/src/Core/Version.h" ATTERCOP_VERSION_LINES REGEX "^#define VERSION_(MAJOR|MINOR|PATCH) ")
+foreach(part MAJOR MINOR PATCH)
+    string(REGEX REPLACE ".*#define VERSION_${part} ([0-9]+).*" "\\1" ATTERCOP_VERSION_${part} "${ATTERCOP_VERSION_LINES}")
+endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Engine/src/Core/Version.h")
+
+project(Attercop VERSION ${ATTERCOP_VERSION_MAJOR}.${ATTERCOP_VERSION_MINOR}.${ATTERCOP_VERSION_PATCH})
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

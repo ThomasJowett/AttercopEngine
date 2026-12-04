@@ -66,7 +66,7 @@ jobs:
               (cd dist && 7z a "$name.zip" "$name" > /dev/null)
               ;;
             macOS)
-              ditto -c -k --keepParent build/Editor/Editor.app "dist/$name.zip"
+              ditto -c -k --keepParent build/Editor/Attercop.app "dist/$name.zip"
               ;;
             Linux)
               cp -r build/Editor/Release "dist/$name"

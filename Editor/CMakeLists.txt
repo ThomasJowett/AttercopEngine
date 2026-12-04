@@ -77,12 +77,14 @@ if(APPLE)
 
     add_executable(Editor MACOSX_BUNDLE ${SOURCES} ${HEADERS} ${EDITOR_ICON} ${DATA_FILES})
 
+    # Attercop.app in Finder, with Attercop as the executable inside it
     set_target_properties(Editor PROPERTIES 
         BUNDLE True
+        OUTPUT_NAME "Attercop"
         MACOSX_BUNDLE_GUI_IDENTIFIER "com.Jowett.Thomas.Editor"
         MACOSX_BUNDLE_BUNDLE_NAME "Attercop Editor"
-        MACOSX_BUNDLE_BUNDLE_VERSION "0.0.3"
-        MACOSX_BUNDLE_SHORT_VERSION_STRING "0.0.3"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${Attercop_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${Attercop_VERSION}"
         XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_CURRENT_SOURCE_DIR}/entitlements.plist"
         BUILD_WITH_INSTALL_RPATH TRUE
         INSTALL_RPATH "@executable_path"
@@ -183,18 +185,18 @@ if(APPLE)
 
     # A POST_BUILD command on the Editor target only reruns when Editor's own sources change,
     # not when Runtime's do - a Runtime-only rebuild used to leave a stale Runtime.app sitting
-    # inside Editor.app. A stamp file tracked as this custom command's OUTPUT, depending on
+    # inside Attercop.app. A stamp file tracked as this custom command's OUTPUT, depending on
     # Runtime's actual binary as an input, reruns the copy whenever Runtime.app itself is newer,
-    # regardless of what triggered the build. Editor.app's own location is written as a plain
-    # path (matching the target name/RUNTIME_OUTPUT_DIRECTORY above) rather than via
+    # regardless of what triggered the build. Attercop.app's own location is written as a plain
+    # path (matching the OUTPUT_NAME/RUNTIME_OUTPUT_DIRECTORY above) rather than via
     # $<TARGET_BUNDLE_CONTENT_DIR:Editor> - referencing Editor's target here at all, genex or
     # not, makes CMake add an implicit dependency on it, which cycles against Editor depending
     # on this copy target below.
     get_property(IS_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
     if(IS_MULTI_CONFIG)
-        set(EDITOR_BUNDLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/Editor.app")
+        set(EDITOR_BUNDLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/Attercop.app")
     else()
-        set(EDITOR_BUNDLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/Editor.app")
+        set(EDITOR_BUNDLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/Attercop.app")
     endif()
 
     set(RUNTIME_COPY_STAMP "${CMAKE_CURRENT_BINARY_DIR}/RuntimeCopied.stamp")
@@ -205,9 +207,9 @@ if(APPLE)
             "${EDITOR_BUNDLE_DIR}/Contents/Resources/Runtime.app"
         COMMAND ${CMAKE_COMMAND} -E touch "${RUNTIME_COPY_STAMP}"
         DEPENDS Runtime "$<TARGET_FILE:Runtime>"
-        COMMENT "Copying Runtime.app into Editor.app bundle"
+        COMMENT "Copying Runtime.app into the Attercop.app bundle"
     )
-    # copy_directory creates its destination as needed, so this doesn't need Editor.app to exist
+    # copy_directory creates its destination as needed, so this doesn't need Attercop.app to exist
     # first - Editor depending on this target (rather than the other way around) just guarantees
     # it's present by the time a build of Editor finishes, however Editor is invoked (`--target
     # Editor` alone included, not just a default/"all" build).
