@@ -3,6 +3,8 @@
 #include "History/HistoryCommands.h"
 #include "Scene/Scene.h"
 
+#include <algorithm>
+
 SceneHistory::SceneHistory(size_t budget)
 	: m_Budget(budget)
 {
@@ -139,6 +141,71 @@ void SceneHistory::Clear()
 	m_OpenKey = EditKey();
 	m_Group.reset();
 	m_GroupDepth = 0;
+	m_Trimmed = false;
+}
+
+void SceneHistory::ClearSteps(Scene& scene)
+{
+	if (!m_Enabled || IsGrouping())
+		return;
+
+	End(scene);
+	const bool unsaved = !IsAtSavedPoint() || scene.IsDirty();
+	Clear();
+	m_Trimmed = true;
+	if (unsaved)
+		MarkUnrecordedChange();
+	UpdateDirty(scene);
+}
+
+std::string SceneHistory::GetStepName(size_t index) const
+{
+	return index < m_Steps.size() ? m_Steps[index].command->GetName() : std::string();
+}
+
+std::string SceneHistory::GetUndoName() const
+{
+	if (!m_Enabled)
+		return {};
+	if (m_OpenCommand)
+		return m_OpenCommand->GetName();
+	return m_Position > 0 ? GetStepName(m_Position - 1) : std::string();
+}
+
+std::string SceneHistory::GetRedoName() const
+{
+	return m_Enabled ? GetStepName(m_Position) : std::string();
+}
+
+void SceneHistory::JumpTo(Scene& scene, size_t position)
+{
+	if (!m_Enabled || IsGrouping())
+		return;
+
+	// Closing the open step can drop the oldest steps, which moves every position back
+	const size_t droppedBefore = m_DroppedCount;
+	End(scene);
+	const size_t dropped = m_DroppedCount - droppedBefore;
+	position = std::min(position > dropped ? position - dropped : 0, m_Steps.size());
+
+	while (m_Position > position)
+		Undo(scene);
+	while (m_Position < position)
+		Redo(scene);
+}
+
+std::optional<size_t> SceneHistory::GetSavedPosition() const
+{
+	if (m_UnrecordedChange)
+		return std::nullopt;
+	if (m_SavedId == m_BaseId)
+		return 0;
+	for (size_t i = 0; i < m_Steps.size(); ++i)
+	{
+		if (m_Steps[i].id == m_SavedId)
+			return i + 1;
+	}
+	return std::nullopt;
 }
 
 void SceneHistory::BeginGroup(Scene& scene, const std::string& name)
@@ -209,6 +276,8 @@ void SceneHistory::Add(Scene& scene, Scope<SceneCommand> command, SelectionState
 	{
 		m_Steps.erase(m_Steps.begin(), m_Steps.begin() + (std::ptrdiff_t)dropped);
 		m_Position -= dropped;
+		m_DroppedCount += dropped;
+		m_Trimmed = true;
 	}
 
 	UpdateDirty(scene);

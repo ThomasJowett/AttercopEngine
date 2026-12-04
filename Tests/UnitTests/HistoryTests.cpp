@@ -1910,3 +1910,317 @@ TEST_CASE("A document history keeps the current state as the next edit's before"
 	CHECK(history.GetCurrent() == 112);
 	CHECK(*history.Undo() == 110);
 }
+
+TEST_CASE("The names of the steps before and after the position")
+{
+	RegisterComponents();
+	Scene scene("");
+	std::vector<std::string> log;
+	SceneHistory history;
+	CHECK(history.GetUndoName().empty());
+	CHECK(history.GetRedoName().empty());
+
+	for (const char* name : { "A", "B", "C" })
+		history.Push(scene, CreateScope<SizedCommand>(name, 1, log));
+	CHECK(history.GetStepName(0) == "A");
+	CHECK(history.GetStepName(2) == "C");
+	CHECK(history.GetStepName(3).empty());
+
+	SUBCASE("at the end")
+	{
+		CHECK(history.GetUndoName() == "C");
+		CHECK(history.GetRedoName().empty());
+	}
+
+	SUBCASE("in the middle")
+	{
+		history.Undo(scene);
+		CHECK(history.GetUndoName() == "B");
+		CHECK(history.GetRedoName() == "C");
+	}
+
+	SUBCASE("at the start")
+	{
+		history.JumpTo(scene, 0);
+		CHECK(history.GetUndoName().empty());
+		CHECK(history.GetRedoName() == "A");
+	}
+
+	SUBCASE("an open step is the one undo takes back")
+	{
+		Entity entity = CreateMovable(scene, "Mover");
+		DragTo(history, entity, 2.0f);
+		const std::string open = history.GetUndoName();
+		CHECK_FALSE(open.empty());
+		history.End(scene);
+		CHECK(history.GetStepName(3) == open);
+	}
+
+	SUBCASE("none while the history is off")
+	{
+		history.Undo(scene);
+		history.SetEnabled(false);
+		CHECK(history.GetUndoName().empty());
+		CHECK(history.GetRedoName().empty());
+	}
+}
+
+TEST_CASE("Jumping over several steps undoes or redoes each one, with the selection")
+{
+	RegisterComponents();
+	Scene scene("");
+	Entity a = CreateMovable(scene, "A");
+	Entity b = CreateMovable(scene, "B");
+	Entity c = CreateMovable(scene, "C");
+	SceneHistory history;
+	EntitySelection selection;
+	history.SetSelection(&selection);
+
+	// Each step is made with its own entity selected
+	selection.Select(a.GetID());
+	PushMove(history, scene, a, 1.0f);
+	selection.Select(b.GetID());
+	PushMove(history, scene, b, 2.0f);
+	selection.Select(c.GetID());
+	PushMove(history, scene, c, 3.0f);
+
+	history.JumpTo(scene, 0);
+	CHECK(history.GetPosition() == 0);
+	CHECK(X(a) == 0.0f);
+	CHECK(X(b) == 0.0f);
+	CHECK(X(c) == 0.0f);
+	CHECK(selection.GetAll() == std::vector<Uuid>{ a.GetID() });
+
+	history.JumpTo(scene, 3);
+	CHECK(history.GetPosition() == 3);
+	CHECK(X(a) == 1.0f);
+	CHECK(X(b) == 2.0f);
+	CHECK(X(c) == 3.0f);
+	CHECK(selection.GetAll() == std::vector<Uuid>{ c.GetID() });
+
+	history.JumpTo(scene, 1);
+	CHECK(X(a) == 1.0f);
+	CHECK(X(b) == 0.0f);
+	CHECK(X(c) == 0.0f);
+	CHECK(selection.GetAll() == std::vector<Uuid>{ b.GetID() });
+
+	history.JumpTo(scene, 2);
+	CHECK(X(b) == 2.0f);
+	CHECK(X(c) == 0.0f);
+	CHECK(selection.GetAll() == std::vector<Uuid>{ b.GetID() });
+
+	// The same as stepping there one at a time
+	history.Undo(scene);
+	history.Undo(scene);
+	history.Redo(scene);
+	CHECK(history.GetPosition() == 1);
+	CHECK(selection.GetAll() == std::vector<Uuid>{ a.GetID() });
+	CHECK(X(a) == 1.0f);
+
+	SUBCASE("a position past the newest step stops there")
+	{
+		history.JumpTo(scene, 99);
+		CHECK(history.GetPosition() == 3);
+		CHECK(X(c) == 3.0f);
+	}
+}
+
+TEST_CASE("After a jump the scene is clean only at the saved step")
+{
+	RegisterComponents();
+	Scene scene("");
+	Entity entity = CreateMovable(scene, "Mover");
+	SceneHistory history;
+	CHECK(history.GetSavedPosition() == 0u);
+
+	PushMove(history, scene, entity, 1.0f);
+	PushMove(history, scene, entity, 2.0f);
+	Save(history, scene);
+	PushMove(history, scene, entity, 3.0f);
+	CHECK(history.GetSavedPosition() == 2u);
+	CHECK(scene.IsDirty());
+
+	history.JumpTo(scene, 0);
+	CHECK_FALSE(history.IsAtSavedPoint());
+	CHECK(scene.IsDirty());
+
+	history.JumpTo(scene, 2);
+	CHECK(history.IsAtSavedPoint());
+	CHECK_FALSE(scene.IsDirty());
+
+	history.JumpTo(scene, 3);
+	CHECK(scene.IsDirty());
+	CHECK(history.GetSavedPosition() == 2u);
+
+	SUBCASE("an unrecorded change matches no step")
+	{
+		history.MarkUnrecordedChange();
+		CHECK_FALSE(history.GetSavedPosition().has_value());
+		history.JumpTo(scene, 2);
+		CHECK(scene.IsDirty());
+	}
+}
+
+TEST_CASE("The saved step can be dropped by the budget or cut off by a new step")
+{
+	RegisterComponents();
+	Scene scene("");
+	std::vector<std::string> log;
+
+	SUBCASE("dropped by the budget")
+	{
+		SceneHistory history(100);
+		CHECK(history.StartsAtOpen());
+		history.MarkSaved();
+		for (int i = 0; i < 5; ++i)
+			history.Push(scene, CreateScope<SizedCommand>(std::to_string(i), 30, log));
+		CHECK_FALSE(history.StartsAtOpen());
+		CHECK_FALSE(history.GetSavedPosition().has_value());
+		history.JumpTo(scene, 0);
+		CHECK(scene.IsDirty());
+	}
+
+	SUBCASE("saved at the step just before the oldest kept one")
+	{
+		SceneHistory history(100);
+		history.Push(scene, CreateScope<SizedCommand>("1", 30, log));
+		Save(history, scene);
+		for (const char* name : { "2", "3", "4" })
+			history.Push(scene, CreateScope<SizedCommand>(name, 30, log));
+		REQUIRE(history.GetStepCount() == 3);
+		CHECK(history.GetSavedPosition() == 0u);
+		history.JumpTo(scene, 0);
+		CHECK_FALSE(scene.IsDirty());
+	}
+
+	SUBCASE("cut off by a new step after an undo")
+	{
+		SceneHistory history;
+		for (const char* name : { "A", "B", "C" })
+			history.Push(scene, CreateScope<SizedCommand>(name, 1, log));
+		Save(history, scene);
+		history.JumpTo(scene, 1);
+		history.Push(scene, CreateScope<SizedCommand>("D", 1, log));
+		CHECK(history.GetStepCount() == 2);
+		CHECK_FALSE(history.GetSavedPosition().has_value());
+		for (size_t position : { 0u, 1u, 2u })
+		{
+			history.JumpTo(scene, position);
+			CHECK(scene.IsDirty());
+		}
+	}
+}
+
+TEST_CASE("A jump closes the open step first")
+{
+	RegisterComponents();
+	Scene scene("");
+	Entity entity = CreateMovable(scene, "Mover");
+	SceneHistory history;
+
+	PushMove(history, scene, entity, 1.0f);
+
+	SUBCASE("backwards, undoing the step it closed too")
+	{
+		DragTo(history, entity, 5.0f);
+		history.JumpTo(scene, 0);
+		CHECK_FALSE(history.HasOpenStep());
+		CHECK(history.GetStepCount() == 2);
+		CHECK(history.GetPosition() == 0);
+		CHECK(X(entity) == 0.0f);
+		history.JumpTo(scene, 2);
+		CHECK(X(entity) == 5.0f);
+	}
+
+	SUBCASE("into a redo tail the closed step drops")
+	{
+		PushMove(history, scene, entity, 2.0f);
+		history.Undo(scene);
+		DragTo(history, entity, 9.0f);
+		history.JumpTo(scene, 2);
+		CHECK(history.GetStepCount() == 2);
+		CHECK(history.GetPosition() == 2);
+		CHECK(X(entity) == 9.0f);
+	}
+
+	SUBCASE("counting from the steps before the closed one dropped the oldest")
+	{
+		std::vector<std::string> log;
+		SceneHistory sized(100);
+		for (const char* name : { "1", "2", "3" })
+			sized.Push(scene, CreateScope<SizedCommand>(name, 30, log));
+		sized.Begin(scene, EditKey::ForInteraction(1), CreateScope<SizedCommand>("open", 30, log));
+		// Position 1 is the state after "1", which is the oldest kept state once "1" is dropped
+		sized.JumpTo(scene, 1);
+		CHECK(sized.GetStepCount() == 3);
+		CHECK(sized.GetPosition() == 0);
+		CHECK(log == std::vector<std::string>{ "undo open", "undo 3", "undo 2" });
+	}
+}
+
+TEST_CASE("Jumping and clearing do nothing while the history is off")
+{
+	RegisterComponents();
+	Scene scene("");
+	Entity entity = CreateMovable(scene, "Mover");
+	SceneHistory history;
+	PushMove(history, scene, entity, 1.0f);
+	PushMove(history, scene, entity, 2.0f);
+
+	history.SetEnabled(false);
+	history.JumpTo(scene, 0);
+	CHECK(history.GetPosition() == 2);
+	CHECK(X(entity) == 2.0f);
+	history.ClearSteps(scene);
+	CHECK(history.GetStepCount() == 2);
+
+	history.SetEnabled(true);
+	history.JumpTo(scene, 0);
+	CHECK(X(entity) == 0.0f);
+}
+
+TEST_CASE("Clear History keeps an unsaved scene unsaved")
+{
+	RegisterComponents();
+	Scene scene("");
+	Entity entity = CreateMovable(scene, "Mover");
+	SceneHistory history;
+
+	SUBCASE("unsaved")
+	{
+		PushMove(history, scene, entity, 1.0f);
+		history.ClearSteps(scene);
+		CHECK(history.GetStepCount() == 0);
+		CHECK_FALSE(history.CanUndo());
+		CHECK_FALSE(history.IsAtSavedPoint());
+		CHECK(scene.IsDirty());
+		CHECK_FALSE(history.GetSavedPosition().has_value());
+		CHECK_FALSE(history.StartsAtOpen());
+		CHECK(X(entity) == 1.0f);
+
+		Save(history, scene);
+		CHECK(history.IsAtSavedPoint());
+		CHECK(history.GetSavedPosition() == 0u);
+	}
+
+	SUBCASE("saved")
+	{
+		PushMove(history, scene, entity, 1.0f);
+		Save(history, scene);
+		history.ClearSteps(scene);
+		CHECK(history.IsAtSavedPoint());
+		CHECK_FALSE(scene.IsDirty());
+		CHECK(history.GetSavedPosition() == 0u);
+	}
+
+	SUBCASE("saved, with an edit still open")
+	{
+		Save(history, scene);
+		DragTo(history, entity, 3.0f);
+		history.ClearSteps(scene);
+		CHECK_FALSE(history.HasOpenStep());
+		CHECK(history.GetStepCount() == 0);
+		CHECK(scene.IsDirty());
+		CHECK_FALSE(history.IsAtSavedPoint());
+	}
+}
