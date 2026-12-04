@@ -108,6 +108,7 @@ jobs:
           echo "PACKAGE=$name.zip" >> "$GITHUB_ENV"
           mkdir -p "dist/$name"
           cp build_web/Editor/Editor.{html,js,wasm,data} build_web/Editor/Runtime.{html,js,wasm,data} build_web/Editor/favicon.png "dist/$name/"
+          cp Resources/Web/README.txt "dist/$name/"
           (cd dist && zip -r "$name.zip" "$name" > /dev/null)
           ls -l dist
 
