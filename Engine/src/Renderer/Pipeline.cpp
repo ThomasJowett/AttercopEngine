@@ -3,6 +3,7 @@
 
 #include "Platform/OpenGL/OpenGLPipeline.h"
 #include "Platform/WebGPU/WebGPUPipeline.h"
+#include "Renderer/RendererAPI.h"
 
 Ref<Pipeline> Pipeline::Create(const Spec& spec)
 {

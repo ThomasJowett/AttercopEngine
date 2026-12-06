@@ -4,6 +4,7 @@
 #include "Logging/Instrumentor.h"
 
 #include "stb/stb_image.h"
+#include "Logging/Logger.h"
 
 NullTexture2D::NullTexture2D(uint32_t width, uint32_t height, Format format)
 	:m_Width(width), m_Height(height)

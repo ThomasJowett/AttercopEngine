@@ -1,7 +1,10 @@
 #include "OpenGLRendererAPI.h"
 #include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
 
 #include <glad/glad.h>
+#include <cstddef>
+#include <string>
 
 void OpenGLMessageCallback(unsigned source, unsigned type, unsigned id, unsigned severity,
 	int length, const char* message, const void* userParam)

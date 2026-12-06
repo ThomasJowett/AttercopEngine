@@ -2,9 +2,16 @@
 
 #include "Renderer/Pipeline.h"
 #include "WebGPUContext.h"
+#include "Asset/Shader.h"
+#include "Asset/Texture.h"
+#include "Core/core.h"
+#include "Renderer/Buffer.h"
+#include "Renderer/Sampler.h"
+#include "Renderer/UniformBuffer.h"
 #include <webgpu/webgpu.hpp>
 #include <unordered_map>
 #include <vector>
+#include <cstdint>
 
 class WebGPUPipeline : public Pipeline
 {

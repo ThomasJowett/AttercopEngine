@@ -1,6 +1,9 @@
 #include "Migration/MigrationSteps.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Migration/Migration.h"
+
+#include <vector>
 
 namespace Migration
 {

@@ -3,8 +3,10 @@
 
 #include "Platform/OpenGL/OpenGLSampler.h"
 #include "Platform/WebGPU/WebGPUSampler.h"
+#include "Renderer/RendererAPI.h"
 
 #include <array>
+#include <cstddef>
 
 static std::array<Ref<Sampler>, 12> s_Samplers;
 

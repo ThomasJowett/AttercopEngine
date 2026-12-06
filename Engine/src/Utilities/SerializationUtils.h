@@ -10,6 +10,11 @@
 
 #include "TinyXml2/tinyxml2.h"
 #include "Scene/AssetManager.h"
+#include "Asset/Texture.h"
+#include "Core/core.h"
+
+#include <filesystem>
+#include <string>
 
 namespace SerializationUtils
 {

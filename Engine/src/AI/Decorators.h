@@ -1,5 +1,8 @@
 #pragma once
 #include "BehaviourTree.h"
+#include "Core/core.h"
+
+#include <string>
 
 namespace BehaviourTree
 {

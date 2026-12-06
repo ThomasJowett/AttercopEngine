@@ -4,6 +4,11 @@
 #include "Logging/Instrumentor.h"
 #include "Renderer/RenderCommand.h"
 #include "WebGPURendererAPI.h"
+#include "Platform/WebGPU/WebGPUContext.h"
+#include "Renderer/GraphicsContext.h"
+
+#include <cstring>
+#include <memory>
 
 WebGPUVertexBuffer::WebGPUVertexBuffer(uint32_t size)
 	:m_Size(size)

@@ -1,8 +1,19 @@
 #include "ImGuiUtilities.h"
 #include "Renderer/RendererAPI.h"
 #include "imgui/backends/imgui_impl_wgpu.h"
+#include "Logging/Logger.h"
+#include "math/Vector2f.h"
 
 #include <algorithm>
+#include <cstdarg>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <iomanip>
+#include <ios>
+#include <mutex>
+#include <ostream>
 
 static size_t ImFormatString(char* buf, size_t buf_size, const char* fmt, ...)
 {

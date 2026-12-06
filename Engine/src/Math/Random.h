@@ -1,6 +1,8 @@
 #pragma once
 
 #include <random>
+#include <cstdint>
+#include <limits>
 
 class Random
 {

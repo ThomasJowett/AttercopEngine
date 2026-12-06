@@ -8,7 +8,12 @@
 #include "Input/Joysticks.h"
 
 #include "Scene/SceneManager.h"
+#include "Core/Window.h"
+#include "Input/Cursor.h"
+#include "sol/sol.hpp"
 #include <Core/Application.h>
+#include <initializer_list>
+#include <utility>
 
 namespace Lua
 {

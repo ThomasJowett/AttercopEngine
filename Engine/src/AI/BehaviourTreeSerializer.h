@@ -3,6 +3,8 @@
 #include "Core/core.h"
 
 #include <filesystem>
+#include <cstdint>
+#include <vector>
 
 namespace tinyxml2
 {

@@ -1,5 +1,7 @@
 #include "Event.h"
 
+#include <type_traits>
+
 EventCategory operator|(EventCategory lhs, EventCategory rhs)
 {
     return static_cast<EventCategory>(

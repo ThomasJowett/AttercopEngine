@@ -7,7 +7,12 @@
 #include <filesystem>
 #include <functional>
 #include <webgpu/webgpu.h>
+#include <cstddef>
+#include <cstring>
 #include "imgui/backends/imgui_impl_wgpu.h"
+#include "Logging/Logger.h"
+#include "Platform/WebGPU/WebGPUContext.h"
+#include "Renderer/GraphicsContext.h"
 
 void WebGPUTexture2D::CreateSampler()
 {

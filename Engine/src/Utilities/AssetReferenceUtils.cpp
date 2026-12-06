@@ -20,11 +20,19 @@
 #include "Asset/SpriteSheet.h"
 #include "Asset/Tileset.h"
 #include "Asset/StaticMesh.h"
+#include "Asset/Texture.h"
+#include "Logging/Logger.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
 
 #include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <optional>
+#include <cstddef>
+#include <cstdint>
+#include <ios>
+#include <system_error>
 
 namespace
 {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Tasks.h"
+#include "AI/BehaviourTree.h"
 
 #include <set>
 #include <string>

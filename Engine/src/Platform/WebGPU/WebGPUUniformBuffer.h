@@ -2,7 +2,9 @@
 
 #include "Renderer/UniformBuffer.h"
 #include "WebGPUContext.h"
+#include "Core/core.h"
 #include <webgpu/webgpu.hpp>
+#include <cstdint>
 
 class WebGPUUniformBuffer : public UniformBuffer
 {

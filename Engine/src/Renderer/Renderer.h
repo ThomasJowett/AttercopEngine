@@ -10,6 +10,13 @@
 #include "Pipeline.h"
 
 #include "Scene/Components/StaticMeshComponent.h"
+#include "Core/core.h"
+#include "Renderer/UniformBuffer.h"
+#include "math/Matrix.h"
+
+#include <cstdint>
+#include <string>
+#include <vector>
 
 class Scene;
 class Frustum;

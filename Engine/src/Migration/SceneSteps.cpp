@@ -7,11 +7,13 @@
 #include "Utilities/FileUtils.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Migration/Migration.h"
 
 #include <cstring>
 #include <string>
 #include <utility>
 #include <vector>
+#include <cstdint>
 
 namespace Migration
 {

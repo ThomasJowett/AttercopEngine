@@ -1,5 +1,8 @@
 #include "LayerStack.h"
 #include "Logging/Instrumentor.h"
+#include "Core/Layer.h"
+
+#include <algorithm>
 
 LayerStack::LayerStack()
 {

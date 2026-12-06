@@ -2,6 +2,7 @@
 #include "Core/Application.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Logging/Logger.h"
 
 Ref<PhysicsMaterial> PhysicsMaterial::s_DefaultPhysicsMaterial = nullptr;
 

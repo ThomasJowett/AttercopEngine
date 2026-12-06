@@ -5,7 +5,10 @@
 #include "Core/Application.h"
 #include "Logging/Instrumentor.h"
 #include "Renderer/RenderCommand.h"
+#include "Core/core.h"
+#include "Renderer/Pipeline.h"
 #include <glad/glad.h>
+#include <memory>
 
 OpenGLVertexBuffer::OpenGLVertexBuffer(uint32_t size)
 	:m_Size(size)

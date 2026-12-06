@@ -15,6 +15,10 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <initializer_list>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 class Scene;
 class Entity;

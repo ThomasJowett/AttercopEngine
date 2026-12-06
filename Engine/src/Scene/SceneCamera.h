@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Renderer/Camera.h"
+#include "math/Quaternion.h"
 
 class SceneCamera :
 	public Camera

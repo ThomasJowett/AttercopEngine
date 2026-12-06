@@ -3,11 +3,17 @@
 #include <cstdint>
 #include <functional>
 #include <filesystem>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "LayerStack.h"
 #include "Window.h"
 
 #include "ImGui/ImGuiManager.h"
+#include "Core/core.h"
+#include "Events/ApplicationEvent.h"
+#include "Events/Event.h"
 
 int main(int argc, char* argv[]);
 

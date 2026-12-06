@@ -3,6 +3,8 @@
 #include "Asset/Shader.h"
 
 #include <webgpu/webgpu.hpp>
+#include <filesystem>
+#include <string>
 
 class WebGPUShader : public Shader
 {

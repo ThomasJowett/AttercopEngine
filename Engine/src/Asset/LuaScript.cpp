@@ -1,5 +1,9 @@
 #include "LuaScript.h"
 #include "Core/Application.h"
+#include "Logging/Logger.h"
+
+#include <fstream>
+#include <sstream>
 
 LuaScript::LuaScript(const std::filesystem::path& filepath)
 {

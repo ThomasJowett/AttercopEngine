@@ -2,6 +2,10 @@
 #include "Logging/Logger.h"
 #include "Logging/Instrumentor.h"
 
+#include <numeric>
+#include <algorithm>
+#include <cstddef>
+
 template<typename T>
 T GetItemLooped(const std::vector<T>& vector, int index)
 {

@@ -14,8 +14,18 @@
 #include "Asset/Asset.h"
 
 #include "Renderer/UI/MSDFData.h"
+#include "Logging/Logger.h"
+#include "Math/BoundingBox.h"
+#include "Renderer/FrameBuffer.h"
+#include "Renderer/RendererAPI.h"
+#include "Renderer/SubTexture2D.h"
+#include "math/Quaternion.h"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdlib>
 
 struct QuadVertex
 {

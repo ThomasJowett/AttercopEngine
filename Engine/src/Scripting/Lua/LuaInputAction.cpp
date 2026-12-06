@@ -4,6 +4,10 @@
 #include "LuaManager.h"
 
 #include "Input/InputActionSystem.h"
+#include "Scripting/Lua/LuaApiEntry.h"
+#include "sol/sol.hpp"
+
+#include <string>
 
 namespace Lua
 {

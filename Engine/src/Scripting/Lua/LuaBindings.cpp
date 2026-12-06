@@ -17,8 +17,17 @@
 #include "AI/BehaviourTree.h"
 #include "Scene/SceneCamera.h"
 #include "math/Vector3f.h"
+#include "EnTT/entt.hpp"
+#include "Logging/Logger.h"
+#include "Scripting/Lua/LuaApiEntry.h"
+#include "Scripting/Lua/LuaErrorEvent.h"
+#include "Scripting/Lua/Signaling.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <stdexcept>
 
 namespace Lua
 {

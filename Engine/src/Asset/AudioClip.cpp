@@ -2,6 +2,10 @@
 
 #include "miniaudio/miniaudio.h"
 #include "Logging/Instrumentor.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+
+#include <cstddef>
 
 AudioClip::AudioClip()
 {

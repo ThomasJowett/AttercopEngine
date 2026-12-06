@@ -8,6 +8,12 @@
 
 #include <filesystem>
 #include <vector>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <utility>
 
 class TextureLibrary2D;
 

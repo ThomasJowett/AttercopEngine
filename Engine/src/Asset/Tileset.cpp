@@ -3,8 +3,12 @@
 #include "TinyXml2/tinyxml2.h"
 #include "Logging/Instrumentor.h"
 #include "Utilities/SerializationUtils.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
 
 #include <limits>
+#include <algorithm>
+#include <cstdlib>
 
 Tileset::Tileset()
 {

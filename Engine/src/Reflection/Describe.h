@@ -7,6 +7,15 @@
 #include "Scene/AssetManager.h"
 #include "Scene/Entity.h"
 #include "Utilities/StringUtils.h"
+#include "Asset/Texture.h"
+#include "Core/Colour.h"
+#include "Core/core.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
+#include "Scene/EntityReference.h"
+#include "math/Quaternion.h"
+#include "math/Vector2f.h"
+#include "math/Vector3f.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -15,6 +24,7 @@
 #include <string>
 #include <type_traits>
 #include <vector>
+#include <cstddef>
 
 namespace tinyxml2
 {

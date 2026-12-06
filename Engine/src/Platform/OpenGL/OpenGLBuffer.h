@@ -2,6 +2,8 @@
 
 #include "Renderer/Buffer.h"
 
+#include <cstdint>
+
 class OpenGLVertexBuffer : public VertexBuffer
 {
 public:

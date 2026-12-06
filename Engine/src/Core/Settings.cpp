@@ -6,6 +6,12 @@
 
 #include "Core/Application.h"
 #include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <vector>
 
 static CSimpleIniA* s_Ini = new CSimpleIniA();
 

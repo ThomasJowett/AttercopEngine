@@ -6,6 +6,10 @@
 #include "Platform/OpenGL/OpenGLRendererAPI.h"
 #include "Platform/WebGPU/WebGPURendererAPI.h"
 #include "Platform/Null/NullRendererAPI.h"
+#include "Logging/Logger.h"
+#include "Renderer/RendererAPI.h"
+
+#include <string>
 
 Scope<RendererAPI> RenderCommand::s_RendererAPI = nullptr;
 

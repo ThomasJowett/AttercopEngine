@@ -4,8 +4,11 @@
 #include "Core/Colour.h"
 #include "Scene/AssetManager.h"
 #include "Reflection/ReflectionFwd.h"
+#include "Core/core.h"
+#include "Math/BoundingBox.h"
 
 #include <cstdint>
+#include <string>
 
 struct TextComponent
 {

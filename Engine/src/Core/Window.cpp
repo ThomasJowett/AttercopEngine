@@ -12,6 +12,15 @@
 
 #include "Platform/OpenGL/OpenGLContext.h"
 #include "Platform/WebGPU/WebGPUContext.h"
+#include "Core/Application.h"
+#include "Core/core.h"
+#include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
+#include "Renderer/RendererAPI.h"
+
+#include <cstddef>
+#include <ios>
+#include <iterator>
 #ifdef _WINDOWS
 #define GLFW_EXPOSE_NATIVE_WIN32
 #include "GLFW/glfw3native.h"   // for glfwGetWin32Window

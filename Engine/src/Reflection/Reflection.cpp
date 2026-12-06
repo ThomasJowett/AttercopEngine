@@ -7,11 +7,19 @@
 #include "Logging/Logger.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Core/Colour.h"
+#include "math/Quaternion.h"
+#include "math/Vector2f.h"
+#include "math/Vector3f.h"
 
 #include <algorithm>
 #include <cctype>
 #include <charconv>
 #include <sstream>
+#include <cstddef>
+#include <memory>
+#include <system_error>
+#include <variant>
 
 namespace Reflection
 {

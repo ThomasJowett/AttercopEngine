@@ -6,6 +6,9 @@
 #include "KeyCodes.h"
 #include "math/Vector2f.h"
 
+#include <array>
+#include <utility>
+
 struct GLFWwindow;
 
 class Input

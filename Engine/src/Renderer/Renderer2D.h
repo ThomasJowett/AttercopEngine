@@ -11,6 +11,14 @@
 #include "Scene/Components/SpriteComponent.h"
 #include "Scene/Components/CircleRendererComponent.h"
 #include "Scene/Components/TextComponent.h"
+#include "Core/core.h"
+#include "math/Matrix.h"
+#include "math/Vector2f.h"
+#include "math/Vector3f.h"
+
+#include <cstdint>
+#include <string>
+#include <vector>
 
 class Frustum;
 

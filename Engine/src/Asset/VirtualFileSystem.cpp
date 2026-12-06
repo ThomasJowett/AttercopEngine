@@ -2,6 +2,9 @@
 #include "Logging/Logger.h"
 #include "Logging/Instrumentor.h"
 
+#include <cstring>
+#include <string>
+
 VirtualFileSystem::VirtualFileSystem()
 {
 	PROFILE_FUNCTION();

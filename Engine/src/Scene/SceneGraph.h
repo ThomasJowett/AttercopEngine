@@ -2,8 +2,14 @@
 
 #include "Components.h"
 #include "Scene/Entity.h"
+#include "EnTT/entt.hpp"
+#include "Scene/Scene.h"
+#include "math/Matrix.h"
+#include "math/Vector2f.h"
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 class SceneGraph
 {

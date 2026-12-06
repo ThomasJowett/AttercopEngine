@@ -9,6 +9,9 @@
 
 #include "PostProcessEffects/GaussianBlurEffect.h"
 #include "Renderer2D.h"
+#include "Asset/Texture.h"
+#include "Renderer/PostProcess.h"
+#include "math/Matrix.h"
 
 // Off by default: entity-id (RED_INTEGER) can't be multisampled (WebGPU has no
 // MultisampleResolve capability for integer formats, and some adapters can't even create a

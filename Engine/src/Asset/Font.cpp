@@ -3,6 +3,11 @@
 #include "Renderer/UI/MSDFData.h"
 #include "Logging/Instrumentor.h"
 #include "Scene/AssetManager.h"
+#include "Asset/Texture.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+
+#include <cstddef>
 
 Font::Font()
 {

@@ -1,6 +1,11 @@
 #pragma once
 #include "Core/core.h"
 #include "Contact2D.h"
+#include "box2d/box2d.h"
+#include "math/Vector2f.h"
+
+#include <cstdint>
+#include <vector>
 
 class Entity;
 struct RigidBody2DComponent;

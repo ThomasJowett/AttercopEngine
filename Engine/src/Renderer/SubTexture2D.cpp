@@ -1,6 +1,10 @@
 #include "SubTexture2D.h"
 #include "math/Vector2f.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+
 SubTexture2D::SubTexture2D() : m_CurrentCell(0), m_SpriteHeight(32), m_SpriteWidth(32) {}
 
 SubTexture2D::SubTexture2D(const Ref<Texture2D>& texture, uint32_t spriteWidth, uint32_t spriteHeight, uint32_t currentCell)

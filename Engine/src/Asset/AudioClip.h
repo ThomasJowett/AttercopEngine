@@ -2,6 +2,8 @@
 #include "Asset/Asset.h"
 
 #include <cstdint>
+#include <filesystem>
+#include <vector>
 
 class AudioClip : public Asset
 {

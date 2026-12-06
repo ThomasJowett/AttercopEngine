@@ -5,8 +5,11 @@
 #include "UniformBuffer.h"
 
 #include <vector>
+#include <cstdint>
 #include "FrameBuffer.h"
 #include "Sampler.h"
+#include "Asset/Texture.h"
+#include "Core/core.h"
 
 enum class PrimitiveTopology
 {

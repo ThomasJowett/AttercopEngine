@@ -3,6 +3,8 @@
 #include <string>
 #include <Scene/Entity.h>
 #include <sol/sol.hpp>
+#include <unordered_map>
+#include <vector>
 
 class SignalBus {
 public:

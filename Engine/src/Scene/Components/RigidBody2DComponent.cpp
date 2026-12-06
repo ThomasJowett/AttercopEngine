@@ -13,6 +13,9 @@
 
 #include "HierarchyComponent.h"
 #include "TransformComponent.h"
+#include "Reflection/Reflection.h"
+
+#include <tuple>
 
 void RigidBody2DComponent::ApplyImpulse(Vector2f impulse)
 {

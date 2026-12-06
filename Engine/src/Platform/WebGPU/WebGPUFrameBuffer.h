@@ -1,8 +1,13 @@
 #pragma once
 #include "Renderer/FrameBuffer.h"
 #include "WebGPUTexture.h"
+#include "Asset/Texture.h"
+#include "Core/core.h"
 
 #include <webgpu/webgpu.hpp>
+#include <cstddef>
+#include <cstdint>
+#include <vector>
 
 class Pipeline;
 class Mesh;

@@ -1,8 +1,10 @@
 #pragma once
 
 #include "Renderer/Mesh.h"
+#include "Core/core.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace GeometryGenerator
 {

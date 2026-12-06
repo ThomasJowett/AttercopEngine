@@ -5,6 +5,9 @@
 #include "Signaling.hpp"
 #include "LuaApiEntry.h"
 
+#include <string>
+#include <vector>
+
 class LuaManager
 {
 public:

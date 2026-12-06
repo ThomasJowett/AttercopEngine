@@ -4,9 +4,12 @@
 #include "Texture.h"
 #include "Math/BoundingBox.h"
 #include "math/Vector2f.h"
+#include "Core/core.h"
 
 #include <cstdint>
 #include <vector>
+#include <filesystem>
+#include <string>
 
 struct MSDFData;
 

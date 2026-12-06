@@ -3,6 +3,8 @@
 #include "Core/Colour.h"
 #include "math/Vector2f.h"
 
+#include <cstdint>
+
 class RendererAPI
 {
 	friend class RenderCommand;

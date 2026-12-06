@@ -1,6 +1,10 @@
 #include "SerializationUtils.h"
 #include "FileUtils.h"
 #include "Scene/AssetManager.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+
+#include <algorithm>
 
 void SerializationUtils::Encode(tinyxml2::XMLElement* pElement, const Vector2f& vec2)
 {

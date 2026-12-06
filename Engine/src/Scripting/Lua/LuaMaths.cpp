@@ -5,6 +5,8 @@
 #include "math/Quaternion.h"
 #include "math/Vector2f.h"
 #include "sol/property.hpp"
+#include "Scripting/Lua/LuaApiEntry.h"
+#include "math/Vector3f.h"
 
 namespace Lua
 {

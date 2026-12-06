@@ -11,7 +11,13 @@
 #include "Utilities/GeometryGenerator.h"
 
 #include <webgpu/webgpu.hpp>
+#include <cstring>
+#include <memory>
 #include "imgui/backends/imgui_impl_wgpu.h"
+#include "Asset/Shader.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+#include "Platform/WebGPU/WebGPUTexture.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>

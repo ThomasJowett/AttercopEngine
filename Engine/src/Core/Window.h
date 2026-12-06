@@ -6,6 +6,8 @@
 #include <vector>
 
 #include <GLFW/glfw3.h>
+#include <cstdint>
+#include <string>
 
 #include "core.h"
 #include "Events/Event.h"

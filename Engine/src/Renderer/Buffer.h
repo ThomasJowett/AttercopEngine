@@ -2,6 +2,9 @@
 
 #include <vector>
 #include <string>
+#include <cstddef>
+#include <cstdint>
+#include <initializer_list>
 
 #include "Core/core.h"
 

@@ -14,7 +14,12 @@
 #include <mutex>
 #include <vector>
 #include <array>
+#include <cstdint>
+#include <utility>
 #include "Reflection/ReflectionFwd.h"
+#include "Asset/Texture.h"
+#include "Core/core.h"
+#include "math/Vector2f.h"
 
 class b2Body;
 

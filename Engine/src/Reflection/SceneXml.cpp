@@ -9,6 +9,10 @@
 #include "Utilities/SerializationUtils.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Core/core.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
+#include "Scene/EntityReference.h"
 
 #include <array>
 #include <cctype>
@@ -16,6 +20,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <unordered_map>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace Reflection
 {

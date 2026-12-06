@@ -4,6 +4,12 @@
 #include <mutex>
 #include <vector>
 #include <utility>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <ios>
+#include <miniz.h>
+#include <string>
 
 #include "Core/core.h"
 #include "Core/Application.h"

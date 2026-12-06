@@ -2,6 +2,8 @@
 
 #include "Event.h"
 #include <filesystem>
+#include <sstream>
+#include <string>
 
 enum class SceneState;
 

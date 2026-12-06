@@ -1,6 +1,11 @@
 #pragma once
 
 #include "RendererAPI.h"
+#include "Core/Colour.h"
+#include "Core/core.h"
+#include "math/Vector2f.h"
+
+#include <cstdint>
 
 class RenderCommand
 {

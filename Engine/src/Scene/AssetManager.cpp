@@ -1,5 +1,7 @@
 #include "AssetManager.h"
 
+#include <chrono>
+
 AssetManager* AssetManager::s_Instance = nullptr;
 
 

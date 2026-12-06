@@ -17,11 +17,25 @@
 #include "Scene/AssetManager.h"
 #include "Scene/Components.h"
 #include "Scene/Entity.h"
+#include "Asset/Asset.h"
+#include "Core/Colour.h"
+#include "Core/core.h"
+#include "Logging/Instrumentor.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
+#include "Scripting/Lua/LuaApiEntry.h"
+#include "math/Vector2f.h"
+#include "math/Vector3f.h"
 
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <unordered_map>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <utility>
+#include <vector>
 
 namespace Lua
 {

@@ -1,4 +1,8 @@
 #include "MathUtils.h"
+#include "math/Plane.h"
+#include "math/Vector4f.h"
+
+#include <cfloat>
 
 Line3D MathUtils::ComputeCameraRay(const Matrix4x4& viewMat, const Matrix4x4& projectionMat, const Vector2f& screenPosition, const Vector2f& viewportSize)
 {

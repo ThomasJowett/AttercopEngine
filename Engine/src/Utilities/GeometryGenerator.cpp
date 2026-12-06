@@ -3,6 +3,11 @@
 #include "math/Quaternion.h"
 #include "Renderer/Mesh.h"
 #include "Logging/Instrumentor.h"
+#include "Asset/Material.h"
+#include "math/Matrix.h"
+
+#include <cmath>
+#include <cstdlib>
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 

@@ -1,6 +1,14 @@
 #include "PostProcess.h"
 #include "Logging/Instrumentor.h"
 #include "ShaderBindings.h"
+#include "Core/Application.h"
+#include "Renderer/FrameBuffer.h"
+#include "Renderer/Mesh.h"
+#include "Renderer/UniformBuffer.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
 
 PostProcessStack::PostProcessStack()
 {

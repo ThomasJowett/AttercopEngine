@@ -6,6 +6,8 @@
 
 #include "GLFW/glfw3.h"
 
+#include <cstdint>
+
 class OpenGLContext : public GraphicsContext
 {
 public:

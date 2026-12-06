@@ -5,6 +5,7 @@
 #include "math/Vector2f.h"
 
 #include <vector>
+#include <algorithm>
 
 struct Contact2D
 {

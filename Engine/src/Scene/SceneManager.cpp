@@ -5,6 +5,10 @@
 #include "AssetManager.h"
 #include "Core/Settings.h"
 #include "imgui.h"
+#include "Core/Window.h"
+
+#include <cstdint>
+#include <vector>
 
 Scope<Scene> SceneManager::s_CurrentScene;
 std::filesystem::path SceneManager::s_NextFilepath;

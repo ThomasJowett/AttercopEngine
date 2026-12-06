@@ -1,5 +1,8 @@
 #include "Signaling.hpp"
 
+#include <algorithm>
+#include <utility>
+
 void SignalBus::Connect(const std::string& signalName, Entity listener, Callback callback)
 {
 	m_Subscribers[signalName].emplace_back(Subscriber{ listener, std::move(callback) });

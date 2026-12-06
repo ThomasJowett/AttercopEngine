@@ -1,6 +1,7 @@
 #pragma once
 #include "Scene/Entity.h"
 #include "Reflection/ReflectionFwd.h"
+#include "EnTT/entt.hpp"
 
 struct HierarchyComponent
 {

@@ -2,6 +2,8 @@
 
 #include "Reflection/Describe.h"
 
+#include <string>
+
 namespace IDComponentReflection
 {
 	std::string GetID(const IDComponent& component) { return component.GetID().to_string(); }

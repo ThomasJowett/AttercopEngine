@@ -3,6 +3,11 @@
 #include "Scene/Scene.h"
 #include "PostProcess.h"
 #include "Mesh.h"
+#include "Asset/Shader.h"
+#include "Core/core.h"
+#include "Renderer/Lighting.h"
+
+#include <cstdint>
 
 class RenderPipeline {
 public:

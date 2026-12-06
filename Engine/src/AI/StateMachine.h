@@ -7,12 +7,14 @@
 #include "Scene/Entity.h"
 
 #include "sol/sol.hpp"
+#include "AI/BehaviourTree.h"
 
 #include <filesystem>
 #include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <cstddef>
 
 class StateMachine;
 

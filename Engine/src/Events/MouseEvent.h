@@ -2,6 +2,9 @@
 
 #include "Event.h"
 
+#include <sstream>
+#include <string>
+
 class MouseMotionEvent : public Event
 {
 public:

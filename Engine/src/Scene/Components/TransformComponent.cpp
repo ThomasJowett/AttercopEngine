@@ -3,6 +3,8 @@
 #include "Reflection/Describe.h"
 #include "Scripting/Lua/LuaBindings.h"
 #include "RigidBody2DComponent.h"
+#include "Scripting/Lua/LuaApiEntry.h"
+#include "Scripting/Lua/LuaReflection.h"
 
 namespace TransformComponentReflection
 {

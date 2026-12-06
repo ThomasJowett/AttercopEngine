@@ -1,8 +1,11 @@
 #include "OpenGLPipeline.h"
 #include "OpenGLRendererAPI.h"
 #include "Renderer/RenderCommand.h"
+#include "Platform/OpenGL/OpenGLVertexArray.h"
+#include "Renderer/Buffer.h"
 
 #include <glad/glad.h>
+#include <cstddef>
 
 OpenGLPipeline::OpenGLPipeline(const Spec& spec)
 {

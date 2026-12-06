@@ -2,9 +2,14 @@
 
 #include <unordered_map>
 #include <filesystem>
+#include <cstddef>
+#include <cstdint>
+#include <utility>
+#include <vector>
 
 #include "Core/core.h"
 #include "Asset/Asset.h"
+#include "Asset/VirtualFileSystem.h"
 
 class Texture : public Asset
 {

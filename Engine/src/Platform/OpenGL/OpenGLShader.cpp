@@ -3,9 +3,14 @@
 #include "Core/core.h"
 #include <glad/glad.h>
 #include "Scene/AssetManager.h"
+#include "Core/Application.h"
 
 #include <fstream>
 #include <filesystem>
+#include <array>
+#include <cstddef>
+#include <ios>
+#include <vector>
 
 static GLenum ShaderTypeToGLShaderType(const Shader::ShaderTypes& type)
 {

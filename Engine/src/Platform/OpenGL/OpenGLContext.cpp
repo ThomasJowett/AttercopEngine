@@ -1,6 +1,9 @@
 #include "OpenGLContext.h"
 #include "Logging/Instrumentor.h"
+#include "Core/core.h"
+#include "Logging/Logger.h"
 #include <glad/glad.h>
+#include <cstdio>
 
 #ifdef _MSC_VER
 #pragma comment(lib, "opengl32.lib")

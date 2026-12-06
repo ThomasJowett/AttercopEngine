@@ -1,9 +1,12 @@
 #include "OpenGLTexture.h"
 #include "Core/Application.h"
 #include "Logging/Instrumentor.h"
+#include "Core/core.h"
+#include "Logging/Logger.h"
 
 #include <stb/stb_image.h>
 #include <filesystem>
+#include <utility>
 
 void OpenGLTexture2D::SetFilteringAndWrappingMethod()
 {

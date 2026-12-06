@@ -1,6 +1,7 @@
 #include "BillboardComponent.h"
 
 #include "Reflection/Describe.h"
+#include "Reflection/Reflection.h"
 
 void BillboardComponent::Describe(Reflection::Builder<BillboardComponent>& c)
 {

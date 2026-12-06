@@ -5,6 +5,15 @@
 #include "Scripting/Lua/LuaBindings.h"
 #include "TinyXml2/tinyxml2.h"
 #include "Utilities/GeometryGenerator.h"
+#include "Reflection/Reflection.h"
+#include "Utilities/StringUtils.h"
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdlib>
+#include <memory>
+#include <string>
 
 Vector2f TilemapComponent::IsoToWorld(uint32_t x, uint32_t y) const
 {

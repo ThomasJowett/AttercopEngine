@@ -4,6 +4,8 @@
 #include <fstream>
 #include <filesystem>
 #include <vector>
+#include <algorithm>
+#include <cstddef>
 
 class InputParser
 {

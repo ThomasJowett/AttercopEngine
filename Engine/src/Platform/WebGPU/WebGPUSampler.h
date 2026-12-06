@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Renderer/Sampler.h"
+#include "Asset/Texture.h"
 
 #include <webgpu/webgpu.hpp>
 

@@ -2,6 +2,7 @@
 #include "Renderer/Buffer.h"
 #include "Core/Application.h"
 #include "Logging/Instrumentor.h"
+#include "Core/core.h"
 
 #include <glad/glad.h>
 

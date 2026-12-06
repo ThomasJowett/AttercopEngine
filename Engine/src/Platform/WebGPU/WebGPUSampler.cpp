@@ -1,6 +1,9 @@
 #include "WebGPUSampler.h"
 #include "WebGPUContext.h"
 #include "Core/Application.h"
+#include "Core/core.h"
+
+#include <memory>
 
 WebGPUSampler::WebGPUSampler(Texture::FilterMethod filterMethod, Texture::WrapMethod wrapMethod, bool anisotropic)
 	:Sampler(filterMethod, wrapMethod)

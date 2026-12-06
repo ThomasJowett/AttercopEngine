@@ -2,6 +2,11 @@
 #include "spdlog/sinks/base_sink.h"
 #include <mutex>
 #include <vector>
+#include <cstdint>
+#include <spdlog/common.h>
+#include <spdlog/fmt/fmt.h>
+#include <string>
+#include <utility>
 
 class InternalConsole
 {

@@ -3,6 +3,11 @@
 #include "Core/core.h"
 #include "Asset/Texture.h"
 
+#include <cstddef>
+#include <cstdint>
+#include <initializer_list>
+#include <vector>
+
 enum class FrameBufferTextureFormat
 {
 	None = 0,

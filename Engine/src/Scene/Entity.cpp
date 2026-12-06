@@ -1,5 +1,9 @@
 #include "Entity.h"
 #include "SceneGraph.h"
+#include "EnTT/entt.hpp"
+#include "Logging/Instrumentor.h"
+#include "Scene/Components/HierarchyComponent.h"
+#include "Scene/Components/NameComponent.h"
 
 Entity::Entity(entt::entity handle, Scene* scene, const std::string& name)
 	:m_EntityHandle(handle), m_Scene(scene)
