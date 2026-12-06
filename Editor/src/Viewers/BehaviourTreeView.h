@@ -7,7 +7,6 @@
 #include "Interfaces/IUndoable.h"
 #include "BlackboardEditor.h"
 #include "History/SnapshotHistory.h"
-#define IMGUI_DEFINE_MATH_OPERATORS
 #include "ImGui/Node Editor/imgui_node_editor.h"
 
 #include "math/Vector3f.h"

@@ -58,6 +58,8 @@ target_link_libraries(Engine PUBLIC miniz)
 target_compile_definitions(Engine PRIVATE GLFW_INCLUDE_NONE)
 
 target_compile_definitions(Engine PUBLIC UNICODE _UNICODE)
+# ImGui's ImVec2 and ImVec4 operators everywhere, empty like the vendor files' own #define
+target_compile_definitions(Engine PUBLIC "IMGUI_DEFINE_MATH_OPERATORS=")
 # sol2 type checks in every build; PUBLIC so all targets share one sol configuration
 target_compile_definitions(Engine PUBLIC SOL_ALL_SAFETIES_ON=1)
 
