@@ -7,6 +7,7 @@
 #include "Mesh.h"
 #include "PostProcess.h"
 #include "Lighting.h"
+#include "Pipeline.h"
 
 #include "Scene/Components/StaticMeshComponent.h"
 
@@ -43,6 +44,9 @@ public:
 		ViewportShadingMode shading = ViewportShadingMode::Lit);
 
 	static Ref<Shader> GetShader(const std::string& name);
+
+	// Pipelines are shared between specs with the same key
+	static std::string PipelineCacheKey(const Pipeline::Spec& spec);
 
 	static void AddPostProcessEffect(const Ref<PostProcessEffect>& effect);
 	static void RemovePostProcessEffect(const Ref<PostProcessEffect>& effect);
