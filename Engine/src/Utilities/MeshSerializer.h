@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Asset/StaticMesh.h"
 #include "Core/core.h"
 #include "Renderer/Mesh.h"
 

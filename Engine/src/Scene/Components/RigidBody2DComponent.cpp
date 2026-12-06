@@ -5,14 +5,9 @@
 #include "Scripting/Lua/LuaBindings.h"
 #include "Physics/PhysicsEngine2D.h"
 
-#include "Scene/SceneManager.h"
 #include "box2d/box2d.h"
 #include "Scene/Entity.h"
-#include "Scene/SceneGraph.h"
-#include "Math/Triangulation.h"
 
-#include "HierarchyComponent.h"
-#include "TransformComponent.h"
 #include "Reflection/Reflection.h"
 
 #include <tuple>

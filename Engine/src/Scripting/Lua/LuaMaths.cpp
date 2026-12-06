@@ -1,7 +1,6 @@
 #include "LuaBindings.h"
 
 #include "Logging/Instrumentor.h"
-#include "LuaManager.h"
 #include "math/Quaternion.h"
 #include "math/Vector2f.h"
 #include "sol/property.hpp"

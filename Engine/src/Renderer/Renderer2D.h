@@ -1,7 +1,5 @@
 #pragma once
 
-#include "Camera.h"
-
 #include "Asset/Texture.h"
 #include "SubTexture2D.h"
 #include "Core/Colour.h"

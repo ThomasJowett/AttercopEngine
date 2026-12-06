@@ -3,7 +3,6 @@
 #include "Reflection/Reflection.h"
 #include "Scene/Entity.h"
 #include "Scene/Scene.h"
-#include "Asset/Asset.h"
 #include "Asset/Material.h"
 #include "Logging/Logger.h"
 #include "Utilities/SerializationUtils.h"

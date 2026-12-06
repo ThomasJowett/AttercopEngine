@@ -16,7 +16,6 @@
 #include "math/Vector3f.h"
 #include "sol/sol.hpp"
 
-#include <cmath>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>

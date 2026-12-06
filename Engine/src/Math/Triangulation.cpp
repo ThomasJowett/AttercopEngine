@@ -1,6 +1,5 @@
 #include "Triangulation.h"
 #include "Logging/Logger.h"
-#include "Logging/Instrumentor.h"
 
 #include <numeric>
 #include <algorithm>

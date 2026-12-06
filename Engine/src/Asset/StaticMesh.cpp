@@ -2,7 +2,6 @@
 #include "Utilities/MeshSerializer.h"
 #include "Utilities/GeometryGenerator.h"
 
-#include "Scene/AssetManager.h"
 #include "Asset/Material.h"
 #include "Core/Application.h"
 #include "Logging/Instrumentor.h"

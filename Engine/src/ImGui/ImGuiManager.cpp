@@ -1,12 +1,10 @@
 #include "ImGuiManager.h"
 
-#include "Asset/Texture.h"
 #include "Core/Application.h"
 #include "Logging/Instrumentor.h"
 #include "Renderer/RendererAPI.h"
 #include <memory>
 #include <webgpu/webgpu.hpp>
-
 
 #include "imgui.h"
 #include "imgui/backends/imgui_impl_glfw.h"

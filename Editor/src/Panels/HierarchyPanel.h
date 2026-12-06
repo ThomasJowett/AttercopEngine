@@ -5,11 +5,8 @@
 #include "Selection/EntitySelection.h"
 #include "Selection/SelectionOperations.h"
 
-#include "TinyXml2/tinyxml2.h"
 #include "Core/Layer.h"
 #include "Scene/Entity.h"
-#include "Renderer/Mesh.h"
-#include "Asset/Material.h"
 #include "Core/UUID.h"
 #include "Core/core.h"
 #include "EnTT/entt.hpp"

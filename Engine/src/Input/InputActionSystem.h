@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Core/core.h"
 #include "Input/InputMappings.h"
 #include "math/Vector2f.h"
 

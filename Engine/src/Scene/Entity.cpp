@@ -4,6 +4,7 @@
 #include "Logging/Instrumentor.h"
 #include "Scene/Components/HierarchyComponent.h"
 #include "Scene/Components/NameComponent.h"
+#include "Scene/Scene.h"
 
 Entity::Entity(entt::entity handle, Scene* scene, const std::string& name)
 	:m_EntityHandle(handle), m_Scene(scene)

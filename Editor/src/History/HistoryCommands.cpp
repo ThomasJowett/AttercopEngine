@@ -4,7 +4,6 @@
 #include "Reflection/ComponentType.h"
 #include "Logging/Logger.h"
 
-#include "TinyXml2/tinyxml2.h"
 #include "Scene/Components/HierarchyComponent.h"
 #include "Scene/Scene.h"
 

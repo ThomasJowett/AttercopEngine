@@ -12,7 +12,6 @@
 #include "Scene/Components.h"
 #include "Scene/SceneGraph.h"
 #include "Scene/SceneSerializer.h"
-#include "Utilities/GeometryGenerator.h"
 
 #include "TinyXml2/tinyxml2.h"
 #include "Asset/Material.h"

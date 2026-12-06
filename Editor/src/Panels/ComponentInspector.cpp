@@ -22,7 +22,6 @@
 #include "Viewers/ViewerManager.h"
 
 #include "IconsFontAwesome6.h"
-#include "IconsMaterialDesign.h"
 #include "Fonts/IconsMaterialDesignIcons.h"
 
 #include "imgui/imgui.h"
@@ -33,7 +32,6 @@
 #include "Core/core.h"
 
 #include <algorithm>
-#include <cmath>
 #include <climits>
 #include <cstring>
 #include <filesystem>

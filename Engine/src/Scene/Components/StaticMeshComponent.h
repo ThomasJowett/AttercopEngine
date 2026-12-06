@@ -3,7 +3,6 @@
 #include "Core/core.h"
 #include "Asset/StaticMesh.h"
 #include "Asset/Material.h"
-#include "Scene/AssetManager.h"
 #include "Reflection/ReflectionFwd.h"
 
 #include <cstddef>

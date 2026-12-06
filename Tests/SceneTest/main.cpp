@@ -18,7 +18,6 @@
 #include "Input/InputActionSystem.h"
 #include "Input/InputMappings.h"
 #include "Physics/CollisionLayers.h"
-#include "Scene/SceneManager.h"
 #include "Renderer/RendererAPI.h"
 #include "Core/Settings.h"
 #include "Migration/Migration.h"

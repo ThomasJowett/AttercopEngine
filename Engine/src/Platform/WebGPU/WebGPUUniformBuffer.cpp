@@ -1,8 +1,6 @@
 #include "WebGPUUniformBuffer.h"
 
 #include "Core/Application.h"
-#include "WebGPURendererAPI.h"
-#include "Renderer/RenderCommand.h"
 #include "Platform/WebGPU/WebGPUContext.h"
 #include "Renderer/GraphicsContext.h"
 

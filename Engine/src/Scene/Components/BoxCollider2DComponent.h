@@ -5,10 +5,6 @@
 #include "math/Vector2f.h"
 #include "Asset/PhysicsMaterial.h"
 
-#include "Utilities/FileUtils.h"
-#include "Utilities/SerializationUtils.h"
-#include "Core/Application.h"
-#include "Scene/AssetManager.h"
 #include "Physics/CollisionLayers.h"
 #include "Reflection/ReflectionFwd.h"
 #include "Core/core.h"

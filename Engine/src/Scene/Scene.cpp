@@ -4,14 +4,8 @@
 #include "Components.h"
 #include "Renderer/Renderer2D.h"
 #include "Renderer/Renderer.h"
-#include "Renderer/Camera.h"
-#include "Renderer/RenderCommand.h"
-#include "Renderer/FrameBuffer.h"
 
 #include "Scene/SceneManager.h"
-#include "Utilities/GeometryGenerator.h"
-#include "Physics/Box2DDebugDraw.h"
-
 
 #include "Events/SceneEvent.h"
 #include "TinyXml2/tinyxml2.h"

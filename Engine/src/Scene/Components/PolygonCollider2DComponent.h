@@ -2,7 +2,6 @@
 
 #include "math/Vector2f.h"
 #include "Asset/PhysicsMaterial.h"
-#include "Utilities/SerializationUtils.h"
 
 #include <vector>
 #include <cstdint>

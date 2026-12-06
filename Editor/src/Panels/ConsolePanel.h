@@ -1,5 +1,4 @@
 #pragma once
-#include "Core/core.h"
 #include "Core/Colour.h"
 
 #include "Core/Layer.h"

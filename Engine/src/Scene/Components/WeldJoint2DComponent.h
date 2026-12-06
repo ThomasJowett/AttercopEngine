@@ -1,7 +1,6 @@
 #pragma once
 
 #include "EnTT/entt.hpp"
-#include "math/Vector2f.h"
 #include "Physics/RuntimePointer.h"
 #include "Scene/EntityReference.h"
 #include "Reflection/ReflectionFwd.h"

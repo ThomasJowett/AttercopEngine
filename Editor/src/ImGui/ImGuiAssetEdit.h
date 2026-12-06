@@ -2,7 +2,6 @@
 
 #include "imgui/imgui.h"
 
-#include "Asset/Material.h"
 #include "Scene/AssetManager.h"
 #include "Viewers/ViewerManager.h"
 #include "FileSystem/Directory.h"

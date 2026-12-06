@@ -3,9 +3,6 @@
 #include "Scene.h"
 #include "EnTT/entt.hpp"
 
-#include "Components/TransformComponent.h"
-#include "Components/NameComponent.h"
-#include "Components/IDComponent.h"
 #include "Utilities/StringUtils.h"
 #include "Core/UUID.h"
 #include "Core/core.h"

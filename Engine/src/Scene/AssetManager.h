@@ -12,7 +12,6 @@
 #include <string>
 
 #include "Core/core.h"
-#include "Core/Application.h"
 #include "Asset/Asset.h"
 #include "Logging/Instrumentor.h"
 #include "Asset/Texture.h"

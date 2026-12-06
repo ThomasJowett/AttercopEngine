@@ -1,6 +1,5 @@
 #include "RuntimeLayer.h"
 #include "Scene/SceneManager.h"
-#include "Renderer/RenderCommand.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/Renderer2D.h"
 #include "Events/ApplicationEvent.h"

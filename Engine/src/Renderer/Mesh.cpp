@@ -1,5 +1,4 @@
 #include "Mesh.h"
-#include "Scene/AssetManager.h"
 #include "RendererAPI.h"
 #include "Renderer/Buffer.h"
 

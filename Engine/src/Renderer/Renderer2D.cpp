@@ -11,9 +11,7 @@
 #include "UniformBuffer.h"
 #include "Sampler.h"
 #include "ShaderBindings.h"
-#include "Asset/Asset.h"
 
-#include "Renderer/UI/MSDFData.h"
 #include "Logging/Logger.h"
 #include "Math/BoundingBox.h"
 #include "Renderer/FrameBuffer.h"

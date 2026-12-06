@@ -3,15 +3,10 @@
 #include "Asset/Texture.h"
 #include "Core/Colour.h"
 #include "Logging/Instrumentor.h"
-#include "Scene/Components/CameraComponent.h"
-#include "Scene/Components/SpriteComponent.h"
 #include "Scene/Components/TransformComponent.h"
 #include "Scene/Entity.h"
 #include "Scene/SceneGraph.h"
-#include "Scene/Components.h"
 #include "Renderer/Renderer2D.h"
-#include "Physics/HitResult2D.h"
-#include "Core/Settings.h"
 #include "LuaManager.h"
 #include "Core/Application.h"
 #include "AI/BehaviourTree.h"
@@ -22,8 +17,8 @@
 #include "Scripting/Lua/LuaApiEntry.h"
 #include "Scripting/Lua/LuaErrorEvent.h"
 #include "Scripting/Lua/Signaling.hpp"
+#include "Scripting/Lua/LuaReflection.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <optional>

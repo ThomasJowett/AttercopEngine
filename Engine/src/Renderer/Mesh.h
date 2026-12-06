@@ -1,9 +1,6 @@
 #pragma once
 
 #include "Buffer.h"
-#include "Utilities/FileUtils.h"
-#include "Core/Application.h"
-#include "Asset/Asset.h"
 #include "math/Vector2f.h"
 #include "math/Vector3f.h"
 #include "Math/BoundingBox.h"

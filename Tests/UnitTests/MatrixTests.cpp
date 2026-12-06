@@ -8,8 +8,6 @@
 #include "math/Vector3f.h"
 #include "math/Vector4f.h"
 
-#include <cmath>
-
 namespace MatrixTestHelpers
 {
 	void CheckSameMatrix(const Matrix4x4& a, const Matrix4x4& b, float epsilon = 1e-4f)

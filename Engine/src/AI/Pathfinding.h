@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Astar.h"
 #include "math/Vector2f.h"
 
 #include <vector>
