@@ -106,7 +106,7 @@ void SceneGraph::TraverseUI(entt::registry& registry, uint32_t viewportWidth, ui
 		{
 			WidgetComponent* childWidget = registry.try_get<WidgetComponent>(child);
 			HierarchyComponent* childHierarchyComp = registry.try_get<HierarchyComponent>(child);
-			if (childWidget != nullptr && childHierarchyComp != nullptr && childHierarchyComp->isActive)
+			if (childWidget != nullptr && childHierarchyComp != nullptr)
 			{
 				UpdateUIWidgetTransform(child, childWidget, childHierarchyComp, registry, Matrix4x4(),
 					(float)WidgetComponent::s_referenceWidth, (float)WidgetComponent::s_referenceHeight, globalScaleX, globalScaleY, false);
@@ -128,12 +128,8 @@ static void CollectUIDrawOrderRecursive(entt::registry& registry, entt::entity n
 			selfHidden = hiddenComp->hidden;
 		bool effectivelyHidden = ancestorHidden || selfHidden;
 
-		if (!effectivelyHidden
-			&& registry.try_get<WidgetComponent>(node) != nullptr
-			&& (hierarchyComp == nullptr || hierarchyComp->isActive))
-		{
+		if (!effectivelyHidden && registry.try_get<WidgetComponent>(node) != nullptr)
 			outOrder.push_back(node);
-		}
 
 		if (hierarchyComp != nullptr)
 			CollectUIDrawOrderRecursive(registry, hierarchyComp->firstChild, effectivelyHidden, outOrder);
@@ -608,7 +604,7 @@ void SceneGraph::UpdateUIWidgetTransform(entt::entity entity, WidgetComponent* w
 	{
 		WidgetComponent* childWidget = registry.try_get<WidgetComponent>(child);
 		HierarchyComponent* childHierarchyComp = registry.try_get<HierarchyComponent>(child);
-		if (childWidget != nullptr && childHierarchyComp != nullptr && childHierarchyComp->isActive)
+		if (childWidget != nullptr && childHierarchyComp != nullptr)
 		{
 			UpdateUIWidgetTransform(child, childWidget, childHierarchyComp, registry, worldOrigin,
 				localSize.x, localSize.y, globalScaleX, globalScaleY, childrenRectProvided);
@@ -637,7 +633,7 @@ void SceneGraph::LayoutStack(const StackLayoutComponent& stack, WidgetComponent*
 	{
 		WidgetComponent* childWidget = registry.try_get<WidgetComponent>(child);
 		HierarchyComponent* childHierarchyComp = registry.try_get<HierarchyComponent>(child);
-		if (childWidget != nullptr && childHierarchyComp != nullptr && childHierarchyComp->isActive)
+		if (childWidget != nullptr && childHierarchyComp != nullptr)
 		{
 			if (!first)
 				cursor += spacingPx;
@@ -688,7 +684,7 @@ void SceneGraph::LayoutGrid(const GridLayoutComponent& grid, WidgetComponent* co
 	while (c != entt::null)
 	{
 		HierarchyComponent* childHierarchyComp = registry.try_get<HierarchyComponent>(c);
-		if (registry.try_get<WidgetComponent>(c) != nullptr && childHierarchyComp != nullptr && childHierarchyComp->isActive)
+		if (registry.try_get<WidgetComponent>(c) != nullptr && childHierarchyComp != nullptr)
 			children.push_back(c);
 		c = childHierarchyComp != nullptr ? childHierarchyComp->nextSibling : entt::null;
 	}

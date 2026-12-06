@@ -8,7 +8,6 @@ struct HierarchyComponent
 	entt::entity firstChild = entt::null;
 	entt::entity previousSibling = entt::null;
 	entt::entity nextSibling = entt::null;
-	bool isActive = true;
 
 	static void Describe(Reflection::Builder<HierarchyComponent>& c);
 };

@@ -182,7 +182,7 @@ PhysicsEngine2D::PhysicsEngine2D(const Vector2f& gravity, Scene* scene)
 	for (auto entityHandle : registry.view<TransformComponent>())
 	{
 		const HierarchyComponent* hierarchyComp = registry.try_get<HierarchyComponent>(entityHandle);
-		if (!hierarchyComp || (hierarchyComp->parent == entt::null && hierarchyComp->isActive))
+		if (!hierarchyComp || hierarchyComp->parent == entt::null)
 			roots.push_back(entityHandle);
 	}
 
