@@ -120,7 +120,7 @@ target_link_libraries(Editor PRIVATE EditorLib)
 attercop_target_shaders(Editor)
 attercop_target_warnings(Editor)
 
-target_precompile_headers(Editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/stdafx.hpp)
+target_precompile_headers(Editor REUSE_FROM EditorLib)
 
 target_compile_definitions(Editor PRIVATE UNICODE)
 
