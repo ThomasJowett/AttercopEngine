@@ -1,9 +1,7 @@
 #pragma once
 
 #include "Core/core.h"
-#include "Renderer/RendererAPI.h"
 #include "MouseButtonCodes.h"
-#include "KeyCodes.h"
 #include "math/Vector2f.h"
 
 #include <array>

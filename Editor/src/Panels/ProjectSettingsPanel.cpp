@@ -4,7 +4,6 @@
 
 #include "ProjectSerializer.h"
 #include "MainDockSpace.h"
-#include "ImGui/ImGuiFileEdit.h"
 #include "FileSystem/Directory.h"
 #include "ImGui/ImGuiUtilities.h"
 #include "Scene/SceneManager.h"

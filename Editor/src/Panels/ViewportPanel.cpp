@@ -4,14 +4,12 @@
 
 #include "IconsFontAwesome6.h"
 #include "Fonts/IconsMaterialDesignIcons.h"
-#include "IconsMaterialDesign.h"
 #include "Fonts/Fonts.h"
 
 #include "Renderer/FrameBuffer.h"
 #include "Core/Settings.h"
 #include "Input/Input.h"
 #include "Input/MouseButtonCodes.h"
-#include "Input/KeyCodes.h"
 #include "Renderer/Renderer2D.h"
 #include "Renderer/Renderer.h"
 #include "Math/Frustum.h"
@@ -20,7 +18,6 @@
 #include "Scene/Components.h"
 #include "Scene/SceneManager.h"
 #include "ImGui/ImGuiUtilities.h"
-#include "FileSystem/FileDialog.h"
 #include "Viewers/ViewerManager.h"
 #include "Importers/ImportManager.h"
 #include "History/PropertyCommands.h"

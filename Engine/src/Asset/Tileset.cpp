@@ -6,7 +6,6 @@
 #include "Core/Application.h"
 #include "Logging/Logger.h"
 
-#include <limits>
 #include <algorithm>
 #include <cstdlib>
 

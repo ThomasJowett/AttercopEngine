@@ -13,7 +13,6 @@
 #include "Scene/Components/LuaScriptComponent.h"
 #include "Scene/Components/HierarchyComponent.h"
 #include "Scene/Components/WeldJoint2DComponent.h"
-#include "Renderer/Renderer2D.h"
 #include "box2d/box2d.h"
 #include "Physics/Box2DDebugDraw.h"
 #include "Math/Triangulation.h"

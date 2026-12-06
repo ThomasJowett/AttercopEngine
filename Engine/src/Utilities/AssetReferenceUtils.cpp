@@ -11,7 +11,6 @@
 #include "Scene/Components/IDComponent.h"
 #include "Scene/Components/NameComponent.h"
 #include "Scene/Components/UIWidgets/ButtonComponent.h"
-#include "Scene/Entity.h"
 #include "Reflection/Reflection.h"
 #include "Utilities/FileUtils.h"
 #include "Utilities/MeshSerializer.h"

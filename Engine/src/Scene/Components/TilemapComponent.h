@@ -2,18 +2,12 @@
 
 #include "Asset/Tileset.h"
 #include "Core/Colour.h"
-#include "Utilities/FileUtils.h"
-#include "Utilities/SerializationUtils.h"
-#include "Core/Application.h"
-#include "Scene/AssetManager.h"
 #include "Renderer/Mesh.h"
 #include "AI/Astar.h"
 #include "Physics/CollisionLayers.h"
 
-#include <thread>
 #include <mutex>
 #include <vector>
-#include <array>
 #include <cstdint>
 #include <utility>
 #include "Reflection/ReflectionFwd.h"

@@ -1,7 +1,6 @@
 #include "PolygonCollider2DComponent.h"
 
 #include "Reflection/Describe.h"
-#include "Physics/CollisionLayers.h"
 #include "Scripting/Lua/LuaBindings.h"
 #include "Physics/PhysicsEngine2D.h"
 

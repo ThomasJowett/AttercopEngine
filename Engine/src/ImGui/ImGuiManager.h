@@ -1,8 +1,5 @@
 #pragma once
 
-#include "Events/MouseEvent.h"
-#include "Events/KeyEvent.h"
-#include "Events/ApplicationEvent.h"
 #include "Events/Event.h"
 
 #include <string>

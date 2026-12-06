@@ -1,7 +1,6 @@
 #include "ContentExplorerPanel.h"
 
 #include <chrono>
-#include <iomanip>
 #include <fstream>
 #include <algorithm>
 #include <cmath>

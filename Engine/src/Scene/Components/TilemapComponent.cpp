@@ -1,7 +1,6 @@
 #include "TilemapComponent.h"
 
 #include "Reflection/Describe.h"
-#include "Physics/CollisionLayers.h"
 #include "Scripting/Lua/LuaBindings.h"
 #include "TinyXml2/tinyxml2.h"
 #include "Utilities/GeometryGenerator.h"

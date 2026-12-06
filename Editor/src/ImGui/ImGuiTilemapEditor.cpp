@@ -1,12 +1,8 @@
 #include "ImGuiTilemapEditor.h"
 
 #include "imgui/imgui.h"
-#include "Scene/SceneManager.h"
 
 #include "IconsFontAwesome6.h"
-#include "IconsMaterialDesign.h"
-#include "FileSystem/Directory.h"
-#include "Viewers/ViewerManager.h"
 #include "Events/SceneEvent.h"
 
 #include "Renderer/Renderer2D.h"

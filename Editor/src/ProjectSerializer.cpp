@@ -1,7 +1,6 @@
 #include "ProjectSerializer.h"
 
 #include "TinyXml2/tinyxml2.h"
-#include "Core/Version.h"
 #include "Utilities/SerializationUtils.h"
 #include "Logging/Logger.h"
 #include "Migration/Migration.h"

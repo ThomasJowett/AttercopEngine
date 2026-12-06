@@ -11,10 +11,3 @@
 #define VERSION (VERSION_MAJOR * 10000 \
 				+ VERSION_MINOR * 100 \
 				+ VERSION_PATCH)
-
-#include "spdlog/version.h"
-// Lua is compiled as C
-extern "C" {
-#include "lua/lua.h"
-}
-#include "box2d/b2_common.h"

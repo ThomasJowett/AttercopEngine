@@ -7,7 +7,6 @@
 #include "Renderer/ShaderBindings.h"
 #include "Renderer/Renderer.h"
 #include "Renderer/RenderCommand.h"
-#include "Renderer/Mesh.h"
 #include "Utilities/GeometryGenerator.h"
 
 #include <webgpu/webgpu.hpp>

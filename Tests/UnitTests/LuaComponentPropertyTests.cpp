@@ -11,7 +11,6 @@
 #include "Scripting/Lua/LuaApiEntry.h"
 #include "sol/sol.hpp"
 
-#include <functional>
 #include <map>
 #include <set>
 #include <string>

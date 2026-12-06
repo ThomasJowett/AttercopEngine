@@ -1,7 +1,5 @@
 #pragma once
 
-#include "Core/core.h"
-
 #include "Renderer/GraphicsContext.h"
 
 #include "GLFW/glfw3.h"

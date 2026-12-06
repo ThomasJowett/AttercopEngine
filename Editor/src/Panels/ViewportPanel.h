@@ -5,19 +5,14 @@
 #include "ViewportCameraController.h"
 
 #include "Interfaces/ICopyable.h"
-#include "Interfaces/ISaveable.h"
 
-#include "Asset/Shader.h"
 #include "Renderer/Lighting.h"
 
 #include "HierarchyPanel.h"
 #include "ImGui/ImGuiTilemapEditor.h"
-#include "History/HistoryCommands.h"
 #include "History/SceneHistory.h"
-#include "Selection/BoxSelect.h"
 #include "Selection/EntitySelection.h"
 #include "Selection/GizmoTransform.h"
-#include "Scene/Components/UIWidgets/WidgetComponent.h"
 #include "Core/Layer.h"
 #include "Core/UUID.h"
 #include "Core/core.h"

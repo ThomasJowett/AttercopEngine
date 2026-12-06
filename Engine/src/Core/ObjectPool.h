@@ -1,8 +1,6 @@
 #pragma once
 
 #include <list>
-#include <array>
-#include <memory>
 
 template<class T>
 class ObjectPool

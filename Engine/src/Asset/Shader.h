@@ -1,10 +1,6 @@
 #pragma once
 
-#include "math/Matrix.h"
 #include "Core/core.h"
-#include "Core/Colour.h"
-
-#include "Core/Application.h"
 
 #include <filesystem>
 #include <string>

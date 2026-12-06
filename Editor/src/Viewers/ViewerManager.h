@@ -9,7 +9,6 @@
 #define MAX_ASSET_VIEWERS 10
 #endif
 
-#include <map>
 #include <filesystem>
 #include <optional>
 

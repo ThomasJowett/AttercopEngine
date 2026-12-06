@@ -15,7 +15,6 @@ class b2Draw;
 class b2DestructionListener;
 struct HitResult2D;
 
-
 class PhysicsEngine2D
 {
 public:

@@ -1,5 +1,4 @@
 #pragma once
-#include "Core/Layer.h"
 #include "Interfaces/ISaveable.h"
 #include "Interfaces/IUndoable.h"
 #include "History/SnapshotHistory.h"

@@ -1,7 +1,6 @@
 #include "LuaReflection.h"
 
 #include "LuaBindings.h"
-#include "LuaManager.h"
 
 #include "Asset/AudioClip.h"
 #include "Asset/Font.h"

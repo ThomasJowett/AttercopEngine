@@ -8,7 +8,6 @@
 
 #include "Input/Joysticks.h"
 #include "Input/Input.h"
-#include "Input/MouseButtonCodes.h"
 #include "Core/Colour.h"
 #include "math/Quaternion.h"
 

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <functional>
-#include <any>
 #include <filesystem>
 #include <vector>
 

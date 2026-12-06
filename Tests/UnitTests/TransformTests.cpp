@@ -1,7 +1,6 @@
 #include "vendor/doctest.h"
 #include "TestHelpers.h"
 
-#include "History/HistoryCommands.h"
 #include "History/PropertyCommands.h"
 #include "History/SceneHistory.h"
 #include "Reflection/Reflection.h"
@@ -14,6 +13,7 @@
 #include "math/Matrix.h"
 #include "math/Quaternion.h"
 #include "math/Vector3f.h"
+#include "EnTT/entt.hpp"
 
 #include <cmath>
 #include <vector>

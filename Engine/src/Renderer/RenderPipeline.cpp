@@ -7,7 +7,6 @@
 #include "Pipeline.h"
 #include "ShaderBindings.h"
 
-#include "PostProcessEffects/GaussianBlurEffect.h"
 #include "Renderer2D.h"
 #include "Asset/Texture.h"
 #include "Renderer/PostProcess.h"

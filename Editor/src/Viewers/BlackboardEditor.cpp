@@ -4,7 +4,6 @@
 #include "AI/Tasks.h"
 #include "ImGui/ImGuiUtilities.h"
 #include "ImGui/ImGuiVectorEdit.h"
-#include "Logging/Logger.h"
 #include "imgui/imgui.h"
 
 #include <cfloat>

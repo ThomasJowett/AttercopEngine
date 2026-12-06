@@ -1,12 +1,8 @@
 #pragma once
 
-#include "Asset/Shader.h"
 #include "Texture.h"
 #include "Asset/Asset.h"
 
-#include "Core/Application.h"
-
-#include "Utilities/FileUtils.h"
 #include "Core/Colour.h"
 #include "Core/core.h"
 #include "math/Vector2f.h"

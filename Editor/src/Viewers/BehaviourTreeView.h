@@ -9,7 +9,6 @@
 #include "History/SnapshotHistory.h"
 #include "ImGui/Node Editor/imgui_node_editor.h"
 
-#include "math/Vector3f.h"
 #include "Core/core.h"
 #include "imgui/imgui.h"
 

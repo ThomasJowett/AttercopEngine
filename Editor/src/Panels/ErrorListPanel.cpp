@@ -2,9 +2,7 @@
 #include "IconsFontAwesome6.h"
 #include "imgui/imgui.h"
 
-#include "Scripting/Lua/LuaManager.h"
 #include "Scene/SceneManager.h"
-#include "Scene/Components.h"
 #include "Logging/Instrumentor.h"
 #include "Core/Settings.h"
 

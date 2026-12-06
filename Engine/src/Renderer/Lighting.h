@@ -7,7 +7,6 @@
 #include "math/Vector3f.h"
 
 #include <cstddef>
-#include <cstdint>
 #include <vector>
 
 class Frustum;

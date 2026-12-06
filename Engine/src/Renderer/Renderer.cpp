@@ -10,8 +10,6 @@
 #include "UniformBuffer.h"
 #include "ShaderBindings.h"
 #include "Asset/Texture.h"
-#include "Scene/Entity.h"
-#include "Scene/Components/CameraComponent.h"
 
 #include "Core/core.h"
 #include "Core/Colour.h"

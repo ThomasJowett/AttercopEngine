@@ -1,7 +1,6 @@
 #pragma once
 
 #include "RendererAPI.h"
-#include "Camera.h"
 #include "Asset/Shader.h"
 #include "Asset/Material.h"
 #include "Mesh.h"
@@ -9,7 +8,6 @@
 #include "Lighting.h"
 #include "Pipeline.h"
 
-#include "Scene/Components/StaticMeshComponent.h"
 #include "Core/core.h"
 #include "Renderer/UniformBuffer.h"
 #include "math/Matrix.h"

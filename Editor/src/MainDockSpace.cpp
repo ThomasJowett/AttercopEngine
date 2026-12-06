@@ -65,6 +65,12 @@
 #include "Events/ApplicationEvent.h"
 #include "Utilities/FileUtils.h"
 #include "ImGui/ImGuiShortcut.h"
+#include "spdlog/version.h"
+// Lua is compiled as C
+extern "C" {
+#include "lua/lua.h"
+}
+#include "box2d/b2_common.h"
 
 std::weak_ptr<Layer> MainDockSpace::s_CurrentlyFocusedPanel;
 

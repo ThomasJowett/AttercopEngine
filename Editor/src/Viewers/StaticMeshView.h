@@ -2,7 +2,6 @@
 
 #include <filesystem>
 
-#include "Core/Layer.h"
 #include "Renderer/Mesh.h"
 #include "Asset/Material.h"
 #include "Asset/StaticMesh.h"

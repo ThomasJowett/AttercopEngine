@@ -12,7 +12,6 @@
 
 #include <cctype>
 #include <functional>
-#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <initializer_list>

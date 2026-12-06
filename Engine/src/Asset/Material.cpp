@@ -2,7 +2,6 @@
 
 #include "TinyXml2/tinyxml2.h"
 #include "Utilities/SerializationUtils.h"
-#include "Utilities/FileUtils.h"
 #include "Asset/Texture.h"
 #include "Core/Application.h"
 #include "Logging/Instrumentor.h"

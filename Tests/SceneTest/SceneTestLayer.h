@@ -7,7 +7,6 @@
 
 #include "Core/Layer.h"
 #include "Events/ApplicationEvent.h"
-#include "Logging/Instrumentor.h"
 #include "Scripting/Lua/LuaErrorEvent.h"
 #include "Renderer/FrameBuffer.h"
 

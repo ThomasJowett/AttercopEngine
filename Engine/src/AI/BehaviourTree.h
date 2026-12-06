@@ -9,14 +9,12 @@
 #include <string>
 #include <unordered_map>
 #include "Core/core.h"
-#include "Logging/Logger.h"
 #include "math/Vector2f.h"
 #include "math/Vector3f.h"
 #include "Asset/Asset.h"
 #include "BehaviourTreeSerializer.h"
 #include "Core/Application.h"
 
-#include <iostream>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
