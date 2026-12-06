@@ -1,4 +1,7 @@
 #include "AudioView.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+#include "Viewers/ViewerManager.h"
 #include <Scene/AssetManager.h>
 #include <IconsFontAwesome6.h>
 #include <imgui.h>
@@ -7,6 +10,11 @@
 #include <FileSystem/ExternalEditor.h>
 #include <Asset/AudioClip.h>
 #include <ImGui/ImGuiUtilities.h>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
 
 constexpr uint32_t VOLUME_HISTORY_LENGTH = 500;
 

@@ -1,12 +1,20 @@
 #pragma once
 
 #include "Core/Layer.h"
+#include "imgui/imgui.h"
 
 #include "Toolbars/PlayPauseToolbar.h"
 #include "Toolbars/SaveOpenToolbar.h"
 #include "ImGui/ImGuiTilemapEditor.h"
 #include "History/SceneHistory.h"
 #include "Selection/EntitySelection.h"
+#include "Core/core.h"
+#include "Events/ApplicationEvent.h"
+#include "Events/Event.h"
+
+#include <filesystem>
+#include <memory>
+#include <vector>
 
 class HierarchyPanel;
 

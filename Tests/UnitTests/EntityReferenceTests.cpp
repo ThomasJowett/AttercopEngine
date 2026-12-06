@@ -15,10 +15,16 @@
 #include "Scripting/Lua/LuaManager.h"
 #include "Selection/EntitySelection.h"
 #include "Selection/SelectionOperations.h"
+#include "Core/core.h"
+#include "Reflection/ComponentType.h"
+#include "box2d/box2d.h"
+#include "sol/sol.hpp"
 
 #include <string>
 #include <unordered_set>
 #include <vector>
+#include <cstddef>
+#include <cstdint>
 
 namespace EntityReferenceTests
 {

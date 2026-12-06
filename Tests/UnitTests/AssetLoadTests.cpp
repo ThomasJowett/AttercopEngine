@@ -5,10 +5,13 @@
 #include "Asset/PhysicsMaterial.h"
 #include "Asset/SpriteSheet.h"
 #include "Asset/Tileset.h"
+#include "Asset/Texture.h"
 
 #include <cstring>
 #include <filesystem>
 #include <vector>
+#include <cstdint>
+#include <string>
 
 namespace
 {

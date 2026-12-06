@@ -27,11 +27,17 @@
 
 #include "imgui/imgui.h"
 #include "imgui/imgui_internal.h"
+#include "Asset/Asset.h"
+#include "Asset/Texture.h"
+#include "Core/Colour.h"
+#include "Core/core.h"
 
 #include <algorithm>
 #include <cmath>
 #include <climits>
 #include <cstring>
+#include <filesystem>
+#include <system_error>
 
 using namespace Reflection;
 

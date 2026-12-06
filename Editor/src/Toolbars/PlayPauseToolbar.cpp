@@ -5,6 +5,7 @@
 
 #include "ImGui/ImGuiUtilities.h"
 #include "Scene/SceneManager.h"
+#include "imgui/imgui.h"
 
 void PlayPauseToolbar::Render()
 {

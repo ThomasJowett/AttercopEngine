@@ -1,10 +1,16 @@
 #include "vendor/doctest.h"
 
 #include "Utilities/GeometryGenerator.h"
+#include "Core/core.h"
+#include "Renderer/Mesh.h"
+#include "math/Vector2f.h"
+#include "math/Vector3f.h"
 
 #include <cmath>
 #include <string>
 #include <vector>
+#include <cstddef>
+#include <cstdint>
 
 namespace GeometryTestHelpers
 {

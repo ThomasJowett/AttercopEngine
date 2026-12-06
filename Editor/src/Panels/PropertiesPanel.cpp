@@ -11,9 +11,27 @@
 #include "Scene/Components.h"
 #include "Scene/SceneManager.h"
 #include "ImGui/ImGuiUtilities.h"
+#include "Asset/LuaScript.h"
+#include "Asset/Material.h"
+#include "Asset/Texture.h"
+#include "Core/Application.h"
+#include "Core/UUID.h"
+#include "History/SceneCommand.h"
+#include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
+#include "Panels/ComponentInspector.h"
+#include "Reflection/Reflection.h"
+#include "Renderer/Lighting.h"
+#include "Renderer/SubTexture2D.h"
+#include "Utilities/FileUtils.h"
+#include "imgui/imgui.h"
 
 #include <algorithm>
 #include <optional>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <system_error>
 
 namespace PropertiesPanelOverrides
 {

@@ -19,6 +19,19 @@
 #include "Events/ApplicationEvent.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Asset/Texture.h"
+#include "Core/Application.h"
+#include "Core/Colour.h"
+#include "Core/core.h"
+#include "Logging/Logger.h"
+#include "imgui/imgui.h"
+
+#include <algorithm>
+#include <cfloat>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <system_error>
 
 ProjectSettingsPanel::ProjectSettingsPanel(bool* show)
 	:Layer("Project Settings Panel"), m_Show(show)

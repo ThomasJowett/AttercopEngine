@@ -5,6 +5,7 @@
 #include "Scene/Scene.h"
 #include "Scene/SceneGraph.h"
 #include "Scripting/Lua/LuaManager.h"
+#include "sol/sol.hpp"
 
 #include <string>
 

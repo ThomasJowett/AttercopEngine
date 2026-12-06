@@ -5,9 +5,11 @@
 #include "History/SnapshotHistory.h"
 #include "Asset/Tileset.h"
 #include "ViewerManager.h"
+#include "Core/core.h"
 
 #include <filesystem>
 #include <string>
+#include <cstdint>
 
 class TilesetView :
 	public View, public ISaveable, public IUndoable

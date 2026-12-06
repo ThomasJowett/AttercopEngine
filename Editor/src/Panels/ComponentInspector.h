@@ -4,6 +4,11 @@
 #include "Inspector/PropertyEdits.h"
 #include "Reflection/Reflection.h"
 #include "Scene/Entity.h"
+#include "Core/UUID.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
+#include "Scene/EntityReference.h"
+#include "Scene/Scene.h"
 
 #include <functional>
 #include <memory>
@@ -12,6 +17,8 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
+#include <cstdint>
+#include <utility>
 
 class SceneHistory;
 

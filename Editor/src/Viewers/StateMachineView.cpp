@@ -16,7 +16,22 @@
 #include <iterator>
 #include <set>
 #include <unordered_map>
+#include <cfloat>
+#include <cmath>
+#include <cstddef>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include <spdlog/fmt/fmt.h>
+#include <utility>
 #include "ImGui/ImGuiShortcut.h"
+#include "AI/BehaviourTree.h"
+#include "AI/Tasks.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+#include "Viewers/BlackboardEditor.h"
+#include "Viewers/ViewerManager.h"
+#include "math/Vector2f.h"
 
 namespace
 {

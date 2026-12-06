@@ -1,6 +1,12 @@
 #include "vendor/doctest.h"
 
 #include "Renderer/Renderer.h"
+#include "Asset/Shader.h"
+#include "Core/core.h"
+#include "Renderer/Buffer.h"
+#include "Renderer/Pipeline.h"
+
+#include <string>
 
 namespace PipelineCacheKeyTests
 {

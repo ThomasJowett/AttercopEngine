@@ -3,11 +3,19 @@
 #include "Utilities/AssetReferenceUtils.h"
 #include "TinyXml2/tinyxml2.h"
 #include "Utilities/MeshSerializer.h"
+#include "Asset/Material.h"
+#include "Core/core.h"
+#include "Renderer/Mesh.h"
 
 #include <filesystem>
 #include <fstream>
 #include <set>
 #include <string>
+#include <cstddef>
+#include <cstdint>
+#include <ios>
+#include <iterator>
+#include <vector>
 
 namespace
 {

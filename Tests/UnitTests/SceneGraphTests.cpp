@@ -1,6 +1,10 @@
 #include "vendor/doctest.h"
 
 #include "Scene/SceneGraph.h"
+#include "EnTT/entt.hpp"
+#include "Scene/Components/HiddenComponent.h"
+#include "Scene/Components/HierarchyComponent.h"
+#include "Scene/Components/TransformComponent.h"
 
 #include <vector>
 

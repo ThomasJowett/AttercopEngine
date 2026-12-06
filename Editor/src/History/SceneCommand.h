@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <cstddef>
+#include <utility>
 
 class Scene;
 

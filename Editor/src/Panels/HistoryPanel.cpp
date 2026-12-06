@@ -8,6 +8,7 @@
 #include "ImGui/ImGuiUtilities.h"
 #include "Scene/SceneManager.h"
 #include "Core/Settings.h"
+#include "Scene/Scene.h"
 
 #include <algorithm>
 

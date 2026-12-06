@@ -3,6 +3,9 @@
 #include "Renderer/Camera.h"
 #include "Math/BoundingBox.h"
 #include "math/Vector2f.h"
+#include "math/Matrix.h"
+#include "math/Quaternion.h"
+#include "math/Vector3f.h"
 
 // Perspective camera that orbits a target point, pitch is clamped so the view stays upright
 class OrbitCameraController

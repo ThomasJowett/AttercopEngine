@@ -1,8 +1,11 @@
 #pragma once
 
 #include <filesystem>
+#include <utility>
+#include <vector>
 #include "Core/Layer.h"
 #include "Input/InputMappings.h"
+#include "Events/Event.h"
 class InputMappingsPanel
 	:public Layer
 {

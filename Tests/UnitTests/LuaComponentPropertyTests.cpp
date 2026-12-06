@@ -3,11 +3,19 @@
 
 #include "Reflection/Reflection.h"
 #include "Scripting/Lua/LuaManager.h"
+#include "Asset/Texture.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
+#include "Scene/Components.h"
+#include "Scene/Scene.h"
+#include "Scripting/Lua/LuaApiEntry.h"
+#include "sol/sol.hpp"
 
 #include <functional>
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 // The Lua properties of each component, as scripts and auto-complete see them today
 

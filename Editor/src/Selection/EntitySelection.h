@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <unordered_set>
 #include <vector>
+#include <cstddef>
 
 class Scene;
 

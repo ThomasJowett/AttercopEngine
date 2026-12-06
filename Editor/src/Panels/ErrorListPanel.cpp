@@ -13,8 +13,10 @@
 #include <Events/SceneEvent.h>
 #include "Events/ApplicationEvent.h"
 #include "Utilities/AssetReferenceUtils.h"
+#include "Scripting/Lua/LuaErrorEvent.h"
 
 #include <algorithm>
+#include <cmath>
 
 ErrorListPanel::ErrorListPanel(bool* show)
 	:Layer("ErrorList"), m_Show(show)

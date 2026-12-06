@@ -13,10 +13,19 @@
 #include "AI/StateMachineSerializer.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Core/core.h"
+#include "ProjectData.h"
+#include "Scene/Components/BoxCollider2DComponent.h"
+#include "Scene/Components/SpriteComponent.h"
 
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <ios>
+#include <vector>
 
 namespace MigrationTests
 {

@@ -5,6 +5,11 @@
 #include "ImGui/ImGuiTilemapEditor.h"
 #include "History/PropertyCommands.h"
 #include "History/SceneHistory.h"
+#include "Core/Layer.h"
+#include "Core/core.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
+#include "Scene/Entity.h"
 
 #include <filesystem>
 #include <vector>

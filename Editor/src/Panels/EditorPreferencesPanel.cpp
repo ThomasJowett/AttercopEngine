@@ -17,6 +17,12 @@
 #include "MainDockSpace.h"
 #include "ImGui/ImGuiUtilities.h"
 
+#include <algorithm>
+#include <cstring>
+#include <filesystem>
+#include <optional>
+#include <system_error>
+
 EditorPreferencesPanel::EditorPreferencesPanel(bool* show)
 	:Layer("Editor Preferences"), m_Show(show)
 {

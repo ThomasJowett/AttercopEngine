@@ -2,6 +2,8 @@
 
 #include "Reflection/Reflection.h"
 #include "Scene/Entity.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
 
 #include <array>
 #include <functional>

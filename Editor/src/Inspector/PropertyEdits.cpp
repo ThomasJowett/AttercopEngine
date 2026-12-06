@@ -4,6 +4,8 @@
 #include "History/SceneHistory.h"
 #include "Scene/Scene.h"
 
+#include <cstddef>
+
 namespace
 {
 	Reflection::PropertyPath WholeField(Reflection::PropertyPath path)

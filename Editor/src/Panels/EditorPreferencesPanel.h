@@ -4,6 +4,8 @@
 
 #include "imgui/imgui.h"
 
+#include <string>
+
 class EditorPreferencesPanel
 	:public Layer
 {

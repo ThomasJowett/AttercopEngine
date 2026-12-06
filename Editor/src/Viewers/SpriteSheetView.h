@@ -6,10 +6,14 @@
 #include "Interfaces/IUndoable.h"
 #include "History/SnapshotHistory.h"
 #include "Scene/Components/AnimatedSpriteComponent.h"
+#include "Animation/Animation.h"
+#include "Core/core.h"
 
 #include <string>
 #include <utility>
 #include <vector>
+#include <cstdint>
+#include <filesystem>
 
 class SpriteSheetView final :
 	public View, public ISaveable, public IUndoable

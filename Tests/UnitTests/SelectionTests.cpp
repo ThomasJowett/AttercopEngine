@@ -12,10 +12,20 @@
 #include "Selection/EntitySelection.h"
 #include "Selection/GizmoTransform.h"
 #include "Selection/SelectionOperations.h"
+#include "Core/UUID.h"
+#include "Math/BoundingBox.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Reflection.h"
+#include "math/Matrix.h"
+#include "math/Quaternion.h"
+#include "math/Vector4f.h"
 
 #include <algorithm>
 #include <string>
 #include <vector>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
 
 namespace SelectionTests
 {

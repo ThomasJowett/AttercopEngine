@@ -1,8 +1,10 @@
 #pragma once
 
 #include "ViewerManager.h"
+#include "Core/core.h"
 
 #include <filesystem>
+#include <string>
 
 class Font;
 class FrameBuffer;

@@ -7,6 +7,16 @@
 #include "FileSystem/AssetPacker.h"
 #include "FileSystem/DocGenerator.h"
 #include "Core/InputParser.h"
+#include "Core/Colour.h"
+#include "Core/Window.h"
+#include "Core/core.h"
+#include "Logging/Logger.h"
+#include "Renderer/RendererAPI.h"
+
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <ostream>
 
 int main(int argc, char* argv[])
 {

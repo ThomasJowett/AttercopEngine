@@ -1,9 +1,11 @@
 #include "vendor/doctest.h"
 
 #include "Platform/Null/NullTexture.h"
+#include "Asset/Texture.h"
 
 #include <filesystem>
 #include <vector>
+#include <cstdint>
 
 namespace
 {

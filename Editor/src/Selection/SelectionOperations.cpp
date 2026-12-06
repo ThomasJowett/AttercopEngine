@@ -6,6 +6,10 @@
 #include "Scene/Scene.h"
 #include "Scene/SceneGraph.h"
 #include "Scene/SceneSerializer.h"
+#include "Core/core.h"
+
+#include <cstddef>
+#include <utility>
 
 namespace SelectionOperations
 {

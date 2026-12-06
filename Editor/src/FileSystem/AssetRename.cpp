@@ -10,6 +10,9 @@
 #include "Viewers/ViewerManager.h"
 #include "Panels/FindInFilesPanel.h"
 #include "FileSystem/WebProject.h"
+#include "Core/core.h"
+
+#include <optional>
 
 bool AssetRename::CanRename()
 {

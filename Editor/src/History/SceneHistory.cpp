@@ -2,8 +2,10 @@
 
 #include "History/HistoryCommands.h"
 #include "Scene/Scene.h"
+#include "Core/UUID.h"
 
 #include <algorithm>
+#include <utility>
 
 SceneHistory::SceneHistory(size_t budget)
 	: m_Budget(budget)

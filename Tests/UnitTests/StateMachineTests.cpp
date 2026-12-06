@@ -5,9 +5,12 @@
 #include "AI/StateMachineSerializer.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Core/core.h"
 
 #include <string>
 #include <vector>
+#include <cstdint>
+#include <set>
 
 namespace StateMachineTests
 {

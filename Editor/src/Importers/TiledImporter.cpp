@@ -8,6 +8,17 @@
 #include "Asset/Tileset.h"
 #include "Core/Settings.h"
 #include "Logging/Logger.h"
+#include "Core/core.h"
+#include "Renderer/SubTexture2D.h"
+#include "Scene/AssetManager.h"
+#include "math/Vector3f.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <utility>
 
 static TilemapComponent::Orientation s_Orientation;
 static std::map<uint32_t, Ref<Tileset>> s_Tilesets;

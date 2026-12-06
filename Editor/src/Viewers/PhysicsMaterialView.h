@@ -8,6 +8,7 @@
 #include "History/SnapshotHistory.h"
 #include "Asset/PhysicsMaterial.h"
 #include "ViewerManager.h"
+#include "Core/core.h"
 
 class PhysicsMaterialView :
 	public View, public ISaveable, public IUndoable

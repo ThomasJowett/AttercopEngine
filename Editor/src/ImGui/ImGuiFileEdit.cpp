@@ -7,6 +7,14 @@
 #include "ImGui/ImGuiUtilities.h"
 #include "Utilities/StringUtils.h"
 #include "Utilities/FileUtils.h"
+#include "Core/Application.h"
+#include "imgui/imgui.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstring>
+#include <optional>
+#include <string>
 
 bool ImGui::FileEdit(const char* label, std::filesystem::path& filepath, const std::vector<DialogFilterItem>& filters)
 {

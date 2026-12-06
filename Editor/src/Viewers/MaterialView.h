@@ -13,6 +13,8 @@
 #include "Interfaces/IUndoable.h"
 #include "History/SnapshotHistory.h"
 #include "ViewerManager.h"
+#include "Asset/Material.h"
+#include "Core/core.h"
 
 #include <string>
 

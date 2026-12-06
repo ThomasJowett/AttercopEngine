@@ -15,6 +15,9 @@
 #include "History/SnapshotHistory.h"
 #include "OrbitCameraController.h"
 #include "ViewerManager.h"
+#include "Core/core.h"
+#include "Math/BoundingBox.h"
+#include "math/Vector2f.h"
 
 #include <vector>
 

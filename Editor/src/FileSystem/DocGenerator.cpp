@@ -1,12 +1,17 @@
 #include "DocGenerator.h"
 #include "Scripting/Lua/LuaManager.h"
 #include "Core/Colour.h"
+#include "Scripting/Lua/LuaApiEntry.h"
 
 #include <fstream>
 #include <map>
 #include <set>
 #include <algorithm>
 #include <iostream>
+#include <cctype>
+#include <cstdio>
+#include <string>
+#include <vector>
 
 namespace
 {

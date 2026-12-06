@@ -10,8 +10,13 @@
 #include "History/SnapshotHistory.h"
 #include "ImGui/Node Editor/imgui_node_editor.h"
 #include "imgui/imgui_internal.h"
+#include "Core/core.h"
+#include "imgui/imgui.h"
 
 #include <optional>
+#include <filesystem>
+#include <string>
+#include <vector>
 
 class StateMachineView : public View, public ICopyable, public ISaveable, public IUndoable
 {

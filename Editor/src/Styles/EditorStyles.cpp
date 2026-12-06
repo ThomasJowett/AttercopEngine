@@ -3,6 +3,7 @@
 #include "ImGui/ImGuiTextEditor.h"
 
 #include "imgui_internal.h"
+#include "imgui/imgui.h"
 
 const std::vector<EditorStyles::Theme>& EditorStyles::GetThemes()
 {

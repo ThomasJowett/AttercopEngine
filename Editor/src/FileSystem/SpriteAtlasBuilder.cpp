@@ -14,6 +14,8 @@
 #include "Logging/Logger.h"
 
 #include <unordered_map>
+#include <string>
+#include <system_error>
 
 void SpriteAtlasBuilder::EnsureUpToDate()
 {

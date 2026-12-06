@@ -3,6 +3,10 @@
 #include "History/PropertyCommands.h"
 #include "History/SceneHistory.h"
 #include "Scene/Scene.h"
+#include "Core/core.h"
+
+#include <cstddef>
+#include <utility>
 
 namespace MultiEdit
 {

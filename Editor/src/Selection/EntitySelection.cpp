@@ -3,6 +3,7 @@
 #include "Scene/Scene.h"
 
 #include <algorithm>
+#include <utility>
 
 void EntitySelection::Select(const Uuid& id)
 {

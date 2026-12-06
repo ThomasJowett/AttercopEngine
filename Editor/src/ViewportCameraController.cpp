@@ -9,6 +9,10 @@
 #include "Input/Cursor.h"
 #include "Core/Settings.h"
 
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
+
 ViewportCameraController::ViewportCameraController()
 	:m_2DCamera(-m_AspectRatio * m_ZoomLevel, m_AspectRatio* m_ZoomLevel, -m_ZoomLevel, m_ZoomLevel),
 	m_3DCamera(m_FovY, m_AspectRatio, m_PerspectiveNearDepth, m_PerspectiveFarDepth)

@@ -6,6 +6,7 @@
 #include "Logging/Logger.h"
 
 #include <algorithm>
+#include <cctype>
 
 std::string ImportManager::ImportAsset(const std::filesystem::path& asset, const std::filesystem::path& destination,
 	std::vector<Entity>* createdRoots)

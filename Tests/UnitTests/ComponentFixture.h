@@ -7,9 +7,21 @@
 #include "Scene/Components.h"
 #include "Scene/Entity.h"
 #include "Scene/Scene.h"
+#include "Asset/Font.h"
+#include "Asset/LuaScript.h"
+#include "Asset/Material.h"
+#include "Asset/PhysicsMaterial.h"
+#include "Asset/SpriteSheet.h"
+#include "Asset/StaticMesh.h"
+#include "Asset/Texture.h"
+#include "Asset/Tileset.h"
+#include "Core/core.h"
+#include "math/Quaternion.h"
 
 #include <filesystem>
 #include <string>
+#include <cstdint>
+#include <vector>
 
 // An entity with every component a scene saves, each with values that differ from its defaults, and checks for
 // each value. Asset files don't exist, so assets load as placeholders that keep their path.

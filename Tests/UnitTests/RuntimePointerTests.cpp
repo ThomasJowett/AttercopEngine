@@ -6,6 +6,7 @@
 #include "Scene/Components/WeldJoint2DComponent.h"
 
 #include <utility>
+#include <cstdint>
 
 // Never dereferenced, only compared
 static b2Body* FakeBody(uintptr_t value = 0x1000) { return reinterpret_cast<b2Body*>(value); }

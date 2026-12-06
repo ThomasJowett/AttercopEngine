@@ -35,11 +35,32 @@
 
 #include "Events/SceneEvent.h"
 #include "ImGui/ImGuiShortcut.h"
+#include "Asset/Material.h"
+#include "Asset/StaticMesh.h"
+#include "Core/Application.h"
+#include "Core/Colour.h"
+#include "EnTT/entt.hpp"
+#include "History/HistoryCommands.h"
+#include "Logging/Instrumentor.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Reflection.h"
+#include "Scene/AssetManager.h"
+#include "Selection/BoxSelect.h"
+#include "Utilities/FileUtils.h"
+#include "Utilities/GeometryGenerator.h"
+#include "math/Line3D.h"
+#include "math/Plane.h"
+#include "math/Quaternion.h"
+#include "math/Vector4f.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <optional>
+#include <cfloat>
+#include <cstdio>
+#include <filesystem>
+#include <iterator>
 
 ViewportPanel::ViewportPanel(bool* show, Ref<HierarchyPanel> hierarchyPanel, Ref<EntitySelection> selection, Ref<TilemapEditor> tilemapEditor, Ref<SceneHistory> history)
 	:Layer("Viewport"), m_Show(show), m_Operation(OperationMode::Select), m_Translation(TranslationMode::Local),

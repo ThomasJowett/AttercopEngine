@@ -1,6 +1,7 @@
 #include "vendor/doctest.h"
 
 #include "Input/GamepadMapping.h"
+#include "Input/Joysticks.h"
 
 #include <set>
 

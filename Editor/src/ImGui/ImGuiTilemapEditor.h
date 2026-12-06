@@ -5,6 +5,16 @@
 
 #include "History/PropertyCommands.h"
 #include "History/SceneHistory.h"
+#include "Core/core.h"
+#include "Events/Event.h"
+#include "Scene/Entity.h"
+#include "math/Matrix.h"
+#include "math/Vector3f.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <vector>
 
 class TilemapEditor : public Layer
 {

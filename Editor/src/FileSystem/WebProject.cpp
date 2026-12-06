@@ -5,6 +5,7 @@
 #include "Utilities/StringUtils.h"
 
 #include <miniz.h>
+#include <system_error>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>

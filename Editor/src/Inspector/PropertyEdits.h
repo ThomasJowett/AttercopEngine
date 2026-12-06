@@ -2,6 +2,9 @@
 
 #include "Reflection/Reflection.h"
 #include "Scene/Entity.h"
+#include "Core/UUID.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
 
 #include <cstdint>
 #include <optional>

@@ -14,6 +14,19 @@
 #include "Input/KeyCodes.h"
 #include "Input/MouseButtonCodes.h"
 #include "ImGui/ImGuiUtilities.h"
+#include "Asset/Texture.h"
+#include "Asset/Tileset.h"
+#include "Events/MouseEvent.h"
+#include "Logging/Instrumentor.h"
+#include "Math/Random.h"
+#include "math/Vector2f.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <limits>
+#include <queue>
+#include <utility>
 
 TilemapEditor::TilemapEditor(bool* show, Ref<SceneHistory> history)
 	:Layer("Tilemap Editor"), m_Show(show), m_History(history)

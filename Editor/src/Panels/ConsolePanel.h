@@ -6,6 +6,10 @@
 
 #include "Logging/InternalConsoleSink.h"
 
+#include <cstddef>
+#include <spdlog/common.h>
+#include <vector>
+
 struct ImGuiTextFilter;
 
 class ConsolePanel

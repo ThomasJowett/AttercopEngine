@@ -7,6 +7,7 @@
 
 #include <stb/stb_image.h>
 #include <stb/stb_image_write.h>
+#include <system_error>
 
 bool Image::Load(const std::filesystem::path& path)
 {

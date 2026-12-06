@@ -13,6 +13,16 @@
 #include "ImGui/ImGuiUtilities.h"
 #include "FileSystem/WebProject.h"
 #include "Utilities/AssetReferenceUtils.h"
+#include "Core/Colour.h"
+#include "Logging/Instrumentor.h"
+#include "Scene/AssetManager.h"
+#include "Utilities/StringUtils.h"
+#include "Viewers/ViewerManager.h"
+#include "math/Matrix.h"
+
+#include <cstdint>
+#include <optional>
+#include <vector>
 
 MaterialView::MaterialView(bool* show, std::filesystem::path filepath)
 	:View("MaterialView", filepath), m_Show(show), m_Camera(-1.0f, 1.0f, -1.0f, 1.0f)
