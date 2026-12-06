@@ -1,53 +1,75 @@
-# The undo history, selection, inspector edits and the project file, a library so the unit tests can link them without the Editor
-file(GLOB EDITOR_CORE_SOURCES CONFIGURE_DEPENDS
-    src/History/*.cpp
-    src/History/*.h
-    src/Inspector/*.cpp
-    src/Inspector/*.h
-    src/Selection/*.cpp
-    src/Selection/*.h
-    src/ProjectData.h
-    src/ProjectSerializer.cpp
-    src/ProjectSerializer.h
-)
-add_library(EditorCore STATIC ${EDITOR_CORE_SOURCES})
-target_link_libraries(EditorCore PUBLIC Engine)
-target_include_directories(EditorCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-attercop_target_warnings(EditorCore)
-if (MSVC)
-    target_compile_options(EditorCore PRIVATE "/utf-8")
-endif()
-
-file(GLOB SOURCES
+# Every Editor source but main.cpp, a library so the unit tests can link any of them
+file(GLOB EDITOR_SOURCES CONFIGURE_DEPENDS
     src/*.cpp
     src/FileSystem/*.cpp
     src/Fonts/*.cpp
+    src/History/*.cpp
     src/ImGui/*.cpp
     "src/ImGui/Node Editor/*.cpp"
     src/Importers/*.cpp
+    src/Inspector/*.cpp
     src/Interfaces/*.cpp
     src/Panels/*.cpp
+    src/Selection/*.cpp
     src/Styles/*.cpp
     src/Toolbars/*.cpp
     src/Viewers/*.cpp
 )
-list(FILTER SOURCES EXCLUDE REGEX "src/ProjectSerializer\\.cpp$")
+list(REMOVE_ITEM EDITOR_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
 
-file(GLOB HEADERS
+file(GLOB EDITOR_HEADERS CONFIGURE_DEPENDS
     src/*.h
-    src/*.h
+    src/*.hpp
     src/FileSystem/*.h
     src/Fonts/*.h
+    src/History/*.h
     src/ImGui/*.h
     "src/ImGui/Node Editor/*.h"
     src/Importers/*.h
+    src/Inspector/*.h
     src/Interfaces/*.h
     src/Panels/*.h
+    src/Selection/*.h
     src/Styles/*.h
     src/Toolbars/*.h
     src/Viewers/*.h
 )
 
+if(APPLE)
+    file(GLOB_RECURSE MAC_SOURCES CONFIGURE_DEPENDS "src/*.mm")
+    list(APPEND EDITOR_SOURCES ${MAC_SOURCES})
+
+    set_source_files_properties(${MAC_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    set_source_files_properties(${MAC_SOURCES} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+endif()
+
+file(GLOB FONT_SOURCES "src/Fonts/*.cpp")
+set_source_files_properties(${FONT_SOURCES} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+# The font data files are included by Fonts.cpp, not compiled on their own
+set(FONT_DATA ${FONT_SOURCES})
+list(FILTER FONT_DATA EXCLUDE REGEX "/Fonts\\.cpp$")
+set_source_files_properties(${FONT_DATA} PROPERTIES HEADER_FILE_ONLY ON)
+
+add_library(EditorLib STATIC ${EDITOR_SOURCES} ${EDITOR_HEADERS})
+target_link_libraries(EditorLib PUBLIC Engine)
+target_include_directories(EditorLib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(EditorLib SYSTEM PUBLIC
+                            ${CMAKE_CURRENT_SOURCE_DIR}/vendor
+                            ${CMAKE_CURRENT_SOURCE_DIR}/vendor/IconFont
+                            ${CMAKE_CURRENT_SOURCE_DIR}/vendor/json
+                            ${CMAKE_CURRENT_SOURCE_DIR}/vendor/tinygltf
+        )
+target_precompile_headers(EditorLib PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/stdafx.hpp)
+target_compile_definitions(EditorLib PRIVATE UNICODE)
+attercop_target_warnings(EditorLib)
+if (MSVC)
+    target_compile_options(EditorLib PRIVATE "/utf-8")
+endif()
+
+group_files_by_directory("EDITOR_SOURCES")
+group_files_by_directory("EDITOR_HEADERS")
+
+# The executable: main.cpp, the bundle resources and the data folder
 if(MSVC)
     file(GLOB RESOURCE_FILES
         resource.h
@@ -58,12 +80,6 @@ endif()
 file(GLOB_RECURSE DATA_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/data/*")
 
 if(APPLE)
-    file(GLOB_RECURSE MAC_SOURCES "src/*.mm")
-    list(APPEND SOURCES ${MAC_SOURCES})
-
-    set_source_files_properties(${MAC_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
-    set_source_files_properties(${MAC_SOURCES} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-
     set(EDITOR_ICON ${CMAKE_CURRENT_SOURCE_DIR}/Icon.icns)
     set_source_files_properties(${EDITOR_ICON} PROPERTIES 
         MACOSX_PACKAGE_LOCATION "Resources")
@@ -75,7 +91,7 @@ if(APPLE)
             MACOSX_PACKAGE_LOCATION "Resources/data/${rel_dir}")
     endforeach()
 
-    add_executable(Editor MACOSX_BUNDLE ${SOURCES} ${HEADERS} ${EDITOR_ICON} ${DATA_FILES})
+    add_executable(Editor MACOSX_BUNDLE src/main.cpp ${EDITOR_ICON} ${DATA_FILES})
 
     # Attercop.app in Finder, with Attercop as the executable inside it
     set_target_properties(Editor PROPERTIES 
@@ -91,41 +107,18 @@ if(APPLE)
     )
 
 else()
-    add_executable(Editor ${SOURCES} ${HEADERS} Icon.ico ${RESOURCE_FILES} ${DATA_FILES})
+    add_executable(Editor src/main.cpp Icon.ico ${RESOURCE_FILES} ${DATA_FILES})
     # Attercop.exe on Windows and Attercop on Linux; the web build keeps Editor.html
     if(NOT EMSCRIPTEN)
         set_target_properties(Editor PROPERTIES OUTPUT_NAME "Attercop")
     endif()
 endif()
 
-file(GLOB FONT_SOURCES "src/Fonts/*.cpp")
-set_source_files_properties(${FONT_SOURCES} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-# The font data files are included by Fonts.cpp, not compiled on their own
-set(FONT_DATA ${FONT_SOURCES})
-list(FILTER FONT_DATA EXCLUDE REGEX "/Fonts\\.cpp$")
-set_source_files_properties(${FONT_DATA} PROPERTIES HEADER_FILE_ONLY ON)
-
-group_files_by_directory("SOURCES")
-group_files_by_directory("HEADERS")
 source_group("Data" FILES ${DATA_FILES})
 
-target_link_libraries(Editor PRIVATE EditorCore)
+target_link_libraries(Editor PRIVATE EditorLib)
 attercop_target_shaders(Editor)
 attercop_target_warnings(Editor)
-
-target_include_directories(Editor PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_include_directories(Editor SYSTEM PUBLIC
-                            ${CMAKE_CURRENT_SOURCE_DIR}/vendor
-                            ${CMAKE_CURRENT_SOURCE_DIR}/vendor/IconFont
-                            ${CMAKE_CURRENT_SOURCE_DIR}/vendor/json
-                            ${CMAKE_CURRENT_SOURCE_DIR}/vendor/tinygltf
-                            Engine/src
-                            Engine/vendor
-                            Engine/vendor/spdlog/include
-                            Engine/vendor/box2d/include
-                            Engine/vendor/lua
-                            Engine/vendor/stb
-        )
 
 target_precompile_headers(Editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/stdafx.hpp)
 

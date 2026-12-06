@@ -69,7 +69,7 @@ add_executable(UnitTests ${UNIT_TEST_SOURCES})
 set_source_files_properties(UnitTests/main.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 # Silences doctest's sprintf deprecation warnings
 set_source_files_properties(UnitTests/main.cpp PROPERTIES COMPILE_OPTIONS "$<IF:$<BOOL:${MSVC}>,/wd4996,-Wno-deprecated-declarations>")
-target_link_libraries(UnitTests PRIVATE EditorCore)
+target_link_libraries(UnitTests PRIVATE EditorLib)
 attercop_target_warnings(UnitTests)
 target_compile_definitions(UnitTests PRIVATE ATTERCOP_SOURCE_DIR="${CMAKE_SOURCE_DIR}" DOCTEST_CONFIG_USE_STD_HEADERS)
 target_copy_webgpu_binaries(UnitTests)
