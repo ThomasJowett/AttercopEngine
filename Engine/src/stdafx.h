@@ -27,8 +27,6 @@
 	#define NOMINMAX
 #endif
 #include <Windows.h>
-#include <d3d11.h>
-#include <d3dcompiler.h>
 
 #endif // _WINDOWS
 
@@ -40,8 +38,5 @@
 #include "math/Vector2f.h"
 #include "math/Vector3f.h"
 #include "math/Vector4f.h"
-
-// EnTT
-#include "EnTT/entt.hpp"
 
 #endif // !_PCH_

@@ -24,6 +24,7 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     # There's no Windows arm64 build of the wgpu-native version we use; Windows on Arm runs the x64 build
+    # Linux arm64 compiles each file on its own, without the unity build or precompiled headers, so a missing include fails
     strategy:
       fail-fast: false
 
@@ -33,7 +34,7 @@ jobs:
           - { os: macos-latest, platform: macOS, arch: arm64 }
           - { os: macos-15-intel, platform: macOS, arch: x64 }
           - { os: ubuntu-latest, platform: Linux, arch: x64 }
-          - { os: ubuntu-24.04-arm, platform: Linux, arch: arm64 }
+          - { os: ubuntu-24.04-arm, platform: Linux, arch: arm64, separate-files: true }
 
     steps:
       - uses: actions/checkout@v7
@@ -59,7 +60,8 @@ jobs:
           cmake -B '${{ steps.strings.outputs.build-output-dir }}'
           -Werror=dev -Werror=deprecated
           -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
-          -DATTERCOP_ENABLE_UNITY_BUILD=ON
+          -DATTERCOP_ENABLE_UNITY_BUILD=${{ matrix.separate-files && 'OFF' || 'ON' }}
+          -DCMAKE_DISABLE_PRECOMPILE_HEADERS=${{ matrix.separate-files && 'ON' || 'OFF' }}
           -DATTERCOP_STRICT_RENDER_TESTS=ON
           -DATTERCOP_WARNINGS_AS_ERRORS=${{ env.WARNINGS_AS_ERRORS }}
           -S '${{ github.workspace }}'

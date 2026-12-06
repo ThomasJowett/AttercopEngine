@@ -34,6 +34,7 @@ endif()
 source_group("Data" FILES ${DATA_FILES})
 
 target_link_libraries(Runtime PRIVATE Engine)
+target_precompile_headers(Runtime PRIVATE ${CMAKE_SOURCE_DIR}/Engine/src/stdafx.h)
 attercop_target_shaders(Runtime)
 attercop_target_warnings(Runtime)
 target_copy_webgpu_binaries(Runtime)
