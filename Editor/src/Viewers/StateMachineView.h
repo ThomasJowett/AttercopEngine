@@ -8,7 +8,6 @@
 #include "BlackboardEditor.h"
 #include "AI/StateMachine.h"
 #include "History/SnapshotHistory.h"
-#define IMGUI_DEFINE_MATH_OPERATORS
 #include "ImGui/Node Editor/imgui_node_editor.h"
 #include "imgui/imgui_internal.h"
 
