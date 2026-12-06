@@ -111,7 +111,7 @@ static Ref<UniformBuffer> NextModelUniformBuffer()
 // a field that affects pipeline identity - if Spec grows a new field, it either doesn't change
 // per-call here (harmless) or needs adding below, but it can't cause two distinct pipelines to
 // collide on the same cache entry the way key-by-convention did.
-static std::string BuildPipelineCacheKey(const Pipeline::Spec& spec)
+std::string Renderer::PipelineCacheKey(const Pipeline::Spec& spec)
 {
 	std::string key = spec.shader->GetName();
 	key += spec.transparencyEnabled ? "_trans" : "_opaque";
@@ -121,6 +121,13 @@ static std::string BuildPipelineCacheKey(const Pipeline::Spec& spec)
 	key += "_topology" + std::to_string((int)spec.topology);
 	key += "_stride" + std::to_string(spec.layout.GetStride());
 	key += "_elems" + std::to_string(spec.layout.GetElements().size());
+	// Attributes bind by location, so names don't matter
+	for (const BufferElement& element : spec.layout)
+	{
+		key += "_t" + std::to_string((int)element.type) + "@" + std::to_string(element.offset);
+		if (element.normalized)
+			key += "n";
+	}
 	for (FrameBufferTextureFormat format : spec.targetFormats)
 		key += "_fmt" + std::to_string((int)format);
 	key += "_samples" + std::to_string(spec.samples);
@@ -140,7 +147,7 @@ static Ref<Pipeline> GetPipeline(const Ref<Shader>& shader, const BufferLayout& 
 	spec.hasDepth = true;
 	spec.samples = s_RendererData.targetSamples;
 
-	std::string key = BuildPipelineCacheKey(spec);
+	std::string key = Renderer::PipelineCacheKey(spec);
 	auto it = s_RendererData.pipelineCache.find(key);
 	if (it != s_RendererData.pipelineCache.end())
 		return it->second;
