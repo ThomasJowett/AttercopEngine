@@ -7,8 +7,7 @@ file(GLOB_RECURSE DATA_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Editor/data/
 
 add_executable(SceneTest ${SCENE_TEST_SOURCES} ${DATA_FILES})
 target_link_libraries(SceneTest PRIVATE Engine)
-# Same flags as Runtime
-target_precompile_headers(SceneTest REUSE_FROM Runtime)
+target_precompile_headers(SceneTest PRIVATE ${CMAKE_SOURCE_DIR}/Engine/src/stdafx.h)
 attercop_target_shaders(SceneTest)
 attercop_target_warnings(SceneTest)
 target_copy_webgpu_binaries(SceneTest)
