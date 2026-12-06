@@ -14,8 +14,17 @@
 #include "Renderer/PostProcessEffects/GaussianBlurEffect.h"
 #include "math/Vector2f.h"
 #include "sol/property.hpp"
+#include "Core/Application.h"
+#include "Core/core.h"
+#include "Logging/Logger.h"
+#include "math/Vector3f.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string_view>
+#include <vector>
 
 namespace Lua
 {

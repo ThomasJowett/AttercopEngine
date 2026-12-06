@@ -8,8 +8,12 @@
 #include "WebGPUUniformBuffer.h"
 #include "WebGPUTexture.h"
 #include "WebGPUContext.h"
+#include "Logging/Logger.h"
+#include "Renderer/FrameBuffer.h"
 #include <memory>
 #include <webgpu/webgpu.hpp>
+#include <cstddef>
+#include <string>
 
 static wgpu::PrimitiveTopology PrimitiveTopologyToWebGPU(PrimitiveTopology topology)
 {

@@ -28,6 +28,23 @@
 #include "Input/InputActionSystem.h"
 #include "Core/Application.h"
 #include "Math/MathUtils.h"
+#include "Asset/Asset.h"
+#include "Asset/Material.h"
+#include "Input/MouseButtonCodes.h"
+#include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
+#include "Renderer/RendererAPI.h"
+#include "Scene/AssetManager.h"
+#include "Utilities/StringUtils.h"
+#include "box2d/box2d.h"
+#include "math/Quaternion.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <exception>
+#include <iostream>
+#include <system_error>
+#include <utility>
 
 struct DestroyMarker {};
 

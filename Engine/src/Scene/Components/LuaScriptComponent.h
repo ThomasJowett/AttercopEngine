@@ -3,11 +3,14 @@
 #include "sol/forward.hpp"
 #include <vector>
 #include <filesystem>
+#include <string>
 
 #include "Asset/LuaScript.h"
 #include "Utilities/SerializationUtils.h"
 #include "Scripting/Lua/LuaErrorEvent.h"
 #include "Reflection/ReflectionFwd.h"
+#include "Core/core.h"
+#include "math/Vector2f.h"
 
 class Entity;
 class PhysicsEngine2D;

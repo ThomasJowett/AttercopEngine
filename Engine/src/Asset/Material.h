@@ -7,8 +7,15 @@
 #include "Core/Application.h"
 
 #include "Utilities/FileUtils.h"
+#include "Core/Colour.h"
+#include "Core/core.h"
+#include "math/Vector2f.h"
 
 #include <cstdint>
+#include <filesystem>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 namespace tinyxml2
 {

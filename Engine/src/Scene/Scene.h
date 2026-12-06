@@ -4,6 +4,9 @@
 #include <filesystem>
 #include <functional>
 #include <unordered_map>
+#include <string>
+#include <tuple>
+#include <vector>
 
 #include "EnTT/entt.hpp"
 #include "Core/UUID.h"
@@ -11,6 +14,8 @@
 #include "Physics/PhysicsEngine2D.h"
 #include "Reflection/Reflection.h"
 #include "Renderer/Lighting.h"
+#include "Core/core.h"
+#include "math/Vector3f.h"
 
 class Entity;
 

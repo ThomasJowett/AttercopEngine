@@ -1,8 +1,12 @@
 #pragma once
 
 #include "Asset/Asset.h"
+#include "Core/core.h"
 
 #include <cstdint>
+#include <algorithm>
+#include <filesystem>
+#include <vector>
 
 namespace tinyxml2
 {

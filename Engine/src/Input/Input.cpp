@@ -3,9 +3,11 @@
 #include <GLFW/glfw3.h>
 
 #include <cmath>
+#include <any>
 
 #include "Input/Joysticks.h"
 #include "Core/Application.h"
+#include "Logging/Logger.h"
 
 #ifdef __EMSCRIPTEN__
 #include "Platform/Web/WebGamepads.h"

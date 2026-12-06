@@ -1,10 +1,12 @@
 #pragma once
 
 #include <filesystem>
+#include <string>
 
 #include "imgui/imgui.h"
 #include "Asset/Texture.h"
 #include "Renderer/SubTexture2D.h"
+#include "Core/core.h"
 
 namespace ImGui
 {

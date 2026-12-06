@@ -2,6 +2,10 @@
 
 #include "Event.h"
 
+#include <filesystem>
+#include <sstream>
+#include <string>
+
 class WindowResizeEvent : public Event
 {
 public:

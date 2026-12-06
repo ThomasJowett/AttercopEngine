@@ -2,6 +2,8 @@
 
 #include "TinyXml2/tinyxml2.h"
 #include "Utilities/SerializationUtils.h"
+#include "math/Vector2f.h"
+#include "math/Vector3f.h"
 
 #include <algorithm>
 #include <cstring>

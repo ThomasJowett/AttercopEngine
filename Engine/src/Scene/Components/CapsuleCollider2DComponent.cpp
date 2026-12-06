@@ -4,6 +4,7 @@
 #include "Physics/CollisionLayers.h"
 #include "Scripting/Lua/LuaBindings.h"
 #include "Physics/PhysicsEngine2D.h"
+#include "Reflection/Reflection.h"
 
 namespace CapsuleCollider2DComponentReflection
 {

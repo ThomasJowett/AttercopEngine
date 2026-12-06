@@ -1,6 +1,11 @@
 #pragma once
 #include "Asset/Asset.h"
 
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <vector>
+
 class LuaScript : public Asset
 {
 public:

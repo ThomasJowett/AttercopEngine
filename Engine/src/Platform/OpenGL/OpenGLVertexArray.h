@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 class VertexBuffer;
 class BufferLayout;
 

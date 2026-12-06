@@ -3,10 +3,16 @@
 #include "Renderer/SubTexture2D.h"
 #include "Animation/Animation.h"
 #include "Asset/Asset.h"
+#include "Asset/Texture.h"
+#include "Core/core.h"
+#include "math/Vector2f.h"
 
 #include <cstdint>
 #include <set>
 #include <filesystem>
+#include <cstddef>
+#include <string>
+#include <vector>
 
 namespace tinyxml2
 {

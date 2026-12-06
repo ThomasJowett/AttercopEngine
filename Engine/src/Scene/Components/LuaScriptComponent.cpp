@@ -8,6 +8,9 @@
 #include "Scene/AssetManager.h"
 #include "box2d/box2d.h"
 #include "Logging/Instrumentor.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+#include "sol/sol.hpp"
 
 LuaScriptComponent::LuaScriptComponent(const std::filesystem::path& filepath)
 {

@@ -2,11 +2,20 @@
 #include "Scene/AssetManager.h"
 #include "Utilities/SerializationUtils.h"
 #include "TinyXml2/tinyxml2.h"
+#include "Asset/Material.h"
+#include "Logging/Logger.h"
+#include "Renderer/Buffer.h"
+#include "math/Matrix.h"
+#include "math/Vector3f.h"
 
 #include <cstring>
 #include <fstream>
 #include <iterator>
 #include <sstream>
+#include <algorithm>
+#include <cctype>
+#include <ios>
+#include <istream>
 
 #define MESH_MAGIC 0x4D455348 // "MESH", the old binary-only format
 #define MESH_BINARY_VERSION 1

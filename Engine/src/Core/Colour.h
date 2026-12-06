@@ -2,6 +2,10 @@
 
 #include <sstream>
 #include <iomanip>
+#include <cstdint>
+#include <ios>
+#include <ostream>
+#include <string>
 
 #include "Logging/Logger.h"
 #include "Math/Random.h"

@@ -3,6 +3,10 @@
 #include "Utilities/GeometryGenerator.h"
 
 #include "Scene/AssetManager.h"
+#include "Asset/Material.h"
+#include "Core/Application.h"
+#include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
 
 StaticMesh::StaticMesh(const std::filesystem::path& filepath)
 {

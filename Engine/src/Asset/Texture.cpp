@@ -5,6 +5,14 @@
 #include "Platform/OpenGL/OpenGLTexture.h"
 #include "Platform/WebGPU/WebGPUTexture.h"
 #include "Platform/Null/NullTexture.h"
+#include "Core/Application.h"
+#include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
+#include "Renderer/RendererAPI.h"
+#include "Scene/AssetManager.h"
+
+#include <optional>
+#include <string>
 
 Ref<Texture2D> Texture2D::GetMissingTexture()
 {

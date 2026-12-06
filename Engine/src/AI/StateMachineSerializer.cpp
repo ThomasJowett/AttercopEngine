@@ -9,10 +9,13 @@
 #include "Utilities/SerializationUtils.h"
 #include "Utilities/FileUtils.h"
 #include "Scene/AssetManager.h"
+#include "AI/StateMachine.h"
+#include "Logging/Logger.h"
 
 #include <cstring>
 #include <iterator>
 #include <set>
+#include <memory>
 
 namespace
 {

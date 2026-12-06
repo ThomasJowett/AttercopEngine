@@ -3,6 +3,10 @@
 #include "Core/Application.h"
 #include "WebGPURendererAPI.h"
 #include "Renderer/RenderCommand.h"
+#include "Platform/WebGPU/WebGPUContext.h"
+#include "Renderer/GraphicsContext.h"
+
+#include <memory>
 
 WebGPUUniformBuffer::WebGPUUniformBuffer(uint32_t size, uint32_t binding)
 {

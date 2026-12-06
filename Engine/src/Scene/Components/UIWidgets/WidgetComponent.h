@@ -4,6 +4,8 @@
 #include "math/Vector2f.h"
 #include "Reflection/ReflectionFwd.h"
 
+#include <cstdint>
+
 struct WidgetComponent
 {
 	WidgetComponent() = default;

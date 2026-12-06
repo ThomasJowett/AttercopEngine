@@ -2,6 +2,8 @@
 
 #include "Renderer/UniformBuffer.h"
 
+#include <cstdint>
+
 class OpenGLUniformBuffer : public UniformBuffer
 {
 public:

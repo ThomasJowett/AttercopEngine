@@ -8,6 +8,8 @@
 #include <functional>
 #include <mutex>
 #include <atomic>
+#include <ratio>
+#include <system_error>
 
 enum class FileStatus { Created, Modified, Erased };
 

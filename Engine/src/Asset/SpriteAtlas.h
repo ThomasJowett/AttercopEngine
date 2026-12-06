@@ -3,10 +3,12 @@
 #include "Asset/Asset.h"
 #include "Asset/Texture.h"
 #include "math/Vector2f.h"
+#include "Core/core.h"
 
 #include <filesystem>
 #include <unordered_map>
 #include <vector>
+#include <cstdint>
 
 namespace tinyxml2
 {

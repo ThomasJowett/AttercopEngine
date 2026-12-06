@@ -2,6 +2,13 @@
 
 #include "Renderer/Pipeline.h"
 #include "OpenGLVertexArray.h"
+#include "Asset/Texture.h"
+#include "Core/core.h"
+#include "Renderer/Sampler.h"
+#include "Renderer/UniformBuffer.h"
+
+#include <cstdint>
+#include <vector>
 
 class OpenGLPipeline : public Pipeline
 {

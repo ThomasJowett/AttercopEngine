@@ -3,6 +3,7 @@
 #include "Renderer.h"
 #include "Platform/OpenGL/OpenGLFrameBuffer.h"
 #include "Platform/WebGPU/WebGPUFrameBuffer.h"
+#include "Renderer/RendererAPI.h"
 
 Ref<FrameBuffer> FrameBuffer::Create(const FrameBufferSpecification& specification)
 {

@@ -2,6 +2,8 @@
 
 #include "Migration.h"
 
+#include <vector>
+
 namespace Migration
 {
 	// The current FormatVersion of each type. When raising one, replace that type's step with the one from the

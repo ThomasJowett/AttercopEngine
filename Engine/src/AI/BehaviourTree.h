@@ -14,8 +14,14 @@
 #include "math/Vector3f.h"
 #include "Asset/Asset.h"
 #include "BehaviourTreeSerializer.h"
+#include "Core/Application.h"
 
 #include <iostream>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <iterator>
+#include <string_view>
 
 class Entity;
 

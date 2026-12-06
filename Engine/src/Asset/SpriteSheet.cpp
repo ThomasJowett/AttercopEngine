@@ -3,6 +3,10 @@
 #include "TinyXml2/tinyxml2.h"
 #include "Utilities/SerializationUtils.h"
 #include "Logging/Instrumentor.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+
+#include <utility>
 
 SpriteSheet::SpriteSheet()
 {

@@ -3,6 +3,11 @@
 #include "Math/BoundingBox.h"
 #include "Scene/AssetManager.h"
 #include "Reflection/ReflectionFwd.h"
+#include "Asset/Material.h"
+#include "Core/core.h"
+#include "Renderer/Mesh.h"
+
+#include <cstdint>
 
 struct PrimitiveComponent
 {

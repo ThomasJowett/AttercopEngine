@@ -2,10 +2,14 @@
 #include "WebGPUTexture.h"
 #include "GLFW/glfw3.h"
 #include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
 #include <glad/glad.h>
 
 #include <glfw3webgpu.h>
 #include <webgpu/webgpu.hpp>
+#include <cstddef>
+#include <string>
+#include <utility>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>

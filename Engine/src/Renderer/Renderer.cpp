@@ -14,6 +14,21 @@
 #include "Scene/Components/CameraComponent.h"
 
 #include "Core/core.h"
+#include "Core/Colour.h"
+#include "Logging/Instrumentor.h"
+#include "Math/BoundingBox.h"
+#include "Renderer/Buffer.h"
+#include "Renderer/Lighting.h"
+#include "Renderer/Mesh.h"
+#include "Renderer/PostProcess.h"
+#include "Renderer/RendererAPI.h"
+#include "math/Vector2f.h"
+#include "math/Vector3f.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <iterator>
+#include <unordered_map>
 
 struct Command
 {

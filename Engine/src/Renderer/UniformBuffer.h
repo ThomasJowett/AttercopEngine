@@ -2,6 +2,8 @@
 
 #include "Core/core.h"
 
+#include <cstdint>
+
 class UniformBuffer
 {
 public:

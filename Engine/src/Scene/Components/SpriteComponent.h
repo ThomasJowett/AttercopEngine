@@ -7,6 +7,9 @@
 #include "Scene/AssetManager.h"
 #include "Utilities/SerializationUtils.h"
 #include "Reflection/ReflectionFwd.h"
+#include "Core/core.h"
+
+#include <filesystem>
 
 struct SpriteComponent
 {

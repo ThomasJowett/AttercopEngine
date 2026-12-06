@@ -8,6 +8,9 @@
 #include "Utilities/SerializationUtils.h"
 #include "Physics/CollisionLayers.h"
 #include "Reflection/ReflectionFwd.h"
+#include "Core/core.h"
+
+#include <cstdint>
 
 class b2Body;
 

@@ -3,6 +3,11 @@
 #include <string>
 #include <algorithm>
 #include <vector>
+#include <array>
+#include <cctype>
+#include <cstddef>
+#include <string_view>
+#include <utility>
 
 // trim from start (in place)
 static inline void ltrim(std::string& s)

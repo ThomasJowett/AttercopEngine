@@ -1,6 +1,7 @@
 #include "AnimatedSpriteComponent.h"
 
 #include "Reflection/Describe.h"
+#include "Scene/Entity.h"
 
 #include <algorithm>
 

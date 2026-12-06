@@ -2,6 +2,7 @@
 #include "Renderer/Renderer.h"
 #include "Renderer/RenderCommand.h"
 #include "Renderer/ShaderBindings.h"
+#include "Logging/Instrumentor.h"
 
 GaussianBlurEffect::GaussianBlurEffect(float strength)
 {

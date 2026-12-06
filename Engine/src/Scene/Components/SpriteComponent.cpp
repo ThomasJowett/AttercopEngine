@@ -2,6 +2,12 @@
 
 #include "Reflection/Describe.h"
 #include "Renderer/Renderer2D.h"
+#include "Asset/SpriteAtlas.h"
+#include "Reflection/Reflection.h"
+#include "Reflection/Value.h"
+#include "Scene/Entity.h"
+
+#include <memory>
 
 namespace SpriteComponentReflection
 {

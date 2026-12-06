@@ -6,6 +6,10 @@
 
 #include "Core/Application.h"
 
+#include <filesystem>
+#include <string>
+#include <unordered_map>
+
 #define SHADER_DIRECTORY "data/Shaders"
 
 class Shader

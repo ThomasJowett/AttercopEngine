@@ -4,6 +4,8 @@
 #include "AI/BehaviourTreeSerializer.h"
 #include "Reflection/ReflectionFwd.h"
 
+#include <utility>
+
 struct BehaviourTreeComponent
 {
 	BehaviourTreeComponent() = default;

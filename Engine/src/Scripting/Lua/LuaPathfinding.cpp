@@ -4,6 +4,8 @@
 #include "LuaManager.h"
 #include "AI/Pathfinding.h"
 #include "Scene/Entity.h"
+#include "math/Vector2f.h"
+#include "sol/sol.hpp"
 
 namespace Lua
 {

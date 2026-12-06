@@ -10,8 +10,13 @@
 #include "Math/Random.h"
 
 #include "sol/sol.hpp"
+#include "AI/BehaviourTree.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
 
 #include <functional>
+#include <algorithm>
+#include <memory>
 
 BehaviourTree::CustomTask::CustomTask(BehaviourTree* behaviourTree, const std::filesystem::path& filepath)
 	:Leaf(behaviourTree), m_ScriptPath(filepath)

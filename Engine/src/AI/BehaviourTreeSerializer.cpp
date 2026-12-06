@@ -10,6 +10,11 @@
 #include "Utilities/SerializationUtils.h"
 #include "Utilities/FileUtils.h"
 #include "Scene/AssetManager.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+#include "math/Vector2f.h"
+
+#include <memory>
 
 namespace BehaviourTree
 {

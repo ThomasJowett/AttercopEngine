@@ -2,6 +2,12 @@
 
 #include "Asset/Asset.h"
 #include "Renderer/Mesh.h"
+#include "Core/core.h"
+#include "Math/BoundingBox.h"
+
+#include <cstdint>
+#include <filesystem>
+#include <vector>
 
 class StaticMesh : public Asset
 {

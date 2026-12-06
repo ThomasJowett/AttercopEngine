@@ -7,6 +7,9 @@
 #include "TinyXml2/tinyxml2.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <system_error>
+#include <utility>
 
 namespace Migration
 {

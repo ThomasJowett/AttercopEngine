@@ -1,8 +1,11 @@
 #pragma once
+#include <filesystem>
 #include <string>
 #include <vector>
 #include <miniaudio/miniaudio.h>
 #include <miniz.h>
+#include <cstddef>
+#include <cstdint>
 
 class BundleAudioStream
 {

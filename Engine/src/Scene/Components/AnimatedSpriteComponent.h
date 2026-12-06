@@ -7,8 +7,12 @@
 #include "Utilities/FileUtils.h"
 #include "Utilities/SerializationUtils.h"
 #include "Reflection/ReflectionFwd.h"
+#include "Animation/Animation.h"
+#include "Core/core.h"
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 struct FiredAnimationEvent
 {

@@ -1,6 +1,10 @@
 #pragma once
 
 #include "Renderer/RendererAPI.h"
+#include "Core/Colour.h"
+#include "math/Vector2f.h"
+
+#include <cstdint>
 
 // Renderer API for headless runs, every command does nothing
 class NullRendererAPI : public RendererAPI

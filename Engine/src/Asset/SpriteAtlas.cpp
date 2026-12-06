@@ -4,12 +4,20 @@
 #include "Scene/AssetManager.h"
 #include "Logging/Instrumentor.h"
 #include "Utilities/FileUtils.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
 
 #include <optional>
 
 #include <stb/stb_image.h>
 #include <stb/stb_image_write.h>
 #include <stb/stb_rect_pack.h>
+#include <algorithm>
+#include <cstddef>
+#include <cstring>
+#include <string>
+#include <system_error>
+#include <utility>
 
 namespace
 {

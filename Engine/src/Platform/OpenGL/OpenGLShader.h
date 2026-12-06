@@ -2,6 +2,11 @@
 
 #include "Asset/Shader.h"
 
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <unordered_map>
+
 class OpenGLShader : public Shader
 {
 public:

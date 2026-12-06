@@ -2,6 +2,8 @@
 
 #include "math/Vector3f.h"
 #include "math/Matrix.h"
+#include "math/Line3D.h"
+#include "math/Vector2f.h"
 
 namespace MathUtils
 {

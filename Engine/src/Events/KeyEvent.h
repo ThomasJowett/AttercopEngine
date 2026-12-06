@@ -2,6 +2,9 @@
 
 #include "Event.h"
 
+#include <sstream>
+#include <string>
+
 class KeyEvent : public Event
 {
 public:

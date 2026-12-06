@@ -2,6 +2,7 @@
 
 #include "Reflection/Describe.h"
 #include "Scripting/Lua/LuaBindings.h"
+#include "Reflection/Reflection.h"
 
 namespace PrimitiveComponentReflection
 {

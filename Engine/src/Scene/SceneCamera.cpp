@@ -1,4 +1,5 @@
 #include "SceneCamera.h"
+#include "math/Matrix.h"
 
 SceneCamera::SceneCamera()
 {

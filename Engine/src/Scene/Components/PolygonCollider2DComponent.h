@@ -5,9 +5,11 @@
 #include "Utilities/SerializationUtils.h"
 
 #include <vector>
+#include <cstdint>
 #include "Physics/CollisionLayers.h"
 #include "Physics/RuntimePointer.h"
 #include "Reflection/ReflectionFwd.h"
+#include "Core/core.h"
 
 class b2Body;
 

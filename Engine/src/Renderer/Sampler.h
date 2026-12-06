@@ -3,6 +3,8 @@
 #include "Core/core.h"
 #include "Asset/Texture.h"
 
+#include <cstdint>
+
 // Filtering and wrapping used when a pipeline samples textures, independent of any one texture
 class Sampler
 {

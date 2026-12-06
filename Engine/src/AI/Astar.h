@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cmath>
 #include <algorithm>
+#include <cstddef>
 #include "math/Vector2f.h"
 
 namespace Astar

@@ -6,6 +6,8 @@
 
 #include "Utilities/SerializationUtils.h"
 #include "Reflection/ReflectionFwd.h"
+#include "Core/Colour.h"
+#include "Core/core.h"
 
 struct ButtonComponent
 {

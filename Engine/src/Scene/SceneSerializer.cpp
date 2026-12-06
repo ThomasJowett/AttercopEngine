@@ -9,11 +9,18 @@
 #include "Utilities/SerializationUtils.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Core/UUID.h"
+#include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
+#include "Renderer/Lighting.h"
+#include "Scene/Scene.h"
+#include "math/Vector2f.h"
 
 #include <algorithm>
 #include <cstring>
 #include <optional>
 #include <unordered_map>
+#include <initializer_list>
 
 namespace
 {

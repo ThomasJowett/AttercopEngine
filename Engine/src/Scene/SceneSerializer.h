@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <utility>
 #include <vector>
+#include <filesystem>
+#include <string>
 
 namespace tinyxml2
 {

@@ -2,8 +2,10 @@
 
 #include "Renderer/Buffer.h"
 #include "WebGPUContext.h"
+#include "Core/core.h"
 
 #include <webgpu/webgpu.hpp>
+#include <cstdint>
 
 class WebGPUVertexBuffer : public VertexBuffer
 {

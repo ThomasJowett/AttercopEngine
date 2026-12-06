@@ -4,6 +4,11 @@
 #include "LuaManager.h"
 #include "Core/Settings.h"
 #include "Core/Application.h"
+#include "Core/Window.h"
+#include "sol/sol.hpp"
+
+#include <initializer_list>
+#include <utility>
 
 namespace Lua
 {

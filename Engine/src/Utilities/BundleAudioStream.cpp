@@ -1,6 +1,10 @@
 #include "BundleAudioStream.h"
 #include "Scene/AssetManager.h"
 
+#include <algorithm>
+#include <cstring>
+#include <miniz.h>
+
 BundleAudioStream::~BundleAudioStream()
 {
 	Uninit();

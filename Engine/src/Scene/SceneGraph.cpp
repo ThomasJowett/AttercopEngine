@@ -1,5 +1,13 @@
 #include "SceneGraph.h"
 #include "Components.h"
+#include "Core/core.h"
+#include "EnTT/entt.hpp"
+#include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
+#include "math/Vector3f.h"
+
+#include <algorithm>
+#include <cstddef>
 
 // Whether the entity or any of its ancestors is hidden
 static bool IsHiddenInHierarchy(entt::registry& registry, entt::entity entity)

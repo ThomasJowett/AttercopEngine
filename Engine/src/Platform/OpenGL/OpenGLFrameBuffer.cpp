@@ -1,7 +1,10 @@
 #include "OpenGLFrameBuffer.h"
 #include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
 
 #include <glad/glad.h>
+#include <cstring>
+#include <memory>
 
 static GLenum TextureTarget(bool multisampled)
 {

@@ -2,6 +2,9 @@
 
 #include "Asset/Texture.h"
 #include "math/Vector2f.h"
+#include "Core/core.h"
+
+#include <cstdint>
 
 class SubTexture2D
 {

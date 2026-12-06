@@ -3,6 +3,10 @@
 #include "Scene/Entity.h"
 #include "Scene/SceneManager.h"
 #include "box2d/box2d.h"
+#include "EnTT/entt.hpp"
+
+#include <map>
+#include <vector>
 
 struct HitResult2D : public b2RayCastCallback
 {

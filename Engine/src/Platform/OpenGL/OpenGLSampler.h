@@ -1,6 +1,9 @@
 #pragma once
 
 #include "Renderer/Sampler.h"
+#include "Asset/Texture.h"
+
+#include <cstdint>
 
 class OpenGLSampler : public Sampler
 {

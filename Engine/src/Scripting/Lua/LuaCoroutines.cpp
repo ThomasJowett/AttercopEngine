@@ -3,6 +3,7 @@
 #include "Logging/Instrumentor.h"
 
 #include <algorithm>
+#include <memory>
 
 namespace Lua
 {

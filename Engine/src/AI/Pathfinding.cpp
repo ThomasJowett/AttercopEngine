@@ -4,6 +4,11 @@
 #include "Scene/SceneGraph.h"
 #include "Scene/Components/TilemapComponent.h"
 #include "Logging/Logger.h"
+#include "AI/Astar.h"
+#include "math/Matrix.h"
+#include "math/Vector3f.h"
+
+#include <cstdlib>
 
 namespace Pathfinding
 {

@@ -4,6 +4,9 @@
 #include "Utilities/SerializationUtils.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Scene/AssetManager.h"
+
+#include <cstdint>
 
 namespace StaticMeshComponentReflection
 {

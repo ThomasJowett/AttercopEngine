@@ -4,6 +4,11 @@
 #include "sol/sol.hpp"
 #include "Asset/LuaScript.h"
 #include "Scene/Entity.h"
+#include "Core/core.h"
+#include "math/Vector3f.h"
+
+#include <filesystem>
+#include <string>
 
 namespace BehaviourTree
 {

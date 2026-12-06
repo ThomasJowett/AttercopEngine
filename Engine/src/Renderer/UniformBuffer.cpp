@@ -3,6 +3,7 @@
 #include "Renderer.h"
 #include "Platform/OpenGL/OpenGLUniformBuffer.h"
 #include "Platform/WebGPU/WebGPUUniformBuffer.h"
+#include "Renderer/RendererAPI.h"
 
 Ref<UniformBuffer> UniformBuffer::Create(uint32_t size, uint32_t binding)
 {

@@ -2,6 +2,8 @@
 
 #include <queue>
 #include <limits>
+#include <cstdlib>
+#include <functional>
 
 namespace Astar
 {

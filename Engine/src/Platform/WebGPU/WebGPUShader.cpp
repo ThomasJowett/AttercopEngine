@@ -3,9 +3,14 @@
 #include "Logging/Instrumentor.h"
 #include "Scene/AssetManager.h"
 #include "WebGPUContext.h"
+#include "Core/Application.h"
+#include "Renderer/GraphicsContext.h"
 
 #include <filesystem>
 #include <fstream>
+#include <cstdint>
+#include <ios>
+#include <vector>
 
 WebGPUShader::WebGPUShader(const std::string& name, const std::filesystem::path& fileDirectory) : m_Name(name)
 {

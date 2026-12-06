@@ -1,6 +1,10 @@
 #pragma once
 #include <miniz.h>
 #include <filesystem>
+#include <cstddef>
+#include <cstdint>
+#include <unordered_map>
+#include <vector>
 
 class VirtualFileSystem {
 public:

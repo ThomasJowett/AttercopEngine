@@ -1,10 +1,14 @@
 #pragma once
 
 #include "Asset/StaticMesh.h"
+#include "Core/core.h"
+#include "Renderer/Mesh.h"
 
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <cstddef>
+#include <filesystem>
 
 // A .staticmesh file is a readable XML header (version, layout, materials, submeshes)
 // followed by the raw vertex and index data

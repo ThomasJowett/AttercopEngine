@@ -5,10 +5,16 @@
 #include "LuaCoroutines.h"
 #include "sol/sol.hpp"
 #include "Scene/AssetManager.h"
+#include "Scripting/Lua/LuaApiEntry.h"
+#include "Scripting/Lua/Signaling.hpp"
 
 #include <chrono>
 #include <fstream>
 #include <sstream>
+#include <cstdint>
+#include <filesystem>
+#include <ios>
+#include <utility>
 
 Scope<sol::state> LuaManager::s_State = nullptr;
 static std::vector<std::string> s_Modules;

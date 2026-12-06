@@ -18,6 +18,18 @@
 #include "Physics/Box2DDebugDraw.h"
 #include "Math/Triangulation.h"
 #include "Logging/Instrumentor.h"
+#include "Asset/PhysicsMaterial.h"
+#include "Asset/Tileset.h"
+#include "Logging/Logger.h"
+#include "Scene/Components/TransformComponent.h"
+#include "Scene/SceneManager.h"
+#include "math/Matrix.h"
+#include "math/Vector3f.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdlib>
 
 #define COLLIDER_COMPONENTS	\
 BoxCollider2DComponent,		\

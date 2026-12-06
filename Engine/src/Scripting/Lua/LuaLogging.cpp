@@ -3,6 +3,9 @@
 #include "Logging/Logger.h"
 #include "Logging/Instrumentor.h"
 #include "LuaManager.h"
+#include "sol/sol.hpp"
+
+#include <string_view>
 
 namespace Lua
 {

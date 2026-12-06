@@ -6,8 +6,10 @@
 #include "Scene/SceneManager.h"
 #include "Scripting/Lua/LuaErrorEvent.h"
 #include "Scripting/Lua/LuaManager.h"
+#include "Logging/Logger.h"
 
 #include <algorithm>
+#include <memory>
 
 namespace
 {

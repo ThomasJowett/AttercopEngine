@@ -3,6 +3,7 @@
 #include "Reflection/ComponentType.h"
 #include "Reflection/Value.h"
 #include "Core/UUID.h"
+#include "Core/core.h"
 
 #include <cstdint>
 #include <initializer_list>
@@ -11,6 +12,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
+#include <utility>
 
 class Entity;
 

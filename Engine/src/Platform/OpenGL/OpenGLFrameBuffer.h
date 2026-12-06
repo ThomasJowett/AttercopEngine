@@ -1,6 +1,11 @@
 #pragma once
 #include "Renderer/FrameBuffer.h"
 #include "Asset/Texture.h"
+#include "Core/core.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
 
 class OpenGLFrameBuffer :
 	public FrameBuffer

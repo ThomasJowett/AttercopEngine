@@ -3,6 +3,7 @@
 #include "Renderer/Renderer.h"
 #include "Platform/OpenGL/OpenGLShader.h"
 #include "Platform/WebGPU/WebGPUShader.h"
+#include "Renderer/RendererAPI.h"
 
 Ref<Shader> Shader::Create(const std::string& name, const std::filesystem::path& fileDirectory)
 {

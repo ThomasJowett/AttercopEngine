@@ -2,6 +2,9 @@
 
 #include "Asset/Texture.h"
 #include <glad/glad.h>
+#include <cstdint>
+#include <filesystem>
+#include <vector>
 
 class OpenGLTexture2D : public Texture2D
 {

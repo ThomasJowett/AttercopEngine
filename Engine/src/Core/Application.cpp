@@ -1,6 +1,9 @@
 #include "Application.h"
 
 #include <fstream>
+#include <iostream>
+#include <ostream>
+#include <system_error>
 
 #include "Logging/Instrumentor.h"
 #include "Settings.h"
@@ -24,6 +27,9 @@
 
 #include "Utilities/StringUtils.h"
 #include "Scripting/Lua/LuaManager.h"
+#include "Core/Layer.h"
+#include "Core/Window.h"
+#include "Math/Random.h"
 #ifdef __EMSCRIPTEN__
 #include "Platform/Web/WebGamepads.h"
 #endif

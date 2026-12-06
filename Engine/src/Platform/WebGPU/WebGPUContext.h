@@ -7,6 +7,7 @@
 #include "GLFW/glfw3.h"
 
 #include <webgpu/webgpu.hpp>
+#include <cstdint>
 
 class WebGPUContext : public GraphicsContext
 {

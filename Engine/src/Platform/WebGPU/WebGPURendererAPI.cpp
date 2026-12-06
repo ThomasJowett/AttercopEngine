@@ -3,8 +3,14 @@
 #include "Logging/Instrumentor.h"
 #include "WebGPUFrameBuffer.h"
 #include "WebGPUPipeline.h"
+#include "Logging/Logger.h"
+#include "Platform/WebGPU/WebGPUContext.h"
+#include "Renderer/FrameBuffer.h"
+#include "Renderer/GraphicsContext.h"
 #include <cstdint>
 #include <webgpu/webgpu.hpp>
+#include <cstddef>
+#include <memory>
 
 bool WebGPURendererAPI::Init()
 {

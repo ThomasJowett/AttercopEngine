@@ -6,6 +6,9 @@
 #include "Scene/AssetManager.h"
 #include "Reflection/ReflectionFwd.h"
 
+#include <cstddef>
+#include <vector>
+
 struct StaticMeshComponent
 {
 	Ref<StaticMesh> mesh;

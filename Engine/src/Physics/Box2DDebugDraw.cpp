@@ -1,5 +1,9 @@
 #include "Box2DDebugDraw.h"
 #include "Renderer/Renderer2D.h"
+#include "math/Matrix.h"
+#include "math/Vector3f.h"
+
+#include <vector>
 
 void Box2DDebugDraw::DrawPolygon(const b2Vec2* vertices, int32 vertexCount, const b2Color& color)
 {

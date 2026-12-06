@@ -7,8 +7,13 @@
 #include "Components/NameComponent.h"
 #include "Components/IDComponent.h"
 #include "Utilities/StringUtils.h"
+#include "Core/UUID.h"
+#include "Core/core.h"
 
 #include <cstdint>
+#include <string>
+#include <string_view>
+#include <tuple>
 
 class Entity
 {

@@ -1,5 +1,7 @@
 #include "BoundingBox.h"
 
+#include <cfloat>
+
 BoundingBox::BoundingBox()
 {
 	Invalidate();

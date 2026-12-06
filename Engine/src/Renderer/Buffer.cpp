@@ -5,6 +5,7 @@
 #include "Renderer.h"
 #include "Platform/OpenGL/OpenGLBuffer.h"
 #include "Platform/WebGPU/WebGPUBuffer.h"
+#include "Renderer/RendererAPI.h"
 
 Ref<VertexBuffer> VertexBuffer::Create(uint32_t size)
 {

@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <vector>
+#include <cstddef>
 
 // Kept free of LuaManager.h (and its Entity/Scene includes) so component headers can use
 // the REFLECT_LUA_* macros without an include cycle.

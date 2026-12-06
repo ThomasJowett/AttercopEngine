@@ -3,6 +3,10 @@
 #include "AI/StateMachine.h"
 #include "AI/StateMachineSerializer.h"
 #include "Reflection/ReflectionFwd.h"
+#include "AI/BehaviourTree.h"
+
+#include <string>
+#include <utility>
 
 struct StateMachineComponent
 {

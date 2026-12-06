@@ -1,6 +1,11 @@
 #pragma once
 #include "Renderer/PostProcess.h"
 #include "Renderer/Pipeline.h"
+#include "Asset/Texture.h"
+#include "Core/core.h"
+#include "Renderer/FrameBuffer.h"
+#include "Renderer/Mesh.h"
+#include "Renderer/UniformBuffer.h"
 
 class GaussianBlurEffect : public PostProcessEffect
 {

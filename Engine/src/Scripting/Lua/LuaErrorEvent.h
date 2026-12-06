@@ -1,5 +1,9 @@
 #pragma once
 #include <Events/Event.h>
+#include <cstddef>
+#include <sstream>
+#include <string>
+#include "Logging/Instrumentor.h"
 
 class LuaErrorEvent : public Event
 {
