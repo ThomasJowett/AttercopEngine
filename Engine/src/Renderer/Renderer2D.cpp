@@ -176,6 +176,9 @@ struct Renderer2DData
 	std::vector<Ref<VertexBuffer>> hairLineVertexBufferPool;
 	size_t hairLineVertexBufferPoolIndex = 0;
 
+	std::vector<Ref<VertexBuffer>> circleVertexBufferPool;
+	size_t circleVertexBufferPoolIndex = 0;
+
 	std::vector<Ref<VertexBuffer>> lineVertexBufferPool;
 	size_t lineVertexBufferPoolIndex = 0;
 
@@ -462,6 +465,7 @@ void Renderer2D::BeginScene()
 	ENGINE_TRACE("Renderer2D: BeginScene");
 
 	s_Data.quadVertexBufferPoolIndex = 0;
+	s_Data.circleVertexBufferPoolIndex = 0;
 	s_Data.hairLineVertexBufferPoolIndex = 0;
 	s_Data.lineVertexBufferPoolIndex = 0;
 	s_Data.textVertexBufferPoolIndex = 0;
@@ -499,6 +503,18 @@ static Ref<VertexBuffer> NextQuadVertexBuffer()
 	}
 
 	return s_Data.quadVertexBufferPool[s_Data.quadVertexBufferPoolIndex++];
+}
+
+static Ref<VertexBuffer> NextCircleVertexBuffer()
+{
+	if (s_Data.circleVertexBufferPoolIndex >= s_Data.circleVertexBufferPool.size())
+	{
+		Ref<VertexBuffer> buffer = VertexBuffer::Create(s_Data.maxVertices * sizeof(CircleVertex));
+		buffer->SetLayout(s_Data.circleVertexBuffer->GetLayout());
+		s_Data.circleVertexBufferPool.push_back(buffer);
+	}
+
+	return s_Data.circleVertexBufferPool[s_Data.circleVertexBufferPoolIndex++];
 }
 
 static Ref<VertexBuffer> NextHairLineVertexBuffer()
@@ -571,12 +587,14 @@ void Renderer2D::FlushCircles()
 
 	ENGINE_TRACE("Renderer2D: Flushing {0} circles", s_Data.circleIndexCount / 6);
 	uint32_t dataSize = (uint32_t)((uint8_t*)s_Data.circleVertexBufferPtr - (uint8_t*)s_Data.circleVertexBufferBase);
-	s_Data.circleVertexBuffer->SetData(s_Data.circleVertexBufferBase, dataSize);
+
+	Ref<VertexBuffer> vertexBuffer = NextCircleVertexBuffer();
+	vertexBuffer->SetData(s_Data.circleVertexBufferBase, dataSize);
 
 	s_Data.circlePipeline->Bind();
 	s_Data.circlePipeline->SetUniformBuffer(s_Data.cameraUniformBuffer, BINDING_CAMERA);
 
-	s_Data.circleVertexBuffer->Bind();
+	vertexBuffer->Bind();
 	// Circles use the same 4-vertex/6-index-per-quad topology as quads, so they share quadIndexBuffer
 	// rather than needing a separate (and identical) index buffer of their own.
 	s_Data.quadIndexBuffer->Bind();
@@ -584,7 +602,7 @@ void Renderer2D::FlushCircles()
 	RenderCommand::DrawIndexed(s_Data.circleIndexCount);
 
 	s_Data.quadIndexBuffer->UnBind();
-	s_Data.circleVertexBuffer->UnBind();
+	vertexBuffer->UnBind();
 
 	s_Data.statistics.drawCalls++;
 }
