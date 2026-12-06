@@ -104,33 +104,6 @@ public:
 	EVENT_CLASS_CATEGORY(EventCategory::APPLICATION);
 };
 
-class AppUpdateEvent : public Event
-{
-public:
-	AppUpdateEvent() {}
-
-	EVENT_CLASS_TYPE(APP_UPDATE);
-	EVENT_CLASS_CATEGORY(EventCategory::APPLICATION);
-};
-
-class AppRenderEvent : public Event
-{
-public:
-	AppRenderEvent() {}
-
-	EVENT_CLASS_TYPE(APP_RENDER);
-	EVENT_CLASS_CATEGORY(EventCategory::APPLICATION);
-};
-
-class AppTickEvent : public Event
-{
-public:
-	AppTickEvent() {}
-
-	EVENT_CLASS_TYPE(APP_TICK);
-	EVENT_CLASS_CATEGORY(EventCategory::APPLICATION);
-};
-
 class AppOpenDocumentChangedEvent : public Event
 {
 public:
