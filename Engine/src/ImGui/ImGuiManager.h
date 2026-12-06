@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Events/Event.h"
-
 #include <string>
+
+class Event;
 
 class ImGuiManager
 {

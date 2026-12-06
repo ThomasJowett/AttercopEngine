@@ -6,6 +6,7 @@
 #include "Utilities/GeometryGenerator.h"
 #include "Reflection/Reflection.h"
 #include "Utilities/StringUtils.h"
+#include "Asset/Tileset.h"
 
 #include <array>
 #include <cmath>

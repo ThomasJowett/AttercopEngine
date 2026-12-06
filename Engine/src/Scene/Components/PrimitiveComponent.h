@@ -3,9 +3,10 @@
 #include "Reflection/ReflectionFwd.h"
 #include "Asset/Material.h"
 #include "Core/core.h"
-#include "Renderer/Mesh.h"
 
 #include <cstdint>
+
+class Mesh;
 
 struct PrimitiveComponent
 {

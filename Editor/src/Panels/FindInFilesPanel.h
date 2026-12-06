@@ -8,7 +8,8 @@
 
 #include "Core/Layer.h"
 #include "Viewers/ViewerManager.h"
-#include "Events/Event.h"
+
+class Event;
 
 class FindInFilesPanel :
 	public Layer

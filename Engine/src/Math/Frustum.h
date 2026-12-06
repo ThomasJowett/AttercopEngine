@@ -4,8 +4,9 @@
 
 #include "math/Matrix.h"
 #include "math/Plane.h"
-#include "Math/BoundingBox.h"
 #include "math/Vector3f.h"
+
+class BoundingBox;
 
 // Six inward facing planes of a camera's view volume, for culling what can't be seen
 class Frustum

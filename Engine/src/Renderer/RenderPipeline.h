@@ -1,13 +1,15 @@
 #pragma once
-#include "Renderer/Pipeline.h"
-#include "Scene/Scene.h"
 #include "PostProcess.h"
-#include "Mesh.h"
-#include "Asset/Shader.h"
 #include "Core/core.h"
 #include "Renderer/Lighting.h"
+#include "math/Matrix.h"
 
 #include <cstdint>
+
+class Mesh;
+class Pipeline;
+class Scene;
+class Shader;
 
 class RenderPipeline {
 public:

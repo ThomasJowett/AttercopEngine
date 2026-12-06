@@ -12,12 +12,15 @@
 
 #include "ImGui/ImGuiManager.h"
 #include "Core/core.h"
-#include "Events/ApplicationEvent.h"
-#include "Events/Event.h"
 
 int main(int argc, char* argv[]);
 
 class InputParser;
+class Event;
+class WindowCloseEvent;
+class WindowMaximizedEvent;
+class WindowMoveEvent;
+class WindowResizeEvent;
 
 class Application
 {

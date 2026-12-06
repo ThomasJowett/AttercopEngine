@@ -1,15 +1,10 @@
 #pragma once
 
 #include "RendererAPI.h"
-#include "Asset/Shader.h"
-#include "Asset/Material.h"
-#include "Mesh.h"
-#include "PostProcess.h"
 #include "Lighting.h"
 #include "Pipeline.h"
 
 #include "Core/core.h"
-#include "Renderer/UniformBuffer.h"
 #include "math/Matrix.h"
 
 #include <cstdint>
@@ -19,6 +14,11 @@
 class Scene;
 class Frustum;
 class FrameBuffer;
+class Material;
+class Mesh;
+class PostProcessEffect;
+class Shader;
+class UniformBuffer;
 class Renderer
 {
 public:

@@ -12,7 +12,8 @@
 #include <cstdint>
 
 #include "Core/core.h"
-#include "Asset/Texture.h"
+
+class Texture2D;
 
 // Loads downscaled image thumbnails off the main thread (one per frame on web)
 class ThumbnailCache

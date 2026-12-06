@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Interfaces/ICopyable.h"
-#include "History/SceneHistory.h"
 #include "Selection/EntitySelection.h"
 #include "Selection/SelectionOperations.h"
 
@@ -10,7 +9,6 @@
 #include "Core/UUID.h"
 #include "Core/core.h"
 #include "EnTT/entt.hpp"
-#include "Events/Event.h"
 
 #include <optional>
 #include <unordered_set>
@@ -19,6 +17,8 @@
 struct ImGuiTextFilter;
 struct ImGuiMultiSelectIO;
 class Scene;
+class Event;
+class SceneHistory;
 
 class HierarchyPanel :
     public Layer, public ICopyable

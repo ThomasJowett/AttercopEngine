@@ -3,13 +3,14 @@
 #include "Asset/Texture.h"
 
 #include <functional>
-#include "WebGPUContext.h"
 #include "Core/core.h"
 #include <memory>
 #include <vector>
 #include <webgpu/webgpu.hpp>
 #include <cstdint>
 #include <filesystem>
+
+class WebGPUContext;
 
 class WebGPUTexture2D : public Texture2D, public std::enable_shared_from_this<WebGPUTexture2D>
 {

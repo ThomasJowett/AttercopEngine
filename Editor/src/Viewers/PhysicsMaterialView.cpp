@@ -10,6 +10,7 @@
 #include "FileSystem/WebProject.h"
 #include "Logging/Logger.h"
 #include "Viewers/ViewerManager.h"
+#include "Asset/PhysicsMaterial.h"
 
 #include <optional>
 #include <string>

@@ -1,12 +1,10 @@
 #pragma once
 
 #include "ViewerManager.h"
-#include "Asset/SpriteSheet.h"
 #include "Interfaces/ISaveable.h"
 #include "Interfaces/IUndoable.h"
 #include "History/SnapshotHistory.h"
 #include "Scene/Components/AnimatedSpriteComponent.h"
-#include "Animation/Animation.h"
 #include "Core/core.h"
 
 #include <string>
@@ -14,6 +12,9 @@
 #include <vector>
 #include <cstdint>
 #include <filesystem>
+
+class Animation;
+class SpriteSheet;
 
 class SpriteSheetView final :
 	public View, public ISaveable, public IUndoable

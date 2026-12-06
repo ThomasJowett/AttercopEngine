@@ -9,7 +9,8 @@
 
 #include "Core/core.h"
 #include "Asset/Asset.h"
-#include "Asset/VirtualFileSystem.h"
+
+class VirtualFileSystem;
 
 class Texture : public Asset
 {

@@ -1,14 +1,8 @@
 #pragma once
 
 #include "Asset/Texture.h"
-#include "SubTexture2D.h"
 #include "Core/Colour.h"
-#include "Asset/Font.h"
-#include "Asset/SpriteAtlas.h"
 
-#include "Scene/Components/SpriteComponent.h"
-#include "Scene/Components/CircleRendererComponent.h"
-#include "Scene/Components/TextComponent.h"
 #include "Core/core.h"
 #include "math/Matrix.h"
 #include "math/Vector2f.h"
@@ -19,6 +13,12 @@
 #include <vector>
 
 class Frustum;
+class Font;
+class SpriteAtlas;
+class SubTexture2D;
+struct CircleRendererComponent;
+struct SpriteComponent;
+struct TextComponent;
 
 class Renderer2D
 {

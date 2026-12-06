@@ -4,9 +4,10 @@
 
 #include "ProjectData.h"
 #include "Physics/CollisionLayers.h"
-#include "Events/Event.h"
 
 #include <filesystem>
+
+class Event;
 
 class ProjectSettingsPanel
 	:public Layer

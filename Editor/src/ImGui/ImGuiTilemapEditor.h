@@ -1,12 +1,8 @@
 #pragma once
-#include "Scene/Components/TilemapComponent.h"
-#include "Scene/Components/TransformComponent.h"
 #include "Core/Layer.h"
 
 #include "History/PropertyCommands.h"
-#include "History/SceneHistory.h"
 #include "Core/core.h"
-#include "Events/Event.h"
 #include "Scene/Entity.h"
 #include "math/Matrix.h"
 #include "math/Vector3f.h"
@@ -15,6 +11,11 @@
 #include <cstdint>
 #include <filesystem>
 #include <vector>
+
+class Event;
+class SceneHistory;
+struct TilemapComponent;
+struct TransformComponent;
 
 class TilemapEditor : public Layer
 {

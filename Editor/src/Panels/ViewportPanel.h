@@ -8,25 +8,27 @@
 
 #include "Renderer/Lighting.h"
 
-#include "HierarchyPanel.h"
-#include "ImGui/ImGuiTilemapEditor.h"
-#include "History/SceneHistory.h"
 #include "Selection/EntitySelection.h"
 #include "Selection/GizmoTransform.h"
 #include "Core/Layer.h"
 #include "Core/UUID.h"
 #include "Core/core.h"
-#include "Events/Event.h"
 #include "Math/BoundingBox.h"
-#include "Renderer/Mesh.h"
 #include "Scene/Entity.h"
-#include "Scene/Scene.h"
 #include "math/Matrix.h"
 #include "math/Vector2f.h"
+#include "Scene/Scene.h"
 
 #include <cstdint>
 #include <string>
 #include <vector>
+
+class Event;
+class HierarchyPanel;
+class Mesh;
+class Scene;
+class SceneHistory;
+class TilemapEditor;
 
 class ViewportPanel
 	:public Layer, public ICopyable

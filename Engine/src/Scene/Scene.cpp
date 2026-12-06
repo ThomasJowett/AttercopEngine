@@ -32,6 +32,11 @@
 #include "Utilities/StringUtils.h"
 #include "box2d/box2d.h"
 #include "math/Quaternion.h"
+#include "Asset/AudioClip.h"
+#include "Asset/LuaScript.h"
+#include "Asset/SpriteSheet.h"
+#include "Asset/Tileset.h"
+#include "Utilities/BundleAudioStream.h"
 
 #include <algorithm>
 #include <cstddef>

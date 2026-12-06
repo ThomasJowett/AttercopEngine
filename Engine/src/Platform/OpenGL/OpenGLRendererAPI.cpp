@@ -1,6 +1,7 @@
 #include "OpenGLRendererAPI.h"
 #include "Logging/Instrumentor.h"
 #include "Logging/Logger.h"
+#include "Core/Colour.h"
 
 #include <glad/glad.h>
 #include <cstddef>

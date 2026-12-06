@@ -1,14 +1,16 @@
 #pragma once
 
 #include "Renderer/Pipeline.h"
-#include "OpenGLVertexArray.h"
-#include "Asset/Texture.h"
 #include "Core/core.h"
-#include "Renderer/Sampler.h"
-#include "Renderer/UniformBuffer.h"
+#include "Renderer/Buffer.h"
 
 #include <cstdint>
 #include <vector>
+
+class OpenGLVertexArray;
+class Sampler;
+class Texture;
+class UniformBuffer;
 
 class OpenGLPipeline : public Pipeline
 {

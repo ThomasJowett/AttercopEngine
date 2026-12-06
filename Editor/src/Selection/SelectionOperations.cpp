@@ -7,6 +7,8 @@
 #include "Scene/SceneGraph.h"
 #include "Scene/SceneSerializer.h"
 #include "Core/core.h"
+#include "History/SceneHistory.h"
+#include "Selection/EntitySelection.h"
 
 #include <cstddef>
 #include <utility>

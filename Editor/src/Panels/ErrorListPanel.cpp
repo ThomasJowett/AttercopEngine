@@ -12,6 +12,7 @@
 #include "Events/ApplicationEvent.h"
 #include "Utilities/AssetReferenceUtils.h"
 #include "Scripting/Lua/LuaErrorEvent.h"
+#include "Events/Event.h"
 
 #include <algorithm>
 #include <cmath>

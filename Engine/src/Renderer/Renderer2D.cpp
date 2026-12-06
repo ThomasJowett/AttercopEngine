@@ -18,6 +18,11 @@
 #include "Renderer/RendererAPI.h"
 #include "Renderer/SubTexture2D.h"
 #include "math/Quaternion.h"
+#include "Asset/Font.h"
+#include "Asset/SpriteAtlas.h"
+#include "Scene/Components/CircleRendererComponent.h"
+#include "Scene/Components/SpriteComponent.h"
+#include "Scene/Components/TextComponent.h"
 
 #include <algorithm>
 #include <array>

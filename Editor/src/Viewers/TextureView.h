@@ -1,9 +1,10 @@
 #pragma once
 #include <filesystem>
 
-#include "Asset/Texture.h"
 #include "ViewerManager.h"
 #include "Core/core.h"
+
+class Texture2D;
 
 class TextureView :
 	public View

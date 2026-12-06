@@ -2,6 +2,8 @@
 
 #include "Reflection/Describe.h"
 #include "Scene/Entity.h"
+#include "Animation/Animation.h"
+#include "Asset/SpriteSheet.h"
 
 #include <algorithm>
 

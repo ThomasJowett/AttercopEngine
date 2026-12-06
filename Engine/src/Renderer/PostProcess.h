@@ -1,12 +1,13 @@
 #pragma once
-#include "FrameBuffer.h"
 #include <Asset/Shader.h>
 #include <Asset/Texture.h>
 #include <vector>
-#include "Mesh.h"
-#include "UniformBuffer.h"
 #include "Core/core.h"
 #include "math/Vector2f.h"
+
+class FrameBuffer;
+class Mesh;
+class UniformBuffer;
 
 struct alignas(16) PostProcessData
 {

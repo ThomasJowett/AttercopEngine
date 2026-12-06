@@ -32,6 +32,8 @@
 #include "Scene/Scene.h"
 #include "Scripting/Lua/LuaErrorEvent.h"
 #include "Utilities/StringUtils.h"
+#include "Asset/LuaScript.h"
+#include "Events/Event.h"
 
 // Functions get their signature above the description, e.g. "FindEntity(string) -> Entity"
 static std::string LuaDescription(const LuaApiEntry& entry)

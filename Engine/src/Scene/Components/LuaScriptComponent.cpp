@@ -11,6 +11,7 @@
 #include "Core/Application.h"
 #include "Logging/Logger.h"
 #include "sol/sol.hpp"
+#include "Asset/LuaScript.h"
 
 LuaScriptComponent::LuaScriptComponent(const std::filesystem::path& filepath)
 {

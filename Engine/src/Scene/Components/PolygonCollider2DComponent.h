@@ -1,7 +1,6 @@
 #pragma once
 
 #include "math/Vector2f.h"
-#include "Asset/PhysicsMaterial.h"
 
 #include <vector>
 #include <cstdint>
@@ -11,6 +10,7 @@
 #include "Core/core.h"
 
 class b2Body;
+class PhysicsMaterial;
 
 struct PolygonCollider2DComponent
 {

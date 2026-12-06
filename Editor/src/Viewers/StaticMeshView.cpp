@@ -20,6 +20,10 @@
 #include "Viewers/ViewerManager.h"
 #include "math/Matrix.h"
 #include "math/Vector3f.h"
+#include "Asset/Material.h"
+#include "Asset/StaticMesh.h"
+#include "Renderer/FrameBuffer.h"
+#include "Renderer/Mesh.h"
 
 #include <algorithm>
 #include <cstddef>

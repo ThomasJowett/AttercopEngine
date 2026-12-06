@@ -2,11 +2,12 @@
 
 #include "Core/core.h"
 #include "Asset/StaticMesh.h"
-#include "Asset/Material.h"
 #include "Reflection/ReflectionFwd.h"
 
 #include <cstddef>
 #include <vector>
+
+class Material;
 
 struct StaticMeshComponent
 {

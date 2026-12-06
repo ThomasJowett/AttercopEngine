@@ -7,6 +7,7 @@
 #include "Scripting/Lua/LuaErrorEvent.h"
 #include "Scripting/Lua/LuaManager.h"
 #include "Logging/Logger.h"
+#include "Asset/LuaScript.h"
 
 #include <algorithm>
 #include <memory>

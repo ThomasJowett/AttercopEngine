@@ -2,6 +2,7 @@
 
 #include "Scene/Components.h"
 #include "Scene/Scene.h"
+#include "Selection/EntitySelection.h"
 
 namespace GizmoTransform
 {

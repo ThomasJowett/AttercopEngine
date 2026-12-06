@@ -30,6 +30,9 @@
 #include "Core/Layer.h"
 #include "Core/Window.h"
 #include "Math/Random.h"
+#include "Events/ApplicationEvent.h"
+#include "Renderer/GraphicsContext.h"
+#include "Events/Event.h"
 #ifdef __EMSCRIPTEN__
 #include "Platform/Web/WebGamepads.h"
 #endif

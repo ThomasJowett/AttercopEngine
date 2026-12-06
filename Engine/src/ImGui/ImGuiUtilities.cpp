@@ -3,6 +3,8 @@
 #include "imgui/backends/imgui_impl_wgpu.h"
 #include "Logging/Logger.h"
 #include "math/Vector2f.h"
+#include "Asset/Texture.h"
+#include "Renderer/SubTexture2D.h"
 
 #include <algorithm>
 #include <cstdarg>

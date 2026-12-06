@@ -53,6 +53,7 @@
 #include "Events/ApplicationEvent.h"
 #include "Logging/Logger.h"
 #include "Renderer/SubTexture2D.h"
+#include "Events/Event.h"
 
 static std::filesystem::path s_IconDirectory;
 ThumbnailCache* ContentExplorerPanel::s_ThumbnailCache = nullptr;

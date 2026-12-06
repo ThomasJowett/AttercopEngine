@@ -2,11 +2,6 @@
 
 #include <filesystem>
 
-#include "Renderer/Mesh.h"
-#include "Asset/Material.h"
-#include "Asset/StaticMesh.h"
-
-#include "Renderer/FrameBuffer.h"
 #include "imgui/imgui.h"
 
 #include "Interfaces/ISaveable.h"
@@ -19,6 +14,11 @@
 #include "math/Vector2f.h"
 
 #include <vector>
+
+class FrameBuffer;
+class Material;
+class Mesh;
+class StaticMesh;
 
 class StaticMeshView :
 	public View, public ISaveable, public IUndoable

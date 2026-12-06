@@ -14,7 +14,8 @@
 
 #include "imgui/imgui.h"
 #include "Core/Layer.h"
-#include "Events/Event.h"
+
+class Event;
 
 struct History
 {

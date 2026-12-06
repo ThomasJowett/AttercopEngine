@@ -1,14 +1,14 @@
 #pragma once
 
 #include "Core/UUID.h"
-#include "History/SceneHistory.h"
 #include "Scene/Entity.h"
-#include "Selection/EntitySelection.h"
 
 #include <string>
 #include <vector>
 
 class Scene;
+class EntitySelection;
+class SceneHistory;
 
 // What the Hierarchy's delete, duplicate, copy, paste and drop do to the selection, each one history step
 namespace SelectionOperations

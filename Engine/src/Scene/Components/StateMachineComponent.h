@@ -1,12 +1,13 @@
 #pragma once
 
-#include "AI/StateMachine.h"
 #include "AI/StateMachineSerializer.h"
 #include "Reflection/ReflectionFwd.h"
 #include "AI/BehaviourTree.h"
 
 #include <string>
 #include <utility>
+
+class StateMachine;
 
 struct StateMachineComponent
 {

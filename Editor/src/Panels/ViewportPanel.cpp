@@ -49,6 +49,10 @@
 #include "math/Plane.h"
 #include "math/Quaternion.h"
 #include "math/Vector4f.h"
+#include "History/SceneHistory.h"
+#include "ImGui/ImGuiTilemapEditor.h"
+#include "Events/Event.h"
+#include "Renderer/Mesh.h"
 
 #include <algorithm>
 #include <cmath>

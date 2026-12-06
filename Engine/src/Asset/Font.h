@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Asset/Asset.h"
-#include "Texture.h"
 #include "Math/BoundingBox.h"
 #include "math/Vector2f.h"
 #include "Core/core.h"
@@ -12,6 +11,7 @@
 #include <string>
 
 struct MSDFData;
+class Texture2D;
 
 // A glyph placed by Font::LayoutString, in the string's local space
 struct GlyphQuad

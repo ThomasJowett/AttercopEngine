@@ -2,13 +2,14 @@
 #include "Interfaces/ISaveable.h"
 #include "Interfaces/IUndoable.h"
 #include "History/SnapshotHistory.h"
-#include "Asset/Tileset.h"
 #include "ViewerManager.h"
 #include "Core/core.h"
 
 #include <filesystem>
 #include <string>
 #include <cstdint>
+
+class Tileset;
 
 class TilesetView :
 	public View, public ISaveable, public IUndoable

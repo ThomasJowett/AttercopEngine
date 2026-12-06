@@ -1,10 +1,11 @@
 #pragma once
 
 #include "Renderer/UniformBuffer.h"
-#include "WebGPUContext.h"
 #include "Core/core.h"
 #include <webgpu/webgpu.hpp>
 #include <cstdint>
+
+class WebGPUContext;
 
 class WebGPUUniformBuffer : public UniformBuffer
 {

@@ -4,7 +4,8 @@
 #include <vector>
 #include "Core/Layer.h"
 #include "Input/InputMappings.h"
-#include "Events/Event.h"
+
+class Event;
 class InputMappingsPanel
 	:public Layer
 {

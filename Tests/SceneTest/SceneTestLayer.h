@@ -6,13 +6,14 @@
 #include <string>
 
 #include "Core/Layer.h"
-#include "Events/ApplicationEvent.h"
-#include "Scripting/Lua/LuaErrorEvent.h"
-#include "Renderer/FrameBuffer.h"
 
 #include "ImageDiff.h"
 #include "Core/core.h"
-#include "Events/Event.h"
+
+class AppQuitRequestedEvent;
+class Event;
+class FrameBuffer;
+class LuaErrorEvent;
 
 // Process exit codes reported by SceneTest
 enum class SceneTestResult

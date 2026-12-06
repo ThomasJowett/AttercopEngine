@@ -25,6 +25,11 @@
 #include "Renderer/SubTexture2D.h"
 #include "Utilities/FileUtils.h"
 #include "imgui/imgui.h"
+#include "Asset/SpriteSheet.h"
+#include "Asset/Tileset.h"
+#include "History/SceneHistory.h"
+#include "ImGui/ImGuiTilemapEditor.h"
+#include "Selection/EntitySelection.h"
 
 #include <algorithm>
 #include <optional>

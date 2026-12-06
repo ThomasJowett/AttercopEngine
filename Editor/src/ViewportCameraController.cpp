@@ -8,6 +8,7 @@
 #include "Core/Application.h"
 #include "Input/Cursor.h"
 #include "Core/Settings.h"
+#include "Math/BoundingBox.h"
 
 #include <algorithm>
 #include <cfloat>

@@ -1,14 +1,15 @@
 #pragma once
 
 #include "Renderer/RendererAPI.h"
-#include "WebGPUContext.h"
-#include "Renderer/Pipeline.h"
 #include "Core/Colour.h"
 #include "Core/core.h"
 #include "math/Vector2f.h"
 #include <webgpu/webgpu.hpp>
 #include <cstdint>
 #include <vector>
+
+class Pipeline;
+class WebGPUContext;
 
 class WebGPURendererAPI : public RendererAPI
 {

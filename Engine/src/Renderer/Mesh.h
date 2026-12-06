@@ -4,13 +4,14 @@
 #include "math/Vector2f.h"
 #include "math/Vector3f.h"
 #include "Math/BoundingBox.h"
-#include "Asset/Material.h"
 #include "Core/core.h"
 #include "math/Matrix.h"
 #include "math/Vector4f.h"
 
 #include <cstdint>
 #include <vector>
+
+class Material;
 
 enum class MeshLayout : uint8_t {
 	StaticMesh = 0,
