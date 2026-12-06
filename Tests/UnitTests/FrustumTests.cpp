@@ -4,6 +4,7 @@
 #include "math/Matrix.h"
 #include "math/Plane.h"
 #include "math/Quaternion.h"
+#include "Math/BoundingBox.h"
 
 // Built the same way Renderer::BeginScene builds it, before the transpose for upload
 static Matrix4x4 ViewProjection(const Matrix4x4& cameraTransform, const Matrix4x4& projection)

@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Asset/AudioClip.h"
-#include "Utilities/BundleAudioStream.h"
 #include "Reflection/ReflectionFwd.h"
 #include "Core/core.h"
 
 struct ma_sound;
+class AudioClip;
+class BundleAudioStream;
 
 struct AudioSourceComponent
 {

@@ -1,7 +1,5 @@
 #pragma once
 #include "Renderer/FrameBuffer.h"
-#include "WebGPUTexture.h"
-#include "Asset/Texture.h"
 #include "Core/core.h"
 
 #include <webgpu/webgpu.hpp>
@@ -11,6 +9,8 @@
 
 class Pipeline;
 class Mesh;
+class Texture;
+class WebGPUTexture2D;
 
 class WebGPUFrameBuffer :
 	public FrameBuffer

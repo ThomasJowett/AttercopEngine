@@ -4,9 +4,10 @@
 #include <string>
 
 #include "imgui/imgui.h"
-#include "Asset/Texture.h"
-#include "Renderer/SubTexture2D.h"
 #include "Core/core.h"
+
+class SubTexture2D;
+class Texture;
 
 namespace ImGui
 {

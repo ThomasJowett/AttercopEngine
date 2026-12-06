@@ -4,7 +4,8 @@
 #include <cstdint>
 
 #include "Core/core.h"
-#include "Layer.h"
+
+class Layer;
 
 class LayerStack
 {

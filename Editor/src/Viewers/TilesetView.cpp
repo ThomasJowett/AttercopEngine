@@ -23,6 +23,7 @@
 #include "Utilities/StringUtils.h"
 #include "imgui/imgui.h"
 #include "math/Vector2f.h"
+#include "Asset/Tileset.h"
 
 TilesetView::TilesetView(bool* show, std::filesystem::path filepath)
 	:View("TilesetView", filepath), m_Show(show)

@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "math/Quaternion.h"
+#include "Math/BoundingBox.h"
 
 // Stop just short of straight up/down so the view never flips over
 static constexpr float s_MaxPitch = (float)PIDIV2 - 0.01f;

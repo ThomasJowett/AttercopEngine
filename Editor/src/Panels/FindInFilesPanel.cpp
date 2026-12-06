@@ -21,6 +21,7 @@
 
 #include "MainDockSpace.h"
 #include "Viewers/ViewerManager.h"
+#include "Events/Event.h"
 
 bool FindInFilesPanel::s_FocusRequested = false;
 std::filesystem::path FindInFilesPanel::s_PendingReferences;

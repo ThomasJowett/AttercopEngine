@@ -19,6 +19,8 @@
 #include "Utilities/StringUtils.h"
 #include "Viewers/ViewerManager.h"
 #include "math/Matrix.h"
+#include "Asset/Material.h"
+#include "Renderer/FrameBuffer.h"
 
 #include <cstdint>
 #include <optional>

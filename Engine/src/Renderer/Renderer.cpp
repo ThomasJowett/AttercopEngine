@@ -22,6 +22,9 @@
 #include "Renderer/RendererAPI.h"
 #include "math/Vector2f.h"
 #include "math/Vector3f.h"
+#include "Asset/Material.h"
+#include "Scene/Scene.h"
+#include "Asset/Shader.h"
 
 #include <algorithm>
 #include <cstddef>

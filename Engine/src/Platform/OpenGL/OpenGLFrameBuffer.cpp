@@ -1,6 +1,7 @@
 #include "OpenGLFrameBuffer.h"
 #include "Logging/Instrumentor.h"
 #include "Logging/Logger.h"
+#include "Asset/Texture.h"
 
 #include <glad/glad.h>
 #include <cstring>

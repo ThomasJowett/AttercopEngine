@@ -1,9 +1,10 @@
 #pragma once
 
-#include "Math/BoundingBox.h"
 #include "Math/Frustum.h"
 #include "math/Matrix.h"
 #include "math/Vector2f.h"
+
+class BoundingBox;
 
 // Box select by bounds: whether an entity's bounds touch a rectangle on screen
 namespace BoxSelect

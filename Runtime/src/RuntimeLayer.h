@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Core/Layer.h"
-#include "Events/Event.h"
+
+class Event;
 
 class RuntimeLayer :
 	public Layer

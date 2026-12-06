@@ -2,6 +2,7 @@
 
 #include "math/Vector4f.h"
 #include "math/Vector3f.h"
+#include "Math/BoundingBox.h"
 
 #include <algorithm>
 #include <vector>

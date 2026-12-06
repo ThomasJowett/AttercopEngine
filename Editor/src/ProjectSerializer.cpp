@@ -4,6 +4,7 @@
 #include "Utilities/SerializationUtils.h"
 #include "Logging/Logger.h"
 #include "Migration/Migration.h"
+#include "ProjectData.h"
 
 #include <cstdint>
 

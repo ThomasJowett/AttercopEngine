@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Scene/Entity.h"
-#include "Selection/EntitySelection.h"
 #include "math/Matrix.h"
 #include "math/Quaternion.h"
 #include "math/Vector3f.h"
@@ -9,6 +8,7 @@
 #include <vector>
 
 class Scene;
+class EntitySelection;
 
 // Moving, rotating and scaling many entities with one gizmo, through a pivot matrix
 namespace GizmoTransform

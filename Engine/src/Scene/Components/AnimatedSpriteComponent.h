@@ -1,15 +1,16 @@
 #pragma once
 
-#include "Asset/SpriteSheet.h"
 #include "Core/Colour.h"
 
 #include "Reflection/ReflectionFwd.h"
-#include "Animation/Animation.h"
 #include "Core/core.h"
 
 #include <cstdint>
 #include <string>
 #include <vector>
+
+class Animation;
+class SpriteSheet;
 
 struct FiredAnimationEvent
 {

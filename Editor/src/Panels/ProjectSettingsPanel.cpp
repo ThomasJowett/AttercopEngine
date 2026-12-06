@@ -24,6 +24,7 @@
 #include "Core/core.h"
 #include "Logging/Logger.h"
 #include "imgui/imgui.h"
+#include "Events/Event.h"
 
 #include <algorithm>
 #include <cfloat>

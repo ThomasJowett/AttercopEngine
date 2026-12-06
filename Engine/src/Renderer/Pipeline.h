@@ -1,15 +1,16 @@
 #pragma once
 #include <memory>
-#include "Asset/Shader.h"
 #include "Buffer.h"
-#include "UniformBuffer.h"
 
 #include <vector>
 #include <cstdint>
 #include "FrameBuffer.h"
-#include "Sampler.h"
-#include "Asset/Texture.h"
 #include "Core/core.h"
+
+class Sampler;
+class Shader;
+class Texture;
+class UniformBuffer;
 
 enum class PrimitiveTopology
 {

@@ -16,6 +16,10 @@
 #include "Logging/Instrumentor.h"
 #include "Math/Random.h"
 #include "math/Vector2f.h"
+#include "History/SceneHistory.h"
+#include "Scene/Components/TilemapComponent.h"
+#include "Scene/Components/TransformComponent.h"
+#include "Events/Event.h"
 
 #include <algorithm>
 #include <cmath>

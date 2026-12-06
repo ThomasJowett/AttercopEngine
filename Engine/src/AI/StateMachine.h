@@ -3,7 +3,6 @@
 #include "Core/core.h"
 #include "math/Vector2f.h"
 #include "AI/Tasks.h"
-#include "Asset/LuaScript.h"
 #include "Scene/Entity.h"
 
 #include "sol/sol.hpp"
@@ -17,6 +16,7 @@
 #include <cstddef>
 
 class StateMachine;
+class LuaScript;
 
 class State
 {

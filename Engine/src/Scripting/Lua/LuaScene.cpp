@@ -18,6 +18,7 @@
 #include "Core/core.h"
 #include "Logging/Logger.h"
 #include "math/Vector3f.h"
+#include "Asset/Material.h"
 
 #include <algorithm>
 #include <cstdint>

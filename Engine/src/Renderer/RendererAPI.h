@@ -1,9 +1,10 @@
 #pragma once
 
-#include "Core/Colour.h"
 #include "math/Vector2f.h"
 
 #include <cstdint>
+
+class Colour;
 
 class RendererAPI
 {

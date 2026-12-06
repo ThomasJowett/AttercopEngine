@@ -4,11 +4,8 @@
 #include "Inspector/PropertyEdits.h"
 #include "Reflection/Reflection.h"
 #include "Scene/Entity.h"
-#include "Core/UUID.h"
 #include "Reflection/ComponentType.h"
 #include "Reflection/Value.h"
-#include "Scene/EntityReference.h"
-#include "Scene/Scene.h"
 
 #include <functional>
 #include <memory>
@@ -21,6 +18,9 @@
 #include <utility>
 
 class SceneHistory;
+class Scene;
+class Uuid;
+struct EntityReference;
 
 // Draws any described component for the selected entities: a header per component they all have, a widget per field,
 // every edit through Reflection::Set on all of them. The first entity is the active one; one entity is a list of one

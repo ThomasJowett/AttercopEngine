@@ -3,6 +3,7 @@
 #include "Reflection/Describe.h"
 #include "Scripting/Lua/LuaBindings.h"
 #include "Physics/PhysicsEngine2D.h"
+#include "Asset/PhysicsMaterial.h"
 
 namespace BoxCollider2DComponentReflection
 {

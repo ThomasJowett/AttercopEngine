@@ -1,5 +1,6 @@
 #include "SubTexture2D.h"
 #include "math/Vector2f.h"
+#include "Asset/Texture.h"
 
 #include <algorithm>
 #include <cmath>

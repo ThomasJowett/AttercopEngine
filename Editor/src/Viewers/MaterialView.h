@@ -4,18 +4,19 @@
 
 #include "imgui/imgui.h"
 
-#include "Renderer/FrameBuffer.h"
-#include "Renderer/Mesh.h"
 #include "Renderer/Camera.h"
 
 #include "Interfaces/ISaveable.h"
 #include "Interfaces/IUndoable.h"
 #include "History/SnapshotHistory.h"
 #include "ViewerManager.h"
-#include "Asset/Material.h"
 #include "Core/core.h"
 
 #include <string>
+
+class FrameBuffer;
+class Material;
+class Mesh;
 
 class MaterialView :
 	public View, public ISaveable, public IUndoable

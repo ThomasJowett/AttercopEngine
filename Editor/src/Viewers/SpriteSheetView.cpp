@@ -14,6 +14,8 @@
 #include "Utilities/StringUtils.h"
 #include "Viewers/ViewerManager.h"
 #include "imgui/imgui.h"
+#include "Asset/SpriteSheet.h"
+#include "Animation/Animation.h"
 
 #include <algorithm>
 #include <cstddef>

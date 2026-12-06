@@ -6,6 +6,9 @@
 #include "Renderer/RendererAPI.h"
 #include "Utilities/StringUtils.h"
 #include "Viewers/ViewerManager.h"
+#include "History/SceneHistory.h"
+#include "ImGui/ImGuiTilemapEditor.h"
+#include "Events/Event.h"
 
 #include <cstddef>
 #include <optional>

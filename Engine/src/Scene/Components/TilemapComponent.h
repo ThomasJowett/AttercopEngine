@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Asset/Tileset.h"
 #include "Core/Colour.h"
 #include "Renderer/Mesh.h"
 #include "AI/Astar.h"
@@ -11,11 +10,12 @@
 #include <cstdint>
 #include <utility>
 #include "Reflection/ReflectionFwd.h"
-#include "Asset/Texture.h"
 #include "Core/core.h"
 #include "math/Vector2f.h"
 
 class b2Body;
+class Texture2D;
+class Tileset;
 
 struct RebuildResult
 {

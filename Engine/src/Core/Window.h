@@ -9,9 +9,10 @@
 #include <string>
 
 #include "core.h"
-#include "Events/Event.h"
-#include "Renderer/GraphicsContext.h"
 #include "Input/Cursor.h"
+
+class Event;
+class GraphicsContext;
 
 enum class WindowMode
 {

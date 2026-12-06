@@ -18,6 +18,7 @@
 #include "Scripting/Lua/LuaErrorEvent.h"
 #include "Scripting/Lua/Signaling.hpp"
 #include "Scripting/Lua/LuaReflection.h"
+#include "Asset/PhysicsMaterial.h"
 
 #include <cstddef>
 #include <cstdint>

@@ -1,11 +1,12 @@
 #pragma once
 
 #include "Renderer/Buffer.h"
-#include "WebGPUContext.h"
 #include "Core/core.h"
 
 #include <webgpu/webgpu.hpp>
 #include <cstdint>
+
+class WebGPUContext;
 
 class WebGPUVertexBuffer : public VertexBuffer
 {

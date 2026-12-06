@@ -10,6 +10,10 @@
 #include "Scene/Components/LuaScriptComponent.h"
 #include "Logging/Logger.h"
 #include "sol/sol.hpp"
+#include "Events/ApplicationEvent.h"
+#include "Scripting/Lua/LuaErrorEvent.h"
+#include "Events/Event.h"
+#include "Renderer/FrameBuffer.h"
 
 SceneTestLayer::SceneTestLayer(const SceneTestOptions& options)
 	:Layer("SceneTest"), m_Options(options)

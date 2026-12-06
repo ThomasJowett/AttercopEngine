@@ -24,6 +24,8 @@
 #include "Scene/Components.h"
 #include "math/Quaternion.h"
 #include "math/Vector3f.h"
+#include "History/SceneHistory.h"
+#include "Events/Event.h"
 
 namespace
 {

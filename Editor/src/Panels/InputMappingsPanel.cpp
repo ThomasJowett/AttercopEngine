@@ -19,6 +19,7 @@
 #include "Input/KeyCodes.h"
 #include "Input/MouseButtonCodes.h"
 #include "Logging/Logger.h"
+#include "Events/Event.h"
 
 namespace
 {

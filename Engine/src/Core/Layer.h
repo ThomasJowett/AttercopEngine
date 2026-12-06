@@ -1,9 +1,10 @@
 #pragma once
 
 #include "Core/core.h"
-#include "Events/Event.h"
 
 #include <string>
+
+class Event;
 
 class Layer: public std::enable_shared_from_this<Layer>
 {

@@ -5,14 +5,14 @@
 
 #include "Asset/Material.h"
 
-#include "Core/Colour.h"
-
 #include "TinyXml2/tinyxml2.h"
 #include "Asset/Texture.h"
 #include "Core/core.h"
 
 #include <filesystem>
 #include <string>
+
+class Colour;
 
 namespace SerializationUtils
 {

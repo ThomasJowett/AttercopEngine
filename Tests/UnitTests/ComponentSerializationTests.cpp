@@ -13,6 +13,7 @@
 #include "Scene/Scene.h"
 #include "math/Matrix.h"
 #include "math/Vector3f.h"
+#include "box2d/box2d.h"
 
 #include <string>
 #include <vector>

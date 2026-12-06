@@ -1,10 +1,11 @@
 #pragma once
 
-#include "Asset/Texture.h"
 #include "math/Vector2f.h"
 #include "Core/core.h"
 
 #include <cstdint>
+
+class Texture2D;
 
 class SubTexture2D
 {

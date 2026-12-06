@@ -13,6 +13,7 @@
 #include "AI/BehaviourTree.h"
 #include "Core/Application.h"
 #include "Logging/Logger.h"
+#include "Asset/LuaScript.h"
 
 #include <functional>
 #include <algorithm>

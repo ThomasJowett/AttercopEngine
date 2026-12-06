@@ -2,7 +2,7 @@
 
 #include <filesystem>
 
-#include "ProjectData.h"
+struct ProjectData;
 
 // Reads/writes the .proj file as XML
 namespace ProjectSerializer

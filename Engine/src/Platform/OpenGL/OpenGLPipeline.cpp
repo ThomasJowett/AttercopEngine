@@ -3,6 +3,9 @@
 #include "Renderer/RenderCommand.h"
 #include "Platform/OpenGL/OpenGLVertexArray.h"
 #include "Renderer/Buffer.h"
+#include "Asset/Shader.h"
+#include "Renderer/Sampler.h"
+#include "Renderer/UniformBuffer.h"
 
 #include <glad/glad.h>
 #include <cstddef>

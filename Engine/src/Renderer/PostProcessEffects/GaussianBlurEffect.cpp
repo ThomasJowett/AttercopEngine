@@ -3,6 +3,9 @@
 #include "Renderer/RenderCommand.h"
 #include "Renderer/ShaderBindings.h"
 #include "Logging/Instrumentor.h"
+#include "Renderer/Mesh.h"
+#include "Renderer/UniformBuffer.h"
+#include "Renderer/FrameBuffer.h"
 
 GaussianBlurEffect::GaussianBlurEffect(float strength)
 {

@@ -6,6 +6,7 @@
 
 #include "stb_image.h"
 #include "Logging/Logger.h"
+#include "Asset/Texture.h"
 
 ThumbnailCache::ThumbnailCache(uint32_t maxSize)
 	:m_MaxSize(maxSize)

@@ -1,11 +1,12 @@
 #pragma once
 
 #include "Renderer/Camera.h"
-#include "Math/BoundingBox.h"
 #include "math/Quaternion.h"
 #include "math/Matrix.h"
 #include "math/Vector2f.h"
 #include "math/Vector3f.h"
+
+class BoundingBox;
 
 // Axis aligned views for the view menus, pitch and yaw in radians
 struct AxisView

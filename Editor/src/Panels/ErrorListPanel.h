@@ -9,7 +9,8 @@
 #include <vector>
 #include "Core/Layer.h"
 #include "Migration/Migration.h"
-#include "Events/Event.h"
+
+class Event;
 
 struct Error
 {

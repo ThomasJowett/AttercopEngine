@@ -5,12 +5,7 @@
 
 #include "Toolbars/PlayPauseToolbar.h"
 #include "Toolbars/SaveOpenToolbar.h"
-#include "ImGui/ImGuiTilemapEditor.h"
-#include "History/SceneHistory.h"
-#include "Selection/EntitySelection.h"
 #include "Core/core.h"
-#include "Events/ApplicationEvent.h"
-#include "Events/Event.h"
 
 #include <filesystem>
 #include <memory>
@@ -20,6 +15,11 @@ class HierarchyPanel;
 
 class ContentExplorerPanel;
 class ErrorListPanel;
+class AppOpenDocumentChangedEvent;
+class EntitySelection;
+class Event;
+class SceneHistory;
+class TilemapEditor;
 
 class MainDockSpace :
 	public Layer

@@ -5,7 +5,6 @@
 #include <filesystem>
 #include <string>
 
-#include "Asset/LuaScript.h"
 #include "Reflection/ReflectionFwd.h"
 #include "Core/core.h"
 #include "math/Vector2f.h"
@@ -13,6 +12,7 @@
 class Entity;
 class PhysicsEngine2D;
 class b2Fixture;
+class LuaScript;
 namespace Lua { class CoroutineScheduler; }
 
 struct LuaScriptComponent

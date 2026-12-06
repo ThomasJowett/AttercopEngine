@@ -17,6 +17,7 @@
 #include "Core/core.h"
 #include "Logging/Logger.h"
 #include "Renderer/GraphicsContext.h"
+#include "Events/Event.h"
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>

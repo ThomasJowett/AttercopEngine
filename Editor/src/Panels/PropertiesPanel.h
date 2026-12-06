@@ -1,10 +1,7 @@
 #pragma once
 
-#include "Selection/EntitySelection.h"
 #include "ComponentInspector.h"
-#include "ImGui/ImGuiTilemapEditor.h"
 #include "History/PropertyCommands.h"
-#include "History/SceneHistory.h"
 #include "Core/Layer.h"
 #include "Core/core.h"
 #include "Reflection/ComponentType.h"
@@ -13,6 +10,10 @@
 
 #include <filesystem>
 #include <vector>
+
+class EntitySelection;
+class SceneHistory;
+class TilemapEditor;
 
 class PropertiesPanel :
 	public Layer
