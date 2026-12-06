@@ -17,6 +17,14 @@
 #include "Selection/GizmoTransform.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Core/Colour.h"
+#include "Core/UUID.h"
+#include "Core/core.h"
+#include "History/SceneCommand.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
+#include "Renderer/Lighting.h"
+#include "math/Vector2f.h"
 
 #include <functional>
 #include <memory>
@@ -24,6 +32,9 @@
 #include <string>
 #include <tuple>
 #include <vector>
+#include <cstddef>
+#include <cstdint>
+#include <utility>
 
 namespace HistoryTests
 {

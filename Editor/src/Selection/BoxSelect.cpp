@@ -1,9 +1,11 @@
 #include "BoxSelect.h"
 
 #include "math/Vector4f.h"
+#include "math/Vector3f.h"
 
 #include <algorithm>
 #include <vector>
+#include <cstddef>
 
 namespace BoxSelect
 {

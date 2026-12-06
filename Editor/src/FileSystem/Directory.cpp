@@ -2,6 +2,7 @@
 #include "Logging/Logger.h"
 
 #include <algorithm>
+#include <exception>
 
 std::vector<std::filesystem::path> Directory::GetDirectories(const std::filesystem::path& path, Sorting sorting)
 {

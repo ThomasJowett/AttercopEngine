@@ -4,6 +4,7 @@
 #include "Scene/Entity.h"
 #include "Scene/Components/BillboardComponent.h"
 #include "Scene/Components/TransformComponent.h"
+#include "math/Vector3f.h"
 
 namespace BillboardTests
 {

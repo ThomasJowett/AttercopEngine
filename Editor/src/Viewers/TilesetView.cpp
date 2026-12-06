@@ -10,9 +10,19 @@
 #include "ViewerManager.h"
 
 #include <cmath>
+#include <algorithm>
+#include <cstddef>
+#include <optional>
+#include <vector>
 #include "FileSystem/WebProject.h"
 #include "Utilities/AssetReferenceUtils.h"
 #include "ImGui/ImGuiShortcut.h"
+#include "Core/Application.h"
+#include "Renderer/SubTexture2D.h"
+#include "Scene/AssetManager.h"
+#include "Utilities/StringUtils.h"
+#include "imgui/imgui.h"
+#include "math/Vector2f.h"
 
 TilesetView::TilesetView(bool* show, std::filesystem::path filepath)
 	:View("TilesetView", filepath), m_Show(show)

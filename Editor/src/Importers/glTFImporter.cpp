@@ -10,9 +10,22 @@
 #include "Asset/Material.h"
 #include "Scene/AssetManager.h"
 #include "Logging/Logger.h"
+#include "Asset/Texture.h"
+#include "Core/core.h"
+#include "Logging/Instrumentor.h"
+#include "Renderer/Mesh.h"
+#include "math/Vector3f.h"
 
 #include <cfloat>
 #include <fstream>
+#include <algorithm>
+#include <cctype>
+#include <cstddef>
+#include <cstdint>
+#include <ios>
+#include <iterator>
+#include <json.hpp>
+#include <vector>
 
 #define TINYGLTF_IMPLEMENTATION
 // STB_IMAGE and STB_IMAGE_WRITE implementations are already in Engine/vendor/stb/stb.cpp

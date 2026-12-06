@@ -9,9 +9,18 @@
 #include "stb_image.h"
 #include "stb_image_write.h"
 #include "FileSystem/WebProject.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+#include "Scene/AssetManager.h"
+#include "Viewers/ViewerManager.h"
+#include "imgui/imgui.h"
 
 #include <fstream>
 #include <vector>
+#include <algorithm>
+#include <cstdint>
+#include <ios>
+#include <string>
 
 TextureView::TextureView(bool* show, const std::filesystem::path& filepath)
 	:View("TextureView", filepath), m_Show(show)

@@ -5,6 +5,7 @@
 #include <functional>
 #include <string>
 #include <vector>
+#include <cstddef>
 
 // Same order as BehaviourTree::SetBlackboard::ValueType, so they can be cast between
 enum class BlackboardType

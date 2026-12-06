@@ -8,6 +8,14 @@
 #include "Interfaces/IUndoable.h"
 #include "Interfaces/ISaveable.h"
 #include "ViewerManager.h"
+#include "Core/core.h"
+#include "Events/Event.h"
+
+#include <cstddef>
+#include <filesystem>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 class ScriptView
 	:public View, public ICopyable, public IUndoable, public ISaveable

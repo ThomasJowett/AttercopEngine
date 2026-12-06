@@ -17,11 +17,20 @@
 #include "Utilities/AssetReferenceUtils.h"
 #include "Utilities/FileUtils.h"
 #include "ComponentFixture.h"
+#include "Asset/Texture.h"
+#include "Core/core.h"
 
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <cstddef>
+#include <ios>
+#include <iterator>
+#include <map>
+#include <optional>
+#include <system_error>
+#include <vector>
 
 namespace AssetRenameTests
 {

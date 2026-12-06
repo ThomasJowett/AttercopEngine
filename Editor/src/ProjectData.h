@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <cstdint>
 
 #include "Core/Version.h"
 #include "Migration/Migration.h"

@@ -18,9 +18,20 @@
 #include <string>
 #include <unordered_set>
 #include <regex>
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <iterator>
+#include <optional>
+#include <utility>
 #include "FileSystem/WebProject.h"
 #include "ImGui/ImGuiUtilities.h"
 #include "ImGui/ImGuiShortcut.h"
+#include "Core/Application.h"
+#include "Logging/Instrumentor.h"
+#include "Scene/Scene.h"
+#include "Scripting/Lua/LuaErrorEvent.h"
+#include "Utilities/StringUtils.h"
 
 // Functions get their signature above the description, e.g. "FindEntity(string) -> Entity"
 static std::string LuaDescription(const LuaApiEntry& entry)

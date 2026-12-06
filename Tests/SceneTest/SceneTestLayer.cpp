@@ -8,6 +8,8 @@
 #include "Renderer/RenderCommand.h"
 #include "Renderer/Renderer2D.h"
 #include "Scene/Components/LuaScriptComponent.h"
+#include "Logging/Logger.h"
+#include "sol/sol.hpp"
 
 SceneTestLayer::SceneTestLayer(const SceneTestOptions& options)
 	:Layer("SceneTest"), m_Options(options)

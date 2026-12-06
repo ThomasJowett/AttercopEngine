@@ -3,8 +3,10 @@
 #include "Reflection/Reflection.h"
 #include "Scene/Entity.h"
 #include "Scene/SceneGraph.h"
+#include "Reflection/Value.h"
 
 #include <cctype>
+#include <cstddef>
 
 namespace Inspector
 {

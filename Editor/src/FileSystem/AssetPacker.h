@@ -5,6 +5,13 @@
 #include <Core/Layer.h>
 #include <ProjectData.h>
 
+#include "Core/core.h"
+
+#include <atomic>
+#include <string>
+#include <thread>
+#include <vector>
+
 class AssetPacker : public Layer
 {
 	enum Stage

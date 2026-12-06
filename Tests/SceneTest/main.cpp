@@ -4,6 +4,13 @@
 #include <condition_variable>
 #include <mutex>
 #include <thread>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <ostream>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "Core/Application.h"
 #include "Logging/Logger.h"
@@ -18,6 +25,8 @@
 
 #include "SceneTestLayer.h"
 #include "ImageDiff.h"
+#include "Core/Window.h"
+#include "Core/core.h"
 
 // Compares two PNGs, or every *.actual.png in one folder with the same file in another; 0 if all match
 static int CompareImageFiles(const std::filesystem::path& a, const std::filesystem::path& b, const std::filesystem::path& output)

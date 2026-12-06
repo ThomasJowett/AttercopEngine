@@ -15,6 +15,18 @@
 #include "Scene/SceneManager.h"
 #include "AudioView.h"
 #include "Utilities/FileUtils.h"
+#include "Core/Application.h"
+#include "Interfaces/ISaveable.h"
+#include "Utilities/FileWatcher.h"
+#include "imgui/imgui.h"
+
+#include <algorithm>
+#include <cctype>
+#include <chrono>
+#include <cstddef>
+#include <cstring>
+#include <map>
+#include <utility>
 
 std::map<std::filesystem::path, std::pair<Ref<View>, bool*>> s_AssetViewers;
 Ref<FileWatcher> s_FileWatcher = nullptr;

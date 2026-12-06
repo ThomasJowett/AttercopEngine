@@ -10,9 +10,14 @@
 #include "Scene/Scene.h"
 #include "Scene/SceneGraph.h"
 #include "Scripting/Lua/LuaManager.h"
+#include "Core/core.h"
+#include "math/Matrix.h"
+#include "math/Quaternion.h"
+#include "math/Vector3f.h"
 
 #include <cmath>
 #include <vector>
+#include <utility>
 
 namespace
 {

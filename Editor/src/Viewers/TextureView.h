@@ -4,6 +4,7 @@
 #include "Core/Layer.h"
 #include "Asset/Texture.h"
 #include "ViewerManager.h"
+#include "Core/core.h"
 
 class TextureView :
 	public View

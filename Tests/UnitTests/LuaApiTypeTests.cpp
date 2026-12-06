@@ -1,6 +1,7 @@
 #include "vendor/doctest.h"
 
 #include "Scripting/Lua/LuaManager.h"
+#include "Scripting/Lua/LuaApiEntry.h"
 
 #include <string>
 

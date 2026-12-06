@@ -4,6 +4,16 @@
 #include <iomanip>
 #include <fstream>
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <ctime>
+#include <exception>
+#include <functional>
+#include <optional>
+#include <ostream>
+#include <string>
+#include <system_error>
 
 #include "imgui/imgui.h"
 
@@ -35,6 +45,15 @@
 #include "Fonts/Fonts.h"
 #include "ImGui/ImGuiUtilities.h"
 #include "ImGui/ImGuiShortcut.h"
+#include "Asset/Material.h"
+#include "Asset/Texture.h"
+#include "Asset/Tileset.h"
+#include "Core/Application.h"
+#include "Core/Colour.h"
+#include "Core/core.h"
+#include "Events/ApplicationEvent.h"
+#include "Logging/Logger.h"
+#include "Renderer/SubTexture2D.h"
 
 static std::filesystem::path s_IconDirectory;
 ThumbnailCache* ContentExplorerPanel::s_ThumbnailCache = nullptr;

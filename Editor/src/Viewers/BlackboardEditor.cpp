@@ -10,6 +10,7 @@
 #include <cfloat>
 #include <cstring>
 #include <optional>
+#include <spdlog/fmt/fmt.h>
 
 namespace
 {

@@ -8,6 +8,13 @@
 #include "FileSystem/Directory.h"
 #include "ImGui/ImGuiUtilities.h"
 #include "IconsFontAwesome6.h"
+#include "Asset/Asset.h"
+#include "Core/Application.h"
+#include "Core/core.h"
+#include "Utilities/FileUtils.h"
+
+#include <filesystem>
+#include <string>
 
 namespace ImGui
 {

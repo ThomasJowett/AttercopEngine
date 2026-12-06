@@ -5,6 +5,10 @@
 #include <fstream>
 #include <optional>
 #include <sstream>
+#include <cstdio>
+#include <ios>
+#include <system_error>
+#include <utility>
 
 #include "IconsFontAwesome6.h"
 #include "imgui/imgui.h"

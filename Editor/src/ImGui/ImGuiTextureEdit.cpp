@@ -9,8 +9,11 @@
 #include "Utilities/FileUtils.h"
 #include "Panels/ContentExplorerPanel.h"
 #include "ImGui/ImGuiAssetEdit.h"
+#include "FileSystem/ThumbnailCache.h"
 
 #include <filesystem>
+#include <algorithm>
+#include <cstdint>
 
 // The project path, with a thumbnail once the content explorer has loaded one
 static void TexturePathTooltip(const std::filesystem::path& file, const std::filesystem::path& relativePath)

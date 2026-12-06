@@ -8,6 +8,11 @@
 #include "imgui/imgui.h"
 #include "ImGui/ImGuiUtilities.h"
 #include "FileSystem/WebProject.h"
+#include "Logging/Logger.h"
+#include "Viewers/ViewerManager.h"
+
+#include <optional>
+#include <string>
 
 PhysicsMaterialView::PhysicsMaterialView(bool* show, std::filesystem::path filepath)
 	:View("PhysicsMaterialView", filepath), m_Show(show)

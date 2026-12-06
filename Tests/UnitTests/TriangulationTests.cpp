@@ -1,10 +1,13 @@
 #include "vendor/doctest.h"
 
 #include "Math/Triangulation.h"
+#include "math/Vector2f.h"
 
 #include <cmath>
 #include <set>
 #include <vector>
+#include <cstddef>
+#include <cstdint>
 
 // Inputs here are ones that finish: a polygon where no ear is found loops forever
 

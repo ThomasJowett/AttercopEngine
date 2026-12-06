@@ -9,6 +9,19 @@
 #include "Physics/CollisionLayers.h"
 
 #include "RuntimeLayer.h"
+#include "Core/Colour.h"
+#include "Core/Window.h"
+#include "Core/core.h"
+#include "Logging/Logger.h"
+
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <ios>
+#include <string>
+#include <vector>
 
 struct AssetBundleFooter {
 	uint64_t zipSize;

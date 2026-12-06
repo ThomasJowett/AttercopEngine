@@ -9,6 +9,11 @@
 #include "Input/Joysticks.h"
 #include "Input/Input.h"
 #include "Input/MouseButtonCodes.h"
+#include "Core/Colour.h"
+#include "math/Quaternion.h"
+
+#include <cmath>
+#include <string>
 
 JoystickInfoPanel::JoystickInfoPanel(bool* show)
 	:Layer("JoystickInfo"), m_Show(show)

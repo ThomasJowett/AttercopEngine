@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <system_error>
+#include <utility>
 
 #include "stb_image.h"
 #include "Logging/Logger.h"

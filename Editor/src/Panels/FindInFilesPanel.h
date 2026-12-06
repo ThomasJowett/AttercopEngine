@@ -3,9 +3,12 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+#include <cstddef>
+#include <cstdint>
 
 #include "Core/Layer.h"
 #include "Viewers/ViewerManager.h"
+#include "Events/Event.h"
 
 class FindInFilesPanel :
 	public Layer

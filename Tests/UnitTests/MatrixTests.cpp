@@ -3,6 +3,10 @@
 #include "Math/MathUtils.h"
 #include "math/Matrix.h"
 #include "math/Line3D.h"
+#include "math/Quaternion.h"
+#include "math/Vector2f.h"
+#include "math/Vector3f.h"
+#include "math/Vector4f.h"
 
 #include <cmath>
 

@@ -9,9 +9,11 @@
 #include "Logging/Logger.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "math/Vector2f.h"
 
 #include <algorithm>
 #include <tuple>
+#include <utility>
 
 namespace HistoryCommands
 {

@@ -3,10 +3,13 @@
 #include "Scene/Entity.h"
 #include "Reflection/Reflection.h"
 #include "Core/UUID.h"
+#include "Core/core.h"
+#include "Reflection/Value.h"
 
 #include <optional>
 #include <string>
 #include <vector>
+#include <cstddef>
 
 namespace HistoryCommands
 {

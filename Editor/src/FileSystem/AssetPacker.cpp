@@ -23,6 +23,16 @@
 #include <algorithm>
 #include <iterator>
 #include <miniz.h>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <functional>
+#include <ios>
+#include <memory>
+#include <string_view>
+#include <system_error>
 
 struct AssetBundleFooter
 {

@@ -19,6 +19,11 @@
 #include "Scene/SceneSerializer.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "AI/StateMachine.h"
+#include "Asset/Asset.h"
+#include "Core/UUID.h"
+#include "Core/core.h"
+#include "Reflection/ComponentType.h"
 
 #include <algorithm>
 #include <cctype>
@@ -26,6 +31,10 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <cstdint>
+#include <filesystem>
+#include <ios>
+#include <optional>
 
 // Loads every ```xml example on the component pages, as a scene would, and checks it loads without warnings and that
 // what it says survives a save

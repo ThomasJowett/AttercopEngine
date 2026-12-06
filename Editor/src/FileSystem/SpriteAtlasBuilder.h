@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <vector>
+#include <cstdint>
 
 class SpriteAtlasBuilder
 {

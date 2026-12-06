@@ -9,6 +9,9 @@
 #include <filesystem>
 #include <sstream>
 #include <string>
+#include <memory>
+#include <spdlog/common.h>
+#include <vector>
 
 // A file in the repository, for tests that need a real asset
 inline std::filesystem::path RepositoryPath(const std::filesystem::path& relativePath)

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <filesystem>
+#include <cstddef>
+#include <vector>
 
 #include "Utilities/StringUtils.h"
 
@@ -11,6 +13,8 @@
 #include "FileSystem/ThumbnailCache.h"
 
 #include "imgui/imgui.h"
+#include "Core/Layer.h"
+#include "Events/Event.h"
 
 struct History
 {

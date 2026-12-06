@@ -2,8 +2,14 @@
 
 #include <filesystem>
 #include <optional>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
 #include "Core/Layer.h"
 #include "Migration/Migration.h"
+#include "Events/Event.h"
 
 struct Error
 {

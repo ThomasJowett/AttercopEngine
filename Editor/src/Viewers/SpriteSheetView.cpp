@@ -8,6 +8,18 @@
 #include "Utilities/AssetReferenceUtils.h"
 #include "FileSystem/WebProject.h"
 #include "ImGui/ImGuiShortcut.h"
+#include "Core/Application.h"
+#include "Renderer/SubTexture2D.h"
+#include "Scene/AssetManager.h"
+#include "Utilities/StringUtils.h"
+#include "Viewers/ViewerManager.h"
+#include "imgui/imgui.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdlib>
+#include <cstring>
+#include <optional>
 
 SpriteSheetView::SpriteSheetView(bool* show, std::filesystem::path filepath)
 	:View("SpriteSheetView", filepath), m_Show(show)

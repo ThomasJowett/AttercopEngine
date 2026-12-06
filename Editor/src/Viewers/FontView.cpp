@@ -13,6 +13,10 @@
 #include "IconsFontAwesome6.h"
 #include "imgui/imgui.h"
 #include "ImGui/ImGuiUtilities.h"
+#include "Core/Application.h"
+#include "Scene/AssetManager.h"
+#include "Viewers/ViewerManager.h"
+#include "math/Matrix.h"
 
 FontView::FontView(bool* show, std::filesystem::path filepath)
 	:View("FontView", filepath), m_Show(show)

@@ -4,6 +4,8 @@
 #include "IconsFontAwesome6.h"
 #include "imgui.h"
 
+#include <string>
+
 void ExternalEditor::MenuItem(const std::filesystem::path& filepath)
 {
 	if (IsSupported() && ImGui::MenuItem(ICON_FA_UP_RIGHT_FROM_SQUARE" Open Externally"))

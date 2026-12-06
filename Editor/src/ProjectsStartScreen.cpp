@@ -14,8 +14,11 @@
 #include "ProjectData.h"
 #include "ProjectSerializer.h"
 #include "imgui.h"
+#include "Core/core.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <optional>
 
 ProjectsStartScreen::ProjectsStartScreen(bool createProject)
 	:Layer("Project Start Screen"), m_CreateProject(createProject)

@@ -11,6 +11,10 @@
 #include "Scripting/Lua/LuaManager.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "math/Quaternion.h"
+#include "math/Vector2f.h"
+#include "math/Vector3f.h"
+#include "sol/sol.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -18,6 +22,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <ios>
 
 // The light buffer, choosing the lights, the CPU side of the shading maths and the scene's lighting settings
 

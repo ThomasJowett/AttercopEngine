@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <filesystem>
+#include <string>
 
 enum class Sorting
 {

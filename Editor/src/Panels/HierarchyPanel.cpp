@@ -1,6 +1,9 @@
 #include "HierarchyPanel.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <utility>
 
 #include "imgui/imgui.h"
 #include "IconsFontAwesome6.h"
@@ -15,6 +18,33 @@
 
 #include "MainDockSpace.h"
 #include "ImGui/ImGuiShortcut.h"
+#include "EnTT/entt.hpp"
+#include "Events/ApplicationEvent.h"
+#include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
+#include "Scene/Components/AnimatedSpriteComponent.h"
+#include "Scene/Components/AudioListenerComponent.h"
+#include "Scene/Components/AudioSourceComponent.h"
+#include "Scene/Components/CameraComponent.h"
+#include "Scene/Components/CanvasComponent.h"
+#include "Scene/Components/CircleRendererComponent.h"
+#include "Scene/Components/DirectionalLightComponent.h"
+#include "Scene/Components/HiddenComponent.h"
+#include "Scene/Components/HierarchyComponent.h"
+#include "Scene/Components/NameComponent.h"
+#include "Scene/Components/PointLightComponent.h"
+#include "Scene/Components/PrimitiveComponent.h"
+#include "Scene/Components/SpotLightComponent.h"
+#include "Scene/Components/SpriteComponent.h"
+#include "Scene/Components/TilemapComponent.h"
+#include "Scene/Components/TransformComponent.h"
+#include "Scene/Components/UIWidgets/ButtonComponent.h"
+#include "Scene/Components/UIWidgets/GridLayoutComponent.h"
+#include "Scene/Components/UIWidgets/ScrollBoxComponent.h"
+#include "Scene/Components/UIWidgets/StackLayoutComponent.h"
+#include "Scene/Components/UIWidgets/WidgetComponent.h"
+#include "math/Quaternion.h"
+#include "math/Vector3f.h"
 
 namespace
 {

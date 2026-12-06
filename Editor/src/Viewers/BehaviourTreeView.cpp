@@ -18,8 +18,22 @@
 #include <algorithm>
 #include <functional>
 #include <unordered_map>
+#include <cfloat>
+#include <climits>
+#include <cmath>
+#include <cstddef>
+#include <cstdlib>
+#include <cstring>
+#include <iterator>
+#include <memory>
+#include <spdlog/fmt/fmt.h>
+#include <string_view>
 #include "FileSystem/WebProject.h"
 #include "ImGui/ImGuiShortcut.h"
+#include "Core/Application.h"
+#include "Logging/Logger.h"
+#include "Viewers/BlackboardEditor.h"
+#include "Viewers/ViewerManager.h"
 
 namespace
 {

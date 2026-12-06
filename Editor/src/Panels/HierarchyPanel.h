@@ -10,6 +10,10 @@
 #include "Scene/Entity.h"
 #include "Renderer/Mesh.h"
 #include "Asset/Material.h"
+#include "Core/UUID.h"
+#include "Core/core.h"
+#include "EnTT/entt.hpp"
+#include "Events/Event.h"
 
 #include <optional>
 #include <unordered_set>

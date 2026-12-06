@@ -13,6 +13,19 @@
 #include "FileSystem/WebProject.h"
 #include "ViewportCameraController.h"
 #include "ImGui/ImGuiShortcut.h"
+#include "Core/Application.h"
+#include "Logging/Instrumentor.h"
+#include "Scene/AssetManager.h"
+#include "Utilities/StringUtils.h"
+#include "Viewers/ViewerManager.h"
+#include "math/Matrix.h"
+#include "math/Vector3f.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string>
 
 StaticMeshView::StaticMeshView(bool* show, std::filesystem::path filepath)
 	:View("StaticMeshView", filepath), m_Show(show)

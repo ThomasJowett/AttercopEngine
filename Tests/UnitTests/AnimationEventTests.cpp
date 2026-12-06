@@ -3,9 +3,11 @@
 #include "Animation/Animation.h"
 #include "Asset/SpriteSheet.h"
 #include "Scene/Components/AnimatedSpriteComponent.h"
+#include "Core/core.h"
 
 #include <string>
 #include <vector>
+#include <cstdint>
 
 static std::vector<std::string> Describe(const std::vector<FiredAnimationEvent>& fired)
 {

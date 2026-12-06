@@ -18,6 +18,20 @@
 #include "Selection/EntitySelection.h"
 #include "Selection/GizmoTransform.h"
 #include "Scene/Components/UIWidgets/WidgetComponent.h"
+#include "Core/Layer.h"
+#include "Core/UUID.h"
+#include "Core/core.h"
+#include "Events/Event.h"
+#include "Math/BoundingBox.h"
+#include "Renderer/Mesh.h"
+#include "Scene/Entity.h"
+#include "Scene/Scene.h"
+#include "math/Matrix.h"
+#include "math/Vector2f.h"
+
+#include <cstdint>
+#include <string>
+#include <vector>
 
 class ViewportPanel
 	:public Layer, public ICopyable

@@ -2,10 +2,17 @@
 
 #include "Scene/Components/StaticMeshComponent.h"
 #include "Utilities/MeshSerializer.h"
+#include "Asset/Material.h"
+#include "Asset/StaticMesh.h"
+#include "Core/core.h"
+#include "Renderer/Mesh.h"
 
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <cstdint>
+#include <ios>
+#include <vector>
 
 namespace
 {

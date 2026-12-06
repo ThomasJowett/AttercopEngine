@@ -1,4 +1,15 @@
 #include "MainDockSpace.h"
+#include "Core/Application.h"
+#include "Input/InputMappings.h"
+#include "Logging/Instrumentor.h"
+#include "Logging/Logger.h"
+#include "Renderer/RendererAPI.h"
+#include "Utilities/StringUtils.h"
+#include "Viewers/ViewerManager.h"
+
+#include <cstddef>
+#include <optional>
+#include <string>
 
 #ifdef _WINDOWS
 #include <shellapi.h>

@@ -3,6 +3,7 @@
 
 #include "Asset/Font.h"
 #include "Scene/Components/TextComponent.h"
+#include "Core/core.h"
 
 #include <algorithm>
 #include <cmath>

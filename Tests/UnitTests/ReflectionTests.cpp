@@ -15,6 +15,20 @@
 #include "Utilities/GeometryGenerator.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include "Asset/Material.h"
+#include "Asset/Texture.h"
+#include "Core/UUID.h"
+#include "Core/core.h"
+#include "EnTT/entt.hpp"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Value.h"
+#include "Renderer/Mesh.h"
+#include "Scene/EntityReference.h"
+#include "Scene/SceneCamera.h"
+#include "TestHelpers.h"
+#include "math/Matrix.h"
+#include "math/Quaternion.h"
+#include "math/Vector2f.h"
 
 #include <cfloat>
 #include <cstdlib>
@@ -23,6 +37,10 @@
 #include <set>
 #include <string>
 #include <vector>
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <utility>
 
 namespace ReflectionTests
 {

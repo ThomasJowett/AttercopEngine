@@ -4,11 +4,14 @@
 #include "Reflection/Reflection.h"
 #include "Scene/Entity.h"
 #include "Core/UUID.h"
+#include "Core/core.h"
+#include "Reflection/Value.h"
 
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
+#include <cstddef>
 
 class SceneHistory;
 
