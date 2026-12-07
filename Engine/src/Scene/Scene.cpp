@@ -16,13 +16,14 @@
 #include "Scripting/Lua/LuaCoroutines.h"
 #include "Physics/HitResult2D.h"
 #include "Physics/PhysicsEngine2D.h"
+#include "Scene/Systems/AnimationSystem.h"
 #include "Scene/Systems/PhysicsSystem.h"
 #include "Scene/Systems/PhysicsSyncSystem.h"
+#include "Scene/Systems/ScriptSystem.h"
 #include "Scene/Systems/WorldTransformSystem.h"
 
 #include "miniaudio/miniaudio.h"
 #include "Input/Input.h"
-#include "Input/InputActionSystem.h"
 #include "Core/Application.h"
 #include "Math/MathUtils.h"
 #include "Asset/Asset.h"
@@ -46,8 +47,6 @@
 #include <iostream>
 #include <system_error>
 #include <utility>
-
-struct DestroyMarker {};
 
 // Load a clip into sound, from the bundle when there is one, otherwise from the project directory
 static bool InitSound(ma_engine* engine, const AudioClip& clip, ma_uint32 flags, ma_sound* sound, Ref<BundleAudioStream>& bundleStream)
@@ -79,7 +78,9 @@ Scene::Scene(const std::filesystem::path& filepath)
 	m_Registry.on_construct<IDComponent>().connect<&Scene::OnIDAdded>(this);
 	m_Registry.on_destroy<IDComponent>().connect<&Scene::OnIDRemoved>(this);
 
-	auto& [physics, worldTransforms, physicsSync] = m_Systems;
+	auto& [animation, scripts, physics, worldTransforms, physicsSync] = m_Systems;
+	animation = CreateScope<AnimationSystem>(*this);
+	scripts = CreateScope<ScriptSystem>(*this);
 	physics = CreateScope<PhysicsSystem>(*this);
 	worldTransforms = CreateScope<WorldTransformSystem>(*this);
 	physicsSync = CreateScope<PhysicsSyncSystem>(*this);
@@ -197,6 +198,7 @@ void Scene::StartRuntimeState(const std::vector<Entity>& roots)
 		return;
 
 	GetSystem<PhysicsSystem>().OnEntitiesAdded(roots);
+	GetSystem<ScriptSystem>().OnEntitiesAdded(roots);
 
 	std::vector<Entity> entities = roots;
 	for (size_t i = 0; i < entities.size(); ++i)
@@ -207,12 +209,6 @@ void Scene::StartRuntimeState(const std::vector<Entity>& roots)
 
 	for (Entity& entity : entities)
 	{
-		if (LuaScriptComponent* scriptComponent = entity.TryGetComponent<LuaScriptComponent>(); scriptComponent && scriptComponent->script)
-		{
-			if (!scriptComponent->ParseScript(entity))
-				ENGINE_ERROR("Failed to parse lua script {0}", scriptComponent->script->GetFilepath());
-		}
-
 		if (BehaviourTreeComponent* behaviourTreeComponent = entity.TryGetComponent<BehaviourTreeComponent>())
 		{
 			if (behaviourTreeComponent->behaviourTree)
@@ -312,34 +308,13 @@ void Scene::OnRuntimeStart(bool createSnapshot)
 	m_HoveredWidget = entt::null;
 	m_PressedWidget = entt::null;
 
-	InputActionSystem::ResetState();
-
 	if (createSnapshot)
 	{
 		m_Snapshot = CreateScope<tinyxml2::XMLDocument>();
 		SceneSerializer::WriteSnapshot(this, *m_Snapshot);
 	}
 
-	m_Registry.view<LuaScriptComponent>().each(
-		[this](const auto entity, auto& scriptComponent)
-		{
-			if (!scriptComponent.script)
-			{
-				ENGINE_WARN("{0} has a Lua Script component with no script", Entity{ entity, this }.GetName());
-				return;
-			}
-
-			bool result = scriptComponent.ParseScript(Entity{ entity, this });
-			if (result)
-			{
-				scriptComponent.OnCreate();
-				scriptComponent.created = true;
-			}
-			else
-			{
-				ENGINE_ERROR("Failed to parse lua script {0}", scriptComponent.script->GetFilepath().string());
-			}
-		});
+	GetSystem<ScriptSystem>().OnRuntimeStart();
 
 	m_Registry.view<BehaviourTreeComponent>().each(
 		[this](const auto entity, auto& behaviourTreeComponent)
@@ -434,10 +409,7 @@ void Scene::OnRuntimeStop()
 	m_AudioEngine.reset();
 
 	GetSystem<PhysicsSystem>().OnRuntimeStop();
-
-	InputActionSystem::ResetState();
-
-	LuaManager::CleanUp();
+	GetSystem<ScriptSystem>().OnRuntimeStop();
 
 	if (m_Snapshot)
 	{
@@ -795,55 +767,8 @@ void Scene::OnUpdate(float deltaTime)
 	LuaManager::StartWatchdog();
 	Lua::AdvanceCoroutineFrame();
 
-	struct PendingAnimationEvents
-	{
-		entt::entity entity;
-		std::string animationName;
-		std::vector<FiredAnimationEvent> events;
-	};
-	std::vector<PendingAnimationEvents> pendingAnimationEvents;
-
-	m_Registry.view<AnimatedSpriteComponent>(entt::exclude<DestroyMarker>).each([&pendingAnimationEvents, deltaTime](auto entity, auto& animatedSpriteComp)
-		{
-			if (!animatedSpriteComp.spriteSheet)
-				return;
-
-			std::vector<FiredAnimationEvent> events = animatedSpriteComp.Animate(deltaTime);
-			if (!events.empty())
-				pendingAnimationEvents.push_back({ entity, animatedSpriteComp.animation, std::move(events) });
-		});
-
-	// Called after the view so scripts can add or remove components while handling them
-	for (PendingAnimationEvents& pending : pendingAnimationEvents)
-	{
-		for (const FiredAnimationEvent& event : pending.events)
-		{
-			if (!m_Registry.valid(pending.entity) || m_Registry.all_of<DestroyMarker>(pending.entity))
-				break;
-			// Stop once a script has switched clips, so the old clip's later events don't follow
-			AnimatedSpriteComponent* animatedSpriteComp = m_Registry.try_get<AnimatedSpriteComponent>(pending.entity);
-			if (!animatedSpriteComp || animatedSpriteComp->animation != pending.animationName)
-				break;
-			LuaScriptComponent* luaScriptComp = m_Registry.try_get<LuaScriptComponent>(pending.entity);
-			if (!luaScriptComp)
-				break;
-
-			luaScriptComp->Create(Entity{ pending.entity, this });
-			if (event.type == FiredAnimationEvent::Type::Event)
-				luaScriptComp->OnAnimationEvent(event.name, pending.animationName);
-			else
-				luaScriptComp->OnAnimationFinished(pending.animationName);
-		}
-	}
-
-	m_Registry.view<LuaScriptComponent>(entt::exclude<DestroyMarker>).each([this, deltaTime](auto entity, auto& luaScriptComp)
-		{
-			luaScriptComp.Create(Entity{ entity, this });
-			luaScriptComp.OnUpdate(deltaTime);
-
-			for (const InputActionEvent& inputActionEvent : InputActionSystem::GetPendingEvents())
-				luaScriptComp.OnInputAction(inputActionEvent.actionName, inputActionEvent.phase);
-		});
+	GetSystem<AnimationSystem>().OnUpdate(deltaTime);
+	GetSystem<ScriptSystem>().OnUpdate(deltaTime);
 
 	m_Registry.view<BehaviourTreeComponent>(entt::exclude<DestroyMarker>).each([deltaTime](auto entity, auto& behaviourTreeComponent)
 		{
@@ -942,17 +867,9 @@ void Scene::OnFixedUpdate()
 	LuaManager::StartWatchdog();
 	Lua::AdvanceCoroutineFixedStep();
 
-	PhysicsSystem& physics = GetSystem<PhysicsSystem>();
-	physics.OnFixedUpdate();
+	GetSystem<PhysicsSystem>().OnFixedUpdate();
 	GetSystem<WorldTransformSystem>().OnFixedUpdate();
-
-	m_Registry.view<LuaScriptComponent>(entt::exclude<DestroyMarker>).each([&](auto entity, auto& luaScriptComp)
-		{
-			luaScriptComp.Create(Entity{ entity, this });
-			luaScriptComp.OnFixedUpdate();
-			physics.DispatchContacts(luaScriptComp);
-		});
-
+	GetSystem<ScriptSystem>().OnFixedUpdate();
 	GetSystem<PhysicsSyncSystem>().OnFixedUpdate();
 
 	RunDeferredActions();
