@@ -17,9 +17,11 @@
 #include "Physics/HitResult2D.h"
 #include "Physics/PhysicsEngine2D.h"
 #include "Scene/Systems/AnimationSystem.h"
+#include "Scene/Systems/BehaviourTreeSystem.h"
 #include "Scene/Systems/PhysicsSystem.h"
 #include "Scene/Systems/PhysicsSyncSystem.h"
 #include "Scene/Systems/ScriptSystem.h"
+#include "Scene/Systems/StateMachineSystem.h"
 #include "Scene/Systems/WorldTransformSystem.h"
 
 #include "miniaudio/miniaudio.h"
@@ -78,9 +80,11 @@ Scene::Scene(const std::filesystem::path& filepath)
 	m_Registry.on_construct<IDComponent>().connect<&Scene::OnIDAdded>(this);
 	m_Registry.on_destroy<IDComponent>().connect<&Scene::OnIDRemoved>(this);
 
-	auto& [animation, scripts, physics, worldTransforms, physicsSync] = m_Systems;
+	auto& [animation, scripts, behaviourTrees, stateMachines, physics, worldTransforms, physicsSync] = m_Systems;
 	animation = CreateScope<AnimationSystem>(*this);
 	scripts = CreateScope<ScriptSystem>(*this);
+	behaviourTrees = CreateScope<BehaviourTreeSystem>(*this);
+	stateMachines = CreateScope<StateMachineSystem>(*this);
 	physics = CreateScope<PhysicsSystem>(*this);
 	worldTransforms = CreateScope<WorldTransformSystem>(*this);
 	physicsSync = CreateScope<PhysicsSyncSystem>(*this);
@@ -199,28 +203,8 @@ void Scene::StartRuntimeState(const std::vector<Entity>& roots)
 
 	GetSystem<PhysicsSystem>().OnEntitiesAdded(roots);
 	GetSystem<ScriptSystem>().OnEntitiesAdded(roots);
-
-	std::vector<Entity> entities = roots;
-	for (size_t i = 0; i < entities.size(); ++i)
-	{
-		std::vector<Entity> children = SceneGraph::GetChildren(entities[i]);
-		entities.insert(entities.end(), children.begin(), children.end());
-	}
-
-	for (Entity& entity : entities)
-	{
-		if (BehaviourTreeComponent* behaviourTreeComponent = entity.TryGetComponent<BehaviourTreeComponent>())
-		{
-			if (behaviourTreeComponent->behaviourTree)
-				behaviourTreeComponent->behaviourTree->Bind(entity);
-		}
-
-		if (StateMachineComponent* stateMachineComponent = entity.TryGetComponent<StateMachineComponent>())
-		{
-			if (stateMachineComponent->stateMachine)
-				stateMachineComponent->stateMachine->Bind(entity);
-		}
-	}
+	GetSystem<BehaviourTreeSystem>().OnEntitiesAdded(roots);
+	GetSystem<StateMachineSystem>().OnEntitiesAdded(roots);
 }
 
 bool Scene::RemoveEntity(Entity& entity)
@@ -315,21 +299,8 @@ void Scene::OnRuntimeStart(bool createSnapshot)
 	}
 
 	GetSystem<ScriptSystem>().OnRuntimeStart();
-
-	m_Registry.view<BehaviourTreeComponent>().each(
-		[this](const auto entity, auto& behaviourTreeComponent)
-		{
-			if (behaviourTreeComponent.behaviourTree)
-				behaviourTreeComponent.behaviourTree->Bind(Entity{ entity, this });
-		});
-
-	m_Registry.view<StateMachineComponent>().each(
-		[this](const auto entity, auto& stateMachineComponent)
-		{
-			if (stateMachineComponent.stateMachine)
-				stateMachineComponent.stateMachine->Bind(Entity{ entity, this });
-		});
-
+	GetSystem<BehaviourTreeSystem>().OnRuntimeStart();
+	GetSystem<StateMachineSystem>().OnRuntimeStart();
 	GetSystem<PhysicsSystem>().OnRuntimeStart();
 
 	m_AudioEngine = CreateRef<ma_engine>();
@@ -770,17 +741,8 @@ void Scene::OnUpdate(float deltaTime)
 	GetSystem<AnimationSystem>().OnUpdate(deltaTime);
 	GetSystem<ScriptSystem>().OnUpdate(deltaTime);
 
-	m_Registry.view<BehaviourTreeComponent>(entt::exclude<DestroyMarker>).each([deltaTime](auto entity, auto& behaviourTreeComponent)
-		{
-			if (behaviourTreeComponent.behaviourTree)
-				behaviourTreeComponent.behaviourTree->update(deltaTime);
-		});
-
-	m_Registry.view<StateMachineComponent>(entt::exclude<DestroyMarker>).each([deltaTime](auto entity, auto& stateMachineComponent)
-		{
-			if (stateMachineComponent.stateMachine)
-				stateMachineComponent.stateMachine->Update(deltaTime);
-		});
+	GetSystem<BehaviourTreeSystem>().OnUpdate(deltaTime);
+	GetSystem<StateMachineSystem>().OnUpdate(deltaTime);
 
 	m_Registry.view<AudioSourceComponent>(entt::exclude<DestroyMarker>).each([this](auto entity, auto& audioSourceComponent)
 		{
