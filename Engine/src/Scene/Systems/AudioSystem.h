@@ -1,0 +1,43 @@
+#pragma once
+
+#include "Core/core.h"
+#include "Scene/Systems/SceneSystem.h"
+#include "math/Vector3f.h"
+
+#include <vector>
+
+class AudioClip;
+class BundleAudioStream;
+class Entity;
+class Scene;
+struct ma_engine;
+struct ma_sound;
+
+// Owns the audio engine while the scene runs: plays the audio sources, moves the listener and plays one-shot sounds
+class AudioSystem : public SceneSystem
+{
+public:
+	explicit AudioSystem(Scene& scene);
+	~AudioSystem() override;
+
+	// Creates the audio engine and loads every audio source's clip
+	void OnRuntimeStart() override;
+	void OnRuntimeStop() override;
+
+	void OnUpdate(float deltaTime) override;
+
+	// Play a clip once at a world position; only while the scene is running
+	void PlaySoundAtLocation(const Ref<AudioClip>& clip, const Vector3f& position, float volume);
+
+	void OnEntityDestroyed(Entity entity);
+
+private:
+	Scope<ma_engine> m_Engine;
+
+	struct OneShotSound
+	{
+		Ref<ma_sound> sound;
+		Ref<BundleAudioStream> bundleStream;
+	};
+	std::vector<OneShotSound> m_OneShotSounds;
+};

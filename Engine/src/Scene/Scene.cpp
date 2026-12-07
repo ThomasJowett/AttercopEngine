@@ -17,6 +17,7 @@
 #include "Physics/HitResult2D.h"
 #include "Physics/PhysicsEngine2D.h"
 #include "Scene/Systems/AnimationSystem.h"
+#include "Scene/Systems/AudioSystem.h"
 #include "Scene/Systems/BehaviourTreeSystem.h"
 #include "Scene/Systems/PhysicsSystem.h"
 #include "Scene/Systems/PhysicsSyncSystem.h"
@@ -24,7 +25,6 @@
 #include "Scene/Systems/StateMachineSystem.h"
 #include "Scene/Systems/WorldTransformSystem.h"
 
-#include "miniaudio/miniaudio.h"
 #include "Input/Input.h"
 #include "Core/Application.h"
 #include "Math/MathUtils.h"
@@ -37,42 +37,14 @@
 #include "Scene/AssetManager.h"
 #include "Utilities/StringUtils.h"
 #include "math/Quaternion.h"
-#include "Asset/AudioClip.h"
-#include "Asset/LuaScript.h"
 #include "Asset/SpriteSheet.h"
 #include "Asset/Tileset.h"
-#include "Utilities/BundleAudioStream.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <exception>
 #include <iostream>
 #include <system_error>
 #include <utility>
-
-// Load a clip into sound, from the bundle when there is one, otherwise from the project directory
-static bool InitSound(ma_engine* engine, const AudioClip& clip, ma_uint32 flags, ma_sound* sound, Ref<BundleAudioStream>& bundleStream)
-{
-	ma_result result;
-	if (AssetManager::HasBundle())
-	{
-		bundleStream = CreateRef<BundleAudioStream>();
-		bundleStream->Init(clip.GetFilepath(), (flags & MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_STREAM) != 0);
-		result = ma_sound_init_from_data_source(engine, bundleStream->GetDataSource(), flags, NULL, sound);
-	}
-	else
-	{
-		std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / clip.GetFilepath());
-		result = ma_sound_init_from_file(engine, absolutePath.string().c_str(), flags, NULL, NULL, sound);
-	}
-
-	if (result != MA_SUCCESS)
-	{
-		ENGINE_ERROR("Failed to load audio file: {0}", clip.GetFilepath());
-		return false;
-	}
-	return true;
-}
 
 Scene::Scene(const std::filesystem::path& filepath)
 	:m_Filepath(filepath)
@@ -80,11 +52,12 @@ Scene::Scene(const std::filesystem::path& filepath)
 	m_Registry.on_construct<IDComponent>().connect<&Scene::OnIDAdded>(this);
 	m_Registry.on_destroy<IDComponent>().connect<&Scene::OnIDRemoved>(this);
 
-	auto& [animation, scripts, behaviourTrees, stateMachines, physics, worldTransforms, physicsSync] = m_Systems;
+	auto& [animation, scripts, behaviourTrees, stateMachines, audio, physics, worldTransforms, physicsSync] = m_Systems;
 	animation = CreateScope<AnimationSystem>(*this);
 	scripts = CreateScope<ScriptSystem>(*this);
 	behaviourTrees = CreateScope<BehaviourTreeSystem>(*this);
 	stateMachines = CreateScope<StateMachineSystem>(*this);
+	audio = CreateScope<AudioSystem>(*this);
 	physics = CreateScope<PhysicsSystem>(*this);
 	worldTransforms = CreateScope<WorldTransformSystem>(*this);
 	physicsSync = CreateScope<PhysicsSyncSystem>(*this);
@@ -303,45 +276,7 @@ void Scene::OnRuntimeStart(bool createSnapshot)
 	GetSystem<StateMachineSystem>().OnRuntimeStart();
 	GetSystem<PhysicsSystem>().OnRuntimeStart();
 
-	m_AudioEngine = CreateRef<ma_engine>();
-	if (ma_engine_init(nullptr, m_AudioEngine.get()) != MA_SUCCESS) {
-		ENGINE_CRITICAL("Failed to initialize MiniAudio engine");
-	}
-
-	m_Registry.view<AudioSourceComponent>().each(
-		[this](const auto entity, auto& audioSourceComponent)
-		{
-			if (audioSourceComponent.audioClip)
-			{
-				audioSourceComponent.sound = CreateRef<ma_sound>();
-				ma_uint32 flags = audioSourceComponent.stream ? MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_STREAM : MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE;
-				if (audioSourceComponent.loop)
-					flags |= MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_LOOPING;
-				InitSound(m_AudioEngine.get(), *audioSourceComponent.audioClip, flags, audioSourceComponent.sound.get(), audioSourceComponent.bundleStream);
-
-				if (audioSourceComponent.sound)
-				{
-					ma_sound_set_volume(audioSourceComponent.sound.get(), audioSourceComponent.volume);
-					ma_sound_set_pitch(audioSourceComponent.sound.get(), audioSourceComponent.pitch);
-					ma_sound_set_min_distance(audioSourceComponent.sound.get(), audioSourceComponent.minDistance);
-					ma_sound_set_max_distance(audioSourceComponent.sound.get(), audioSourceComponent.maxDistance);
-					ma_sound_set_rolloff(audioSourceComponent.sound.get(), audioSourceComponent.rolloff);
-					ma_sound_set_attenuation_model(audioSourceComponent.sound.get(), ma_attenuation_model_linear);
-
-					if (auto* transformComponent = m_Registry.try_get<TransformComponent>(entity))
-					{
-						auto position = transformComponent->GetWorldPosition();
-						ma_sound_set_position(audioSourceComponent.sound.get(), position.x, position.y, position.z);
-					}
-					else {
-						ma_sound_set_spatialization_enabled(audioSourceComponent.sound.get(), false);
-					}
-
-					if (audioSourceComponent.playOnStart)
-						audioSourceComponent.play = true;
-				}
-			}
-		});
+	GetSystem<AudioSystem>().OnRuntimeStart();
 
 	m_IsRunning = true;
 
@@ -363,22 +298,7 @@ void Scene::OnRuntimeStop()
 
 	m_IsRunning = false;
 
-	m_Registry.view<AudioSourceComponent>().each(
-		[](const auto entity, auto& audioSourceComponent)
-		{
-			if (audioSourceComponent.audioClip)
-			{
-				ma_sound_uninit(audioSourceComponent.sound.get());
-			}
-		});
-
-	for (OneShotSound& oneShot : m_OneShotSounds)
-		ma_sound_uninit(oneShot.sound.get());
-	m_OneShotSounds.clear();
-
-	ma_engine_uninit(m_AudioEngine.get());
-	m_AudioEngine.reset();
-
+	GetSystem<AudioSystem>().OnRuntimeStop();
 	GetSystem<PhysicsSystem>().OnRuntimeStop();
 	GetSystem<ScriptSystem>().OnRuntimeStop();
 
@@ -744,73 +664,7 @@ void Scene::OnUpdate(float deltaTime)
 	GetSystem<BehaviourTreeSystem>().OnUpdate(deltaTime);
 	GetSystem<StateMachineSystem>().OnUpdate(deltaTime);
 
-	m_Registry.view<AudioSourceComponent>(entt::exclude<DestroyMarker>).each([this](auto entity, auto& audioSourceComponent)
-		{
-			if (audioSourceComponent.play) {
-				if (!ma_sound_is_playing(audioSourceComponent.sound.get()))
-				{
-					ma_sound_start(audioSourceComponent.sound.get());
-				}
-				audioSourceComponent.play = false;
-				audioSourceComponent.pause = false;
-				audioSourceComponent.stop = false;
-			}
-			if (audioSourceComponent.pause) {
-				if (ma_sound_is_playing(audioSourceComponent.sound.get()))
-				{
-					ma_sound_stop(audioSourceComponent.sound.get());
-				}
-				audioSourceComponent.pause = false;
-				audioSourceComponent.play = false;
-			}
-			if (audioSourceComponent.stop) {
-				ma_sound_stop(audioSourceComponent.sound.get());
-				ma_sound_seek_to_pcm_frame(audioSourceComponent.sound.get(), 0);
-				audioSourceComponent.stop = false;
-				audioSourceComponent.play = false;
-				audioSourceComponent.pause = false;
-			}
-
-			ma_sound_set_volume(audioSourceComponent.sound.get(), audioSourceComponent.volume);
-			ma_sound_set_pitch(audioSourceComponent.sound.get(), audioSourceComponent.pitch);
-			ma_sound_set_min_distance(audioSourceComponent.sound.get(), audioSourceComponent.minDistance);
-			ma_sound_set_max_distance(audioSourceComponent.sound.get(), audioSourceComponent.maxDistance);
-			ma_sound_set_rolloff(audioSourceComponent.sound.get(), audioSourceComponent.rolloff);
-
-			if (auto* transformComponent = m_Registry.try_get<TransformComponent>(entity))
-			{
-				auto position = transformComponent->GetWorldPosition();
-				ma_sound_set_position(audioSourceComponent.sound.get(), position.x, position.y, position.z);
-			}
-
-			if (RigidBody2DComponent* rigidBody2DComp = m_Registry.try_get<RigidBody2DComponent>(entity))
-			{
-				Vector2f velocity = rigidBody2DComp->GetLinearVelocity();
-				ma_sound_set_velocity(audioSourceComponent.sound.get(), velocity.x, velocity.y, 0.0f);
-			}
-		});
-
-	Entity primaryListenerEntity = GetPrimaryListenerEntity();
-
-	if (primaryListenerEntity)
-	{
-		auto [transformComp, audioListenerComp] = primaryListenerEntity.GetComponents<TransformComponent, AudioListenerComponent>();
-		Vector3f listenerPosition = transformComp.GetWorldPosition();
-		ma_engine_listener_set_position(m_AudioEngine.get(), 0, listenerPosition.x, listenerPosition.y, listenerPosition.z);
-
-		if (RigidBody2DComponent* rigidBody2DComp = primaryListenerEntity.TryGetComponent<RigidBody2DComponent>()) {
-			Vector2f velocity = rigidBody2DComp->GetLinearVelocity();
-			ma_engine_listener_set_velocity(m_AudioEngine.get(), 0, velocity.x, velocity.y, 0.0f);
-		}
-	}
-
-	m_OneShotSounds.erase(std::remove_if(m_OneShotSounds.begin(), m_OneShotSounds.end(), [](OneShotSound& oneShot)
-		{
-			if (!ma_sound_at_end(oneShot.sound.get()))
-				return false;
-			ma_sound_uninit(oneShot.sound.get());
-			return true;
-		}), m_OneShotSounds.end());
+	GetSystem<AudioSystem>().OnUpdate(deltaTime);
 
 	RunDeferredActions();
 	DestroyMarkedEntities();
@@ -1146,32 +1000,7 @@ Vector3f Scene::WorldToScreenPoint(Vector3f worldPosition)
 
 void Scene::PlaySoundAtLocation(const Ref<AudioClip>& clip, const Vector3f& position, float volume)
 {
-	if (!m_AudioEngine)
-	{
-		ENGINE_WARN("PlaySoundAtLocation: the scene isn't running");
-		return;
-	}
-	if (!clip)
-	{
-		ENGINE_ERROR("PlaySoundAtLocation: no audio clip given");
-		return;
-	}
-
-	OneShotSound oneShot{ CreateRef<ma_sound>() };
-	if (!InitSound(m_AudioEngine.get(), *clip, MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE, oneShot.sound.get(), oneShot.bundleStream))
-		return;
-
-	// Same attenuation as an AudioSourceComponent's defaults
-	AudioSourceComponent defaults;
-	ma_sound_set_volume(oneShot.sound.get(), volume);
-	ma_sound_set_min_distance(oneShot.sound.get(), defaults.minDistance);
-	ma_sound_set_max_distance(oneShot.sound.get(), defaults.maxDistance);
-	ma_sound_set_rolloff(oneShot.sound.get(), defaults.rolloff);
-	ma_sound_set_attenuation_model(oneShot.sound.get(), ma_attenuation_model_linear);
-	ma_sound_set_position(oneShot.sound.get(), position.x, position.y, position.z);
-	ma_sound_start(oneShot.sound.get());
-
-	m_OneShotSounds.push_back(std::move(oneShot));
+	GetSystem<AudioSystem>().PlaySoundAtLocation(clip, position, volume);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -1179,13 +1008,5 @@ void Scene::PlaySoundAtLocation(const Ref<AudioClip>& clip, const Vector3f& posi
 void Scene::OnEntityDestroyed(Entity entity)
 {
 	GetSystem<PhysicsSystem>().OnEntityDestroyed(entity);
-
-	if (entity.HasComponent<AudioSourceComponent>())
-	{
-		auto& audioSourceComponent = entity.GetComponent<AudioSourceComponent>();
-		if (audioSourceComponent.sound)
-		{
-			ma_sound_uninit(audioSourceComponent.sound.get());
-		}
-	}
+	GetSystem<AudioSystem>().OnEntityDestroyed(entity);
 }
