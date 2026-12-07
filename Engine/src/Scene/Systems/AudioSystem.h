@@ -26,6 +26,9 @@ public:
 
 	void OnUpdate(float deltaTime) override;
 
+	// Null unless the scene is running
+	ma_engine* GetEngine() { return m_Engine.get(); }
+
 	// Play a clip once at a world position; only while the scene is running
 	void PlaySoundAtLocation(const Ref<AudioClip>& clip, const Vector3f& position, float volume);
 
