@@ -27,9 +27,11 @@ class Camera;
 class Matrix4x4;
 struct HitResult2D;
 class AnimationSystem;
+class BehaviourTreeSystem;
 class PhysicsSystem;
 class PhysicsSyncSystem;
 class ScriptSystem;
+class StateMachineSystem;
 class WorldTransformSystem;
 struct ma_engine;
 struct ma_sound;
@@ -231,5 +233,6 @@ private:
 	friend class SceneGraph;
 
 	// Last, so the systems are destroyed while the registry is still there
-	std::tuple<Scope<AnimationSystem>, Scope<ScriptSystem>, Scope<PhysicsSystem>, Scope<WorldTransformSystem>, Scope<PhysicsSyncSystem>> m_Systems;
+	std::tuple<Scope<AnimationSystem>, Scope<ScriptSystem>, Scope<BehaviourTreeSystem>, Scope<StateMachineSystem>,
+		Scope<PhysicsSystem>, Scope<WorldTransformSystem>, Scope<PhysicsSyncSystem>> m_Systems;
 };
