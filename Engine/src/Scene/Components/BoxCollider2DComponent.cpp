@@ -3,13 +3,14 @@
 #include "Reflection/Describe.h"
 #include "Scripting/Lua/LuaBindings.h"
 #include "Physics/PhysicsEngine2D.h"
+#include "Scene/Systems/PhysicsSystem.h"
 #include "Asset/PhysicsMaterial.h"
 
 namespace BoxCollider2DComponentReflection
 {
 	void RebuildBody(Entity entity, BoxCollider2DComponent&)
 	{
-		if (PhysicsEngine2D* physics = entity.GetScene()->GetPhysicsEngine2D())
+		if (PhysicsEngine2D* physics = entity.GetScene()->GetSystem<PhysicsSystem>().GetEngine())
 			physics->RebuildBody(entity);
 	}
 }
