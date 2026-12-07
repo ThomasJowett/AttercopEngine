@@ -97,6 +97,10 @@ public:
 	// Null unless the scene is running
 	PhysicsEngine2D* GetPhysicsEngine2D() { return m_PhysicsEngine2D.get(); }
 
+	// One of the scene's systems, which it creates with itself
+	template<typename T>
+	T& GetSystem() { return *std::get<Scope<T>>(m_Systems); }
+
 	// Sent for each property changed through Reflection::Set or Restore
 	entt::sink<entt::sigh<void(const Reflection::PropertyChanged&)>> OnPropertyChanged() { return { m_PropertyChanged }; }
 	bool HasPropertyChangedListeners() const { return !m_PropertyChanged.empty(); }
@@ -225,4 +229,7 @@ private:
 
 	//Debug info
 	bool m_DrawDebug = false;
+
+	// Last, so the systems are destroyed while the registry is still there
+	std::tuple<> m_Systems;
 };
