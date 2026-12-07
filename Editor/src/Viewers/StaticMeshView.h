@@ -30,7 +30,6 @@ public:
 	virtual void OnAttach() override;
 	virtual void OnImGuiRender() override;
 	virtual void OnUpdate(float deltaTime) override;
-	virtual void OnFixedUpdate() override;
 
 	// Inherited via IUndoable
 	virtual void Undo(int asteps) override;

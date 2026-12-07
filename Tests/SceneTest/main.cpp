@@ -19,6 +19,7 @@
 #include "Input/InputMappings.h"
 #include "Physics/CollisionLayers.h"
 #include "Renderer/RendererAPI.h"
+#include "Scene/SceneLayer.h"
 #include "Core/Settings.h"
 #include "Migration/Migration.h"
 
@@ -240,6 +241,9 @@ int main(int argc, char* argv[])
 	std::filesystem::path projectDirectory = Application::GetOpenDocumentDirectory();
 	InputActionSystem::LoadMappings(projectDirectory / InputMappings::FilePath);
 	CollisionLayers::LoadNames(projectDirectory / CollisionLayers::FilePath);
+
+	// SceneTestLayer draws the scene itself
+	app->GetLayerStack().PushLayer(CreateRef<SceneLayer>());
 
 	Ref<SceneTestLayer> layer = CreateRef<SceneTestLayer>(options);
 	SceneTestLayer::BindTestTable(layer.get());

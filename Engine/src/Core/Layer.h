@@ -24,6 +24,9 @@ public:
 	// Called each frame
 	virtual void OnUpdate(float deltaTime) {}
 
+	// Called each frame instead of OnUpdate while the window is minimised
+	virtual void OnMinimizedUpdate(float deltaTime) {}
+
 	// Called during the ImGui frame
 	virtual void OnImGuiRender() {}
 
