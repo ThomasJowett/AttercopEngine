@@ -26,13 +26,18 @@ class FrameBuffer;
 class Camera;
 class Matrix4x4;
 struct HitResult2D;
+class AnimationSystem;
 class PhysicsSystem;
 class PhysicsSyncSystem;
+class ScriptSystem;
 class WorldTransformSystem;
 struct ma_engine;
 struct ma_sound;
 class AudioClip;
 class BundleAudioStream;
+
+// Marks an entity removed during an update, which is destroyed once the update ends
+struct DestroyMarker {};
 
 class Scene
 {
@@ -226,5 +231,5 @@ private:
 	friend class SceneGraph;
 
 	// Last, so the systems are destroyed while the registry is still there
-	std::tuple<Scope<PhysicsSystem>, Scope<WorldTransformSystem>, Scope<PhysicsSyncSystem>> m_Systems;
+	std::tuple<Scope<AnimationSystem>, Scope<ScriptSystem>, Scope<PhysicsSystem>, Scope<WorldTransformSystem>, Scope<PhysicsSyncSystem>> m_Systems;
 };
