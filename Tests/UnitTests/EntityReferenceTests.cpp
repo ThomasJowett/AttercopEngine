@@ -4,6 +4,7 @@
 #include "Core/UUID.h"
 #include "History/SceneHistory.h"
 #include "Physics/PhysicsEngine2D.h"
+#include "Scene/Systems/PhysicsSystem.h"
 #include "Inspector/InspectorWidgets.h"
 #include "Reflection/Reflection.h"
 #include "Scene/Components.h"
@@ -634,12 +635,12 @@ TEST_CASE("Setting the reference during Play rebuilds the joint, warning and mak
 	REQUIRE(Reflection::Set(crate, path, EntityReference{ floor.GetID() }, Reflection::ChangeSource::Lua));
 	REQUIRE(weld.joint != nullptr);
 	CHECK(weld.bodyB == floorBody);
-	CHECK(scene.GetPhysicsEngine2D()->GetWorld()->GetJointCount() == 1);
+	CHECK(scene.GetSystem<PhysicsSystem>().GetEngine()->GetWorld()->GetJointCount() == 1);
 
 	WarningCapture warnings;
 	REQUIRE(Reflection::Set(crate, path, EntityReference{ crate.GetID() }, Reflection::ChangeSource::Lua));
 	CHECK(weld.joint == nullptr);
-	CHECK(scene.GetPhysicsEngine2D()->GetWorld()->GetJointCount() == 0);
+	CHECK(scene.GetSystem<PhysicsSystem>().GetEngine()->GetWorld()->GetJointCount() == 0);
 	CHECK(Contains(warnings.Text(), "Crate's Weld Joint 2D is connected to Crate itself, so it has no joint"));
 
 	// Cleared, it welds to the world again

@@ -15,7 +15,10 @@
 #include "Scripting/Lua/LuaManager.h"
 #include "Scripting/Lua/LuaCoroutines.h"
 #include "Physics/HitResult2D.h"
-#include "Physics/Contact2D.h"
+#include "Physics/PhysicsEngine2D.h"
+#include "Scene/Systems/PhysicsSystem.h"
+#include "Scene/Systems/PhysicsSyncSystem.h"
+#include "Scene/Systems/WorldTransformSystem.h"
 
 #include "miniaudio/miniaudio.h"
 #include "Input/Input.h"
@@ -30,7 +33,6 @@
 #include "Renderer/RendererAPI.h"
 #include "Scene/AssetManager.h"
 #include "Utilities/StringUtils.h"
-#include "box2d/box2d.h"
 #include "math/Quaternion.h"
 #include "Asset/AudioClip.h"
 #include "Asset/LuaScript.h"
@@ -76,6 +78,11 @@ Scene::Scene(const std::filesystem::path& filepath)
 {
 	m_Registry.on_construct<IDComponent>().connect<&Scene::OnIDAdded>(this);
 	m_Registry.on_destroy<IDComponent>().connect<&Scene::OnIDRemoved>(this);
+
+	auto& [physics, worldTransforms, physicsSync] = m_Systems;
+	physics = CreateScope<PhysicsSystem>(*this);
+	worldTransforms = CreateScope<WorldTransformSystem>(*this);
+	physicsSync = CreateScope<PhysicsSyncSystem>(*this);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -189,7 +196,7 @@ void Scene::StartRuntimeState(const std::vector<Entity>& roots)
 	if (!m_IsRunning)
 		return;
 
-	m_PhysicsEngine2D->InitializeEntities(roots);
+	GetSystem<PhysicsSystem>().OnEntitiesAdded(roots);
 
 	std::vector<Entity> entities = roots;
 	for (size_t i = 0; i < entities.size(); ++i)
@@ -273,7 +280,8 @@ void Scene::PlaceCopy(Entity copy, Entity parent)
 	TransformComponent* transformComp = copy.TryGetComponent<TransformComponent>();
 
 	// While running, physics bodies are unparented, as at runtime start: keep the copy where it is in the world
-	if (m_PhysicsEngine2D && transformComp && m_PhysicsEngine2D->HasPhysicsComponents(copy))
+	PhysicsEngine2D* physics = GetSystem<PhysicsSystem>().GetEngine();
+	if (physics && transformComp && physics->HasPhysicsComponents(copy))
 	{
 		Vector3f position, scale;
 		Quaternion rotation;
@@ -347,10 +355,7 @@ void Scene::OnRuntimeStart(bool createSnapshot)
 				stateMachineComponent.stateMachine->Bind(Entity{ entity, this });
 		});
 
-	m_PhysicsEngine2D = CreateScope<PhysicsEngine2D>(m_Gravity, this);
-
-	if (m_DrawDebug)
-		m_PhysicsEngine2D->ShowDebugDraw(m_DrawDebug);
+	GetSystem<PhysicsSystem>().OnRuntimeStart();
 
 	m_AudioEngine = CreateRef<ma_engine>();
 	if (ma_engine_init(nullptr, m_AudioEngine.get()) != MA_SUCCESS) {
@@ -428,7 +433,7 @@ void Scene::OnRuntimeStop()
 	ma_engine_uninit(m_AudioEngine.get());
 	m_AudioEngine.reset();
 
-	m_PhysicsEngine2D.reset();
+	GetSystem<PhysicsSystem>().OnRuntimeStop();
 
 	InputActionSystem::ResetState();
 
@@ -647,8 +652,7 @@ void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection
 		}
 	}
 
-	if (m_PhysicsEngine2D)
-		m_PhysicsEngine2D->OnRender();
+	GetSystem<PhysicsSystem>().OnRender();
 
 	Renderer::EndScene();
 }
@@ -938,83 +942,18 @@ void Scene::OnFixedUpdate()
 	LuaManager::StartWatchdog();
 	Lua::AdvanceCoroutineFixedStep();
 
-	// Physics
-	m_PhysicsEngine2D->OnFixedUpdate();
-	SceneGraph::UpdateWorldTransforms(m_Registry);
+	PhysicsSystem& physics = GetSystem<PhysicsSystem>();
+	physics.OnFixedUpdate();
+	GetSystem<WorldTransformSystem>().OnFixedUpdate();
 
-	m_Registry.view<LuaScriptComponent>(entt::exclude<DestroyMarker>).each([=](auto entity, auto& luaScriptComp)
+	m_Registry.view<LuaScriptComponent>(entt::exclude<DestroyMarker>).each([&](auto entity, auto& luaScriptComp)
 		{
 			luaScriptComp.Create(Entity{ entity, this });
 			luaScriptComp.OnFixedUpdate();
-			if (luaScriptComp.IsContactListener() && !m_PhysicsEngine2D->GetContactListener()->m_Contacts.empty())
-			{
-				for (auto fixture : luaScriptComp.GetFixtures())
-				{
-					for (Contact2D& contact : m_PhysicsEngine2D->GetContactListener()->m_Contacts)
-					{
-						if (contact.fixtureA != fixture && contact.fixtureB != fixture)
-							continue;
-
-						const bool ownsA = fixture == contact.fixtureA;
-						const entt::entity other = ownsA ? contact.entityB : contact.entityA;
-						bool& beginReported = ownsA ? contact.triggeredB : contact.triggeredA;
-
-						// Only begin for an entity that still exists, and only end what began, so scripts get matched pairs
-						if (!beginReported && m_Registry.valid(other))
-						{
-							// The normal points from this entity towards the other
-							Vector2f normal = ownsA ? contact.normal : contact.normal * -1.0f;
-							luaScriptComp.OnBeginContact(Entity(other, this), normal, contact.point);
-							beginReported = true;
-						}
-
-						if (contact.old && beginReported)
-							luaScriptComp.OnEndContact(m_Registry.valid(other) ? Entity(other, this) : Entity());
-					}
-				}
-			}
+			physics.DispatchContacts(luaScriptComp);
 		});
 
-	if (m_PhysicsEngine2D != nullptr)
-	{
-		m_PhysicsEngine2D->RemoveOldContacts();
-		m_Registry.view<TransformComponent, RigidBody2DComponent>().each([=](auto entity, auto& transformComp, auto& rigidBodyComp)
-			{
-				// Bodies added this step get their Box2D body at the start of the next one
-				if (rigidBodyComp.runtimeBody)
-					rigidBodyComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
-			});
-
-		m_Registry.view<TransformComponent, BoxCollider2DComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)
-			{
-				if (colliderComp.runtimeBody)
-					colliderComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
-			});
-
-		m_Registry.view<TransformComponent, CircleCollider2DComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)
-			{
-				if (colliderComp.runtimeBody)
-					colliderComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
-			});
-
-		m_Registry.view<TransformComponent, PolygonCollider2DComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)
-			{
-				if (colliderComp.runtimeBody)
-					colliderComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
-			});
-
-		m_Registry.view<TransformComponent, CapsuleCollider2DComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)
-			{
-				if (colliderComp.runtimeBody)
-					colliderComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
-			});
-
-		m_Registry.view<TransformComponent, TilemapComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)
-			{
-				if (colliderComp.runtimeBody)
-					colliderComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
-			});
-	}
+	GetSystem<PhysicsSyncSystem>().OnFixedUpdate();
 
 	RunDeferredActions();
 	DestroyMarkedEntities();
@@ -1274,17 +1213,21 @@ std::tuple<Matrix4x4, Matrix4x4> Scene::GetPrimaryCameraViewProjection()
 
 void Scene::SetShowDebug(bool show)
 {
-	if (m_PhysicsEngine2D)
-		m_PhysicsEngine2D->ShowDebugDraw(show);
-	m_DrawDebug = show;
+	GetSystem<PhysicsSystem>().SetShowDebug(show);
+}
+
+void Scene::SetGravity(const Vector2f& gravity)
+{
+	m_Gravity = gravity;
+	GetSystem<PhysicsSystem>().SetGravity(gravity);
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
 HitResult2D Scene::RayCast2D(Vector2f begin, Vector2f end)
 {
-	if (m_PhysicsEngine2D)
-		return m_PhysicsEngine2D->RayCast(begin, end);
+	if (PhysicsEngine2D* physics = GetSystem<PhysicsSystem>().GetEngine())
+		return physics->RayCast(begin, end);
 	return HitResult2D();
 }
 
@@ -1292,15 +1235,15 @@ HitResult2D Scene::RayCast2D(Vector2f begin, Vector2f end)
 
 std::vector<HitResult2D> Scene::MultiRayCast2D(Vector2f begin, Vector2f end)
 {
-	if (m_PhysicsEngine2D)
-		return m_PhysicsEngine2D->MultiRayCast2D(begin, end);
+	if (PhysicsEngine2D* physics = GetSystem<PhysicsSystem>().GetEngine())
+		return physics->MultiRayCast2D(begin, end);
 	return std::vector<HitResult2D>();
 }
 
 std::vector<Entity> Scene::QueryPoint(Vector2f point)
 {
-	if (m_PhysicsEngine2D)
-		return m_PhysicsEngine2D->QueryPoint(point);
+	if (PhysicsEngine2D* physics = GetSystem<PhysicsSystem>().GetEngine())
+		return physics->QueryPoint(point);
 	return std::vector<Entity>();
 }
 
@@ -1356,8 +1299,7 @@ void Scene::PlaySoundAtLocation(const Ref<AudioClip>& clip, const Vector3f& posi
 
 void Scene::OnEntityDestroyed(Entity entity)
 {
-	if (m_PhysicsEngine2D)
-		m_PhysicsEngine2D->DestroyEntity(entity);
+	GetSystem<PhysicsSystem>().OnEntityDestroyed(entity);
 
 	if (entity.HasComponent<AudioSourceComponent>())
 	{

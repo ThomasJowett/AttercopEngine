@@ -11,7 +11,6 @@
 #include "EnTT/entt.hpp"
 #include "Core/UUID.h"
 #include "math/Vector2f.h"
-#include "Physics/PhysicsEngine2D.h"
 #include "Reflection/Reflection.h"
 #include "Renderer/Lighting.h"
 #include "Core/core.h"
@@ -27,6 +26,9 @@ class FrameBuffer;
 class Camera;
 class Matrix4x4;
 struct HitResult2D;
+class PhysicsSystem;
+class PhysicsSyncSystem;
+class WorldTransformSystem;
 struct ma_engine;
 struct ma_sound;
 class AudioClip;
@@ -94,8 +96,6 @@ public:
 
 	// From the end of OnRuntimeStart to the start of OnRuntimeStop
 	bool IsRunning() const { return m_IsRunning; }
-	// Null unless the scene is running
-	PhysicsEngine2D* GetPhysicsEngine2D() { return m_PhysicsEngine2D.get(); }
 
 	// One of the scene's systems, which it creates with itself
 	template<typename T>
@@ -126,7 +126,7 @@ public:
 	void SetShowDebug(bool show);
 
 	Vector2f& GetGravity() { return m_Gravity; }
-	void SetGravity(const Vector2f& gravity) { m_Gravity = gravity; if (m_PhysicsEngine2D) m_PhysicsEngine2D->SetGravity(gravity); }
+	void SetGravity(const Vector2f& gravity);
 
 	uint32_t GetPixelsPerUnit()const { return m_PixelsPerUnit; }
 	void SetPixelsPerUnit(uint32_t pixels) { m_PixelsPerUnit = pixels; }
@@ -198,8 +198,6 @@ private:
 	bool m_IsUpdating = false;
 	bool m_IsSaving = false;
 
-	Ref<PhysicsEngine2D> m_PhysicsEngine2D;
-
 	entt::sigh<void(const Reflection::PropertyChanged&)> m_PropertyChanged;
 
 	Vector2f m_Gravity = { 0.0f, -9.81f };
@@ -227,9 +225,6 @@ private:
 	friend class SceneSerializer;
 	friend class SceneGraph;
 
-	//Debug info
-	bool m_DrawDebug = false;
-
 	// Last, so the systems are destroyed while the registry is still there
-	std::tuple<> m_Systems;
+	std::tuple<Scope<PhysicsSystem>, Scope<WorldTransformSystem>, Scope<PhysicsSyncSystem>> m_Systems;
 };
