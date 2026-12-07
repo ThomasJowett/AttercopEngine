@@ -330,10 +330,6 @@ void StaticMeshView::OnUpdate(float deltaTime)
 	m_Framebuffer->UnBind();
 }
 
-void StaticMeshView::OnFixedUpdate()
-{
-}
-
 void StaticMeshView::Save()
 {
 	if (!m_Mesh || !m_Mesh->GetMesh())

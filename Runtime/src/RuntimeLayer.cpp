@@ -1,15 +1,13 @@
 #include "RuntimeLayer.h"
 #include "Scene/SceneManager.h"
-#include "Renderer/Renderer.h"
-#include "Renderer/Renderer2D.h"
 #include "Events/ApplicationEvent.h"
 #include "Core/Application.h"
 #include "Input/Input.h"
 #include "Events/Event.h"
 
 RuntimeLayer::RuntimeLayer()
+	: SceneLayer(true)
 {
-
 }
 
 void RuntimeLayer::OnAttach()
@@ -19,8 +17,7 @@ void RuntimeLayer::OnAttach()
 
 void RuntimeLayer::OnUpdate(float deltaTime)
 {
-	Renderer2D::ResetStats();
-	Renderer::RenderScene(SceneManager::CurrentScene());
+	SceneLayer::OnUpdate(deltaTime);
 
 	if (SceneManager::GetSceneState() == SceneState::Play)
 	{

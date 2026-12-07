@@ -1,11 +1,12 @@
 #pragma once
 
-#include "Core/Layer.h"
+#include "Scene/SceneLayer.h"
 
 class Event;
 
+// The scene layer that draws to the window, with the game's UI input and window resizes
 class RuntimeLayer :
-	public Layer
+	public SceneLayer
 {
 public:
 	RuntimeLayer();

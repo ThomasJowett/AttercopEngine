@@ -12,6 +12,7 @@
 #include "Core/core.h"
 #include "Logging/Logger.h"
 #include "Renderer/RendererAPI.h"
+#include "Scene/SceneLayer.h"
 
 #include <cstdlib>
 #include <filesystem>
@@ -63,6 +64,9 @@ int main(int argc, char* argv[])
 		return EXIT_FAILURE;
 
 	RenderCommand::SetClearColour(Colours::GREY);
+
+	// The viewports draw the scene
+	app->GetLayerStack().PushLayer(CreateRef<SceneLayer>());
 
 	if (Application::GetOpenDocument().empty())
 	{

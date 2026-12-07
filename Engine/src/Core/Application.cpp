@@ -342,8 +342,6 @@ void Application::Tick() {
 			{
 				layer->OnFixedUpdate();
 			}
-
-			SceneManager::FixedUpdate();
 		}
 
 		m_Accumulator -= m_FixedUpdateInterval;
@@ -367,15 +365,12 @@ void Application::Tick() {
 	{
 		PROFILE_SCOPE("Layer Stack Update");
 
-		// The scene updates first, so the layers render this frame's state
-		SceneManager::Update((float)frameTime);
-
-		if (!m_Minimized)
+		for (Ref<Layer> layer : m_LayerStack)
 		{
-			for (Ref<Layer> layer : m_LayerStack)
-			{
+			if (m_Minimized)
+				layer->OnMinimizedUpdate((float)frameTime);
+			else
 				layer->OnUpdate((float)frameTime);
-			}
 		}
 	}
 
