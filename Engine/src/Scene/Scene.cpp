@@ -186,7 +186,7 @@ std::vector<Entity> Scene::CloneEntities(const std::vector<Entity>& sources)
 void Scene::StartRuntimeState(const std::vector<Entity>& roots)
 {
 	PROFILE_FUNCTION();
-	if (!m_PhysicsEngine2D)
+	if (!m_IsRunning)
 		return;
 
 	m_PhysicsEngine2D->InitializeEntities(roots);
@@ -392,6 +392,8 @@ void Scene::OnRuntimeStart(bool createSnapshot)
 			}
 		});
 
+	m_IsRunning = true;
+
 	LuaManager::StopWatchdog();
 	m_IsUpdating = false;
 }
@@ -407,6 +409,8 @@ void Scene::OnRuntimePause()
 void Scene::OnRuntimeStop()
 {
 	PROFILE_FUNCTION();
+
+	m_IsRunning = false;
 
 	m_Registry.view<AudioSourceComponent>().each(
 		[](const auto entity, auto& audioSourceComponent)
