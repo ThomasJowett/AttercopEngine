@@ -21,6 +21,7 @@
 #include "Scene/Systems/BehaviourTreeSystem.h"
 #include "Scene/Systems/PhysicsSystem.h"
 #include "Scene/Systems/PhysicsSyncSystem.h"
+#include "Scene/Systems/SceneSystem.h"
 #include "Scene/Systems/ScriptSystem.h"
 #include "Scene/Systems/StateMachineSystem.h"
 #include "Scene/Systems/WorldTransformSystem.h"
@@ -61,6 +62,34 @@ Scene::Scene(const std::filesystem::path& filepath)
 	physics = CreateScope<PhysicsSystem>(*this);
 	worldTransforms = CreateScope<WorldTransformSystem>(*this);
 	physicsSync = CreateScope<PhysicsSyncSystem>(*this);
+
+	// Start, and stop in reverse:
+	//   scripts          OnCreate, before the physics world exists
+	//   behaviourTrees   bound once scripts have run OnCreate
+	//   stateMachines    bound after behaviour trees
+	//   physics          creates the world from the transforms OnCreate left
+	//   audio            needs nothing from the others
+	m_StartOrder = { scripts.get(), behaviourTrees.get(), stateMachines.get(), physics.get(), audio.get() };
+
+	// Entities instantiated while running:
+	//   physics          first, as creating bodies unparents them, which the others' walk below the roots sees
+	//   the rest         as at start
+	m_AddedOrder = { physics.get(), scripts.get(), behaviourTrees.get(), stateMachines.get(), audio.get() };
+
+	// Each frame:
+	//   animation        moves sprites to this frame's cell, then sends its events to scripts
+	//   scripts          OnUpdate, then input actions
+	//   behaviourTrees   see what scripts changed this frame
+	//   stateMachines    see what behaviour trees changed this frame
+	//   audio            last, so sounds play from this frame's positions with this frame's commands
+	m_UpdateOrder = { animation.get(), scripts.get(), behaviourTrees.get(), stateMachines.get(), audio.get() };
+
+	// Each fixed step:
+	//   physics          steps Box2D and reads the bodies' poses back
+	//   worldTransforms  so scripts see the new poses in world space
+	//   scripts          OnFixedUpdate, with this step's contacts
+	//   physicsSync      drops ended contacts, then moves the bodies to the transforms scripts set
+	m_FixedUpdateOrder = { physics.get(), worldTransforms.get(), scripts.get(), physicsSync.get() };
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -174,10 +203,8 @@ void Scene::StartRuntimeState(const std::vector<Entity>& roots)
 	if (!m_IsRunning)
 		return;
 
-	GetSystem<PhysicsSystem>().OnEntitiesAdded(roots);
-	GetSystem<ScriptSystem>().OnEntitiesAdded(roots);
-	GetSystem<BehaviourTreeSystem>().OnEntitiesAdded(roots);
-	GetSystem<StateMachineSystem>().OnEntitiesAdded(roots);
+	for (SceneSystem* system : m_AddedOrder)
+		system->OnEntitiesAdded(roots);
 }
 
 bool Scene::RemoveEntity(Entity& entity)
@@ -271,12 +298,8 @@ void Scene::OnRuntimeStart(bool createSnapshot)
 		SceneSerializer::WriteSnapshot(this, *m_Snapshot);
 	}
 
-	GetSystem<ScriptSystem>().OnRuntimeStart();
-	GetSystem<BehaviourTreeSystem>().OnRuntimeStart();
-	GetSystem<StateMachineSystem>().OnRuntimeStart();
-	GetSystem<PhysicsSystem>().OnRuntimeStart();
-
-	GetSystem<AudioSystem>().OnRuntimeStart();
+	for (SceneSystem* system : m_StartOrder)
+		system->OnRuntimeStart();
 
 	m_IsRunning = true;
 
@@ -298,9 +321,8 @@ void Scene::OnRuntimeStop()
 
 	m_IsRunning = false;
 
-	GetSystem<AudioSystem>().OnRuntimeStop();
-	GetSystem<PhysicsSystem>().OnRuntimeStop();
-	GetSystem<ScriptSystem>().OnRuntimeStop();
+	for (auto system = m_StartOrder.rbegin(); system != m_StartOrder.rend(); ++system)
+		(*system)->OnRuntimeStop();
 
 	if (m_Snapshot)
 	{
@@ -658,13 +680,8 @@ void Scene::OnUpdate(float deltaTime)
 	LuaManager::StartWatchdog();
 	Lua::AdvanceCoroutineFrame();
 
-	GetSystem<AnimationSystem>().OnUpdate(deltaTime);
-	GetSystem<ScriptSystem>().OnUpdate(deltaTime);
-
-	GetSystem<BehaviourTreeSystem>().OnUpdate(deltaTime);
-	GetSystem<StateMachineSystem>().OnUpdate(deltaTime);
-
-	GetSystem<AudioSystem>().OnUpdate(deltaTime);
+	for (SceneSystem* system : m_UpdateOrder)
+		system->OnUpdate(deltaTime);
 
 	RunDeferredActions();
 	DestroyMarkedEntities();
@@ -683,10 +700,8 @@ void Scene::OnFixedUpdate()
 	LuaManager::StartWatchdog();
 	Lua::AdvanceCoroutineFixedStep();
 
-	GetSystem<PhysicsSystem>().OnFixedUpdate();
-	GetSystem<WorldTransformSystem>().OnFixedUpdate();
-	GetSystem<ScriptSystem>().OnFixedUpdate();
-	GetSystem<PhysicsSyncSystem>().OnFixedUpdate();
+	for (SceneSystem* system : m_FixedUpdateOrder)
+		system->OnFixedUpdate();
 
 	RunDeferredActions();
 	DestroyMarkedEntities();

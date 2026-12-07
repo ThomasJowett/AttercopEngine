@@ -31,6 +31,7 @@ class AudioSystem;
 class BehaviourTreeSystem;
 class PhysicsSystem;
 class PhysicsSyncSystem;
+class SceneSystem;
 class ScriptSystem;
 class StateMachineSystem;
 class WorldTransformSystem;
@@ -178,7 +179,7 @@ private:
 	std::vector<Entity> CloneEntities(const std::vector<Entity>& sources);
 	// Under parent, keeping a copy with a physics body where it is in the world while running
 	void PlaceCopy(Entity copy, Entity parent);
-	// While running, set up physics for the roots, then scripts, behaviour trees and state machines for them and their children
+	// While running, sends the roots and everything below them to the systems
 	void StartRuntimeState(const std::vector<Entity>& roots);
 
 	std::vector<std::function<void()>> m_DeferredActions;
@@ -220,6 +221,12 @@ private:
 	friend class Entity;
 	friend class SceneSerializer;
 	friend class SceneGraph;
+
+	// Run orders, set in the constructor
+	std::vector<SceneSystem*> m_StartOrder;
+	std::vector<SceneSystem*> m_AddedOrder;
+	std::vector<SceneSystem*> m_UpdateOrder;
+	std::vector<SceneSystem*> m_FixedUpdateOrder;
 
 	// Last, so the systems are destroyed while the registry is still there
 	std::tuple<Scope<AnimationSystem>, Scope<ScriptSystem>, Scope<BehaviourTreeSystem>, Scope<StateMachineSystem>,
