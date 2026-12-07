@@ -27,16 +27,14 @@ class Camera;
 class Matrix4x4;
 struct HitResult2D;
 class AnimationSystem;
+class AudioSystem;
 class BehaviourTreeSystem;
 class PhysicsSystem;
 class PhysicsSyncSystem;
 class ScriptSystem;
 class StateMachineSystem;
 class WorldTransformSystem;
-struct ma_engine;
-struct ma_sound;
 class AudioClip;
-class BundleAudioStream;
 
 // Marks an entity removed during an update, which is destroyed once the update ends
 struct DestroyMarker {};
@@ -209,15 +207,6 @@ private:
 
 	Vector2f m_Gravity = { 0.0f, -9.81f };
 
-	Ref<ma_engine> m_AudioEngine;
-
-	struct OneShotSound
-	{
-		Ref<ma_sound> sound;
-		Ref<BundleAudioStream> bundleStream;
-	};
-	std::vector<OneShotSound> m_OneShotSounds;
-
 	uint32_t m_PixelsPerUnit = 16;
 
 	LightingSettings m_Lighting;
@@ -234,5 +223,5 @@ private:
 
 	// Last, so the systems are destroyed while the registry is still there
 	std::tuple<Scope<AnimationSystem>, Scope<ScriptSystem>, Scope<BehaviourTreeSystem>, Scope<StateMachineSystem>,
-		Scope<PhysicsSystem>, Scope<WorldTransformSystem>, Scope<PhysicsSyncSystem>> m_Systems;
+		Scope<AudioSystem>, Scope<PhysicsSystem>, Scope<WorldTransformSystem>, Scope<PhysicsSyncSystem>> m_Systems;
 };

@@ -38,7 +38,7 @@ struct AudioSourceComponent
 	static void Describe(Reflection::Builder<AudioSourceComponent>& c);
 
 private:
-	friend class Scene;
+	friend class AudioSystem;
 	bool play = false;
 	bool pause = false;
 	bool stop = false;
