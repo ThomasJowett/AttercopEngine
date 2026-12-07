@@ -92,8 +92,8 @@ public:
 	bool IsDirty() const { return m_Dirty; }
 	void MakeClean() { m_Dirty = false; }
 
-	// Between OnRuntimeStart and OnRuntimeStop
-	bool IsRunning() const { return m_PhysicsEngine2D != nullptr; }
+	// From the end of OnRuntimeStart to the start of OnRuntimeStop
+	bool IsRunning() const { return m_IsRunning; }
 	// Null unless the scene is running
 	PhysicsEngine2D* GetPhysicsEngine2D() { return m_PhysicsEngine2D.get(); }
 
@@ -190,6 +190,7 @@ private:
 
 	bool m_Dirty = false;
 
+	bool m_IsRunning = false;
 	bool m_IsUpdating = false;
 	bool m_IsSaving = false;
 
