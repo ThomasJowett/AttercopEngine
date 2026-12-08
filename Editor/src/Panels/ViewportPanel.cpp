@@ -855,6 +855,8 @@ void ViewportPanel::OnImGuiRender()
 		{
 			ImGuizmo::PushID(0);
 			ImGuizmo::SetDrawlist();
+			// Gives ImGuizmo its window directly, not by the draw list's owner name
+			ImGuizmo::SetAlternativeWindow(ImGui::GetCurrentWindow());
 			ImGuizmo::SetRect(window_pos.x, window_pos.y, (float)panelSize.x, (float)panelSize.y);
 
 			Matrix4x4 cameraViewMat = Matrix4x4::Inverse(m_CameraController.GetTransformMatrix());
