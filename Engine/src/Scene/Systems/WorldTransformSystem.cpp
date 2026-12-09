@@ -6,6 +6,6 @@
 
 void WorldTransformSystem::OnFixedUpdate()
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("WorldTransformSystem::OnFixedUpdate");
 	SceneGraph::UpdateWorldTransforms(m_Scene.GetRegistry());
 }

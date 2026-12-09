@@ -13,7 +13,7 @@
 
 void AnimationSystem::OnUpdate(float deltaTime)
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("AnimationSystem::OnUpdate");
 	entt::registry& registry = m_Scene.GetRegistry();
 
 	struct PendingAnimationEvents

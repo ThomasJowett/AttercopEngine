@@ -8,7 +8,7 @@
 
 void StateMachineSystem::OnRuntimeStart()
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("StateMachineSystem::OnRuntimeStart");
 	m_Scene.GetRegistry().view<StateMachineComponent>().each(
 		[this](const auto entity, auto& stateMachineComponent)
 		{
@@ -19,7 +19,7 @@ void StateMachineSystem::OnRuntimeStart()
 
 void StateMachineSystem::OnEntitiesAdded(const std::vector<Entity>& roots)
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("StateMachineSystem::OnEntitiesAdded");
 	for (Entity& entity : WithDescendants(roots))
 	{
 		if (StateMachineComponent* stateMachineComponent = entity.TryGetComponent<StateMachineComponent>())
@@ -32,7 +32,7 @@ void StateMachineSystem::OnEntitiesAdded(const std::vector<Entity>& roots)
 
 void StateMachineSystem::OnUpdate(float deltaTime)
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("StateMachineSystem::OnUpdate");
 	m_Scene.GetRegistry().view<StateMachineComponent>(entt::exclude<DestroyMarker>).each([deltaTime](auto entity, auto& stateMachineComponent)
 		{
 			if (stateMachineComponent.stateMachine)

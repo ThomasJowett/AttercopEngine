@@ -53,7 +53,7 @@ AudioSystem::~AudioSystem() = default;
 
 void AudioSystem::OnRuntimeStart()
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("AudioSystem::OnRuntimeStart");
 	m_Engine = CreateScope<ma_engine>();
 	if (ma_engine_init(nullptr, m_Engine.get()) != MA_SUCCESS) {
 		ENGINE_CRITICAL("Failed to initialize MiniAudio engine");
@@ -98,7 +98,7 @@ void AudioSystem::OnRuntimeStart()
 
 void AudioSystem::OnRuntimeStop()
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("AudioSystem::OnRuntimeStop");
 	m_Scene.GetRegistry().view<AudioSourceComponent>().each(
 		[](const auto entity, auto& audioSourceComponent)
 		{
@@ -118,7 +118,7 @@ void AudioSystem::OnRuntimeStop()
 
 void AudioSystem::OnUpdate(float deltaTime)
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("AudioSystem::OnUpdate");
 	entt::registry& registry = m_Scene.GetRegistry();
 	registry.view<AudioSourceComponent>(entt::exclude<DestroyMarker>).each([&registry](auto entity, auto& audioSourceComponent)
 		{

@@ -16,7 +16,7 @@ PhysicsSystem::~PhysicsSystem() = default;
 
 void PhysicsSystem::OnRuntimeStart()
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("PhysicsSystem::OnRuntimeStart");
 	m_Engine = CreateScope<PhysicsEngine2D>(m_Scene.GetGravity(), &m_Scene);
 
 	if (m_ShowDebug)
@@ -25,18 +25,19 @@ void PhysicsSystem::OnRuntimeStart()
 
 void PhysicsSystem::OnEntitiesAdded(const std::vector<Entity>& roots)
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("PhysicsSystem::OnEntitiesAdded");
 	m_Engine->InitializeEntities(roots);
 }
 
 void PhysicsSystem::OnRuntimeStop()
 {
+	PROFILE_SCOPE("PhysicsSystem::OnRuntimeStop");
 	m_Engine.reset();
 }
 
 void PhysicsSystem::OnFixedUpdate()
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("PhysicsSystem::OnFixedUpdate");
 	if (m_Engine)
 		m_Engine->OnFixedUpdate();
 }
