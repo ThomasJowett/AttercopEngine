@@ -74,6 +74,12 @@ void PhysicsSystem::DispatchContacts(LuaScriptComponent& script)
 	}
 }
 
+void PhysicsSystem::RebuildBody(Entity entity)
+{
+	if (m_Engine)
+		m_Engine->RebuildBody(entity);
+}
+
 void PhysicsSystem::ApplyRigidBodySettings(RigidBody2DComponent& rigidBody)
 {
 	if (m_Engine)

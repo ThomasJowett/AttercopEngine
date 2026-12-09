@@ -13,7 +13,6 @@
 #include "Scene/Scene.h"
 #include "math/Matrix.h"
 #include "math/Vector3f.h"
-#include "box2d/box2d.h"
 #include "Physics/PhysicsEngine2D.h"
 #include "Scene/Systems/PhysicsSystem.h"
 
@@ -268,13 +267,13 @@ TEST_CASE("Stop rebuilds runtime state rather than copying it")
 
 	scene.OnRuntimeStart();
 	REQUIRE(scene.GetSystem<PhysicsSystem>().GetEngine()->IsValid(root.GetComponent<RigidBody2DComponent>().runtimeBody));
-	CHECK((b2Body*)root.GetComponent<BoxCollider2DComponent>().runtimeBody != nullptr);
+	CHECK(scene.GetSystem<PhysicsSystem>().GetEngine()->IsValid(root.GetComponent<BoxCollider2DComponent>().runtimeBody));
 	scene.OnRuntimeStop();
 
 	CHECK_FALSE(root.GetComponent<RigidBody2DComponent>().runtimeBody);
-	CHECK((b2Body*)root.GetComponent<BoxCollider2DComponent>().runtimeBody == nullptr);
-	CHECK((b2Body*)root.GetComponent<CircleCollider2DComponent>().runtimeBody == nullptr);
-	CHECK(root.GetComponent<TilemapComponent>().runtimeBody == nullptr);
+	CHECK_FALSE(root.GetComponent<BoxCollider2DComponent>().runtimeBody);
+	CHECK_FALSE(root.GetComponent<CircleCollider2DComponent>().runtimeBody);
+	CHECK_FALSE(root.GetComponent<TilemapComponent>().runtimeBody);
 	CHECK_FALSE(root.GetComponent<AudioSourceComponent>().sound);
 }
 

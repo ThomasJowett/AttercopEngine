@@ -73,10 +73,10 @@ TEST_CASE("Physics components keep their body when moved and drop it when copied
 	CHECK(moved.runtimeBody.Get() == FakeHandle());
 
 	BoxCollider2DComponent box;
-	box.runtimeBody = FakeBody();
+	box.runtimeBody = FakeHandle();
 	BoxCollider2DComponent movedBox;
 	movedBox = std::move(box);
-	CHECK(movedBox.runtimeBody == FakeBody());
+	CHECK(movedBox.runtimeBody.Get() == FakeHandle());
 }
 
 TEST_CASE("Assigning a stored copy onto a live component keeps the live body")

@@ -2,7 +2,6 @@
 
 #include "Reflection/Describe.h"
 #include "Scripting/Lua/LuaBindings.h"
-#include "Physics/PhysicsEngine2D.h"
 #include "Scene/Systems/PhysicsSystem.h"
 #include "Reflection/Reflection.h"
 #include "Asset/PhysicsMaterial.h"
@@ -11,8 +10,7 @@ namespace CapsuleCollider2DComponentReflection
 {
 	void RebuildBody(Entity entity, CapsuleCollider2DComponent&)
 	{
-		if (PhysicsEngine2D* physics = entity.GetScene()->GetSystem<PhysicsSystem>().GetEngine())
-			physics->RebuildBody(entity);
+		entity.GetScene()->GetSystem<PhysicsSystem>().RebuildBody(entity);
 	}
 }
 

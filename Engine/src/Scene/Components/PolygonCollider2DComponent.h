@@ -5,11 +5,10 @@
 #include <vector>
 #include <cstdint>
 #include "Physics/CollisionLayers.h"
-#include "Physics/RuntimePointer.h"
+#include "Physics/PhysicsHandle.h"
 #include "Reflection/ReflectionFwd.h"
 #include "Core/core.h"
 
-class b2Body;
 class PhysicsMaterial;
 
 struct PolygonCollider2DComponent
@@ -30,7 +29,8 @@ struct PolygonCollider2DComponent
 
 	Ref<PhysicsMaterial> physicsMaterial;
 
-	RuntimePointer<b2Body> runtimeBody;
+	// The body in the scene's physics world, while the scene runs
+	OwnedPhysicsHandle<PhysicsBodyHandle> runtimeBody;
 
 	PolygonCollider2DComponent() = default;
 	static void Describe(Reflection::Builder<PolygonCollider2DComponent>& c);

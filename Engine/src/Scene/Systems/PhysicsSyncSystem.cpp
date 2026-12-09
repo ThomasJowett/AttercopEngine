@@ -11,8 +11,7 @@
 #include "Scene/Components/TransformComponent.h"
 #include "Scene/Scene.h"
 #include "Scene/Systems/PhysicsSystem.h"
-
-#include "box2d/box2d.h"
+#include "math/Vector2f.h"
 
 void PhysicsSyncSystem::OnFixedUpdate()
 {
@@ -25,37 +24,32 @@ void PhysicsSyncSystem::OnFixedUpdate()
 	physics->RemoveOldContacts();
 	registry.view<TransformComponent, RigidBody2DComponent>().each([=](auto entity, auto& transformComp, auto& rigidBodyComp)
 		{
-			// Bodies added this step get their Box2D body at the start of the next one
+			// Skips bodies added this step, which get their Box2D body at the start of the next one
 			physics->SetBodyTransform(rigidBodyComp.runtimeBody, Vector2f(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
 		});
 
 	registry.view<TransformComponent, BoxCollider2DComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)
 		{
-			if (colliderComp.runtimeBody)
-				colliderComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
+			physics->SetBodyTransform(colliderComp.runtimeBody, Vector2f(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
 		});
 
 	registry.view<TransformComponent, CircleCollider2DComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)
 		{
-			if (colliderComp.runtimeBody)
-				colliderComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
+			physics->SetBodyTransform(colliderComp.runtimeBody, Vector2f(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
 		});
 
 	registry.view<TransformComponent, PolygonCollider2DComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)
 		{
-			if (colliderComp.runtimeBody)
-				colliderComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
+			physics->SetBodyTransform(colliderComp.runtimeBody, Vector2f(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
 		});
 
 	registry.view<TransformComponent, CapsuleCollider2DComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)
 		{
-			if (colliderComp.runtimeBody)
-				colliderComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
+			physics->SetBodyTransform(colliderComp.runtimeBody, Vector2f(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
 		});
 
 	registry.view<TransformComponent, TilemapComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)
 		{
-			if (colliderComp.runtimeBody)
-				colliderComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
+			physics->SetBodyTransform(colliderComp.runtimeBody, Vector2f(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
 		});
 }

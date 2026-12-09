@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Physics/RuntimePointer.h"
+#include "Physics/PhysicsHandle.h"
 
 #include "math/Vector2f.h"
 #include "Physics/CollisionLayers.h"
@@ -9,7 +9,6 @@
 
 #include <cstdint>
 
-class b2Body;
 class PhysicsMaterial;
 
 struct CircleCollider2DComponent
@@ -24,7 +23,8 @@ struct CircleCollider2DComponent
 
   Ref<PhysicsMaterial> physicsMaterial;
 
-  RuntimePointer<b2Body> runtimeBody;
+  // The body in the scene's physics world, while the scene runs
+  OwnedPhysicsHandle<PhysicsBodyHandle> runtimeBody;
 
   CircleCollider2DComponent() = default;
 
