@@ -3,7 +3,15 @@
 #include "Logging/Instrumentor.h"
 #include "Physics/Contact2D.h"
 #include "Physics/PhysicsEngine2D.h"
+#include "Asset/Tileset.h"
+#include "Scene/Components/BoxCollider2DComponent.h"
+#include "Scene/Components/CapsuleCollider2DComponent.h"
+#include "Scene/Components/CircleCollider2DComponent.h"
 #include "Scene/Components/LuaScriptComponent.h"
+#include "Scene/Components/PolygonCollider2DComponent.h"
+#include "Scene/Components/RigidBody2DComponent.h"
+#include "Scene/Components/TilemapComponent.h"
+#include "Scene/Components/WeldJoint2DComponent.h"
 #include "Scene/Entity.h"
 #include "Scene/Scene.h"
 
@@ -12,27 +20,93 @@ PhysicsSystem::PhysicsSystem(Scene& scene)
 {
 }
 
-PhysicsSystem::~PhysicsSystem() = default;
+PhysicsSystem::~PhysicsSystem()
+{
+	ConnectAdded(false);
+}
+
+namespace
+{
+	template<typename T>
+	struct ComponentTag { using Type = T; };
+
+	// A rigid body, a collider, a weld joint or a tilemap with collision
+	bool UsesPhysics(entt::registry& registry)
+	{
+		if (!registry.view<RigidBody2DComponent>().empty() || !registry.view<BoxCollider2DComponent>().empty()
+			|| !registry.view<CircleCollider2DComponent>().empty() || !registry.view<PolygonCollider2DComponent>().empty()
+			|| !registry.view<CapsuleCollider2DComponent>().empty() || !registry.view<WeldJoint2DComponent>().empty())
+			return true;
+		for (auto [entity, tilemap] : registry.view<TilemapComponent>().each())
+		{
+			if (tilemap.tileset && tilemap.tileset->HasCollision())
+				return true;
+		}
+		return false;
+	}
+}
 
 void PhysicsSystem::OnRuntimeStart()
 {
 	PROFILE_SCOPE("PhysicsSystem::OnRuntimeStart");
-	m_Engine = CreateScope<PhysicsEngine2D>(m_Scene.GetGravity(), &m_Scene);
-
-	if (m_ShowDebug)
-		m_Engine->ShowDebugDraw(m_ShowDebug);
+	ConnectAdded(true);
+	if (UsesPhysics(m_Scene.GetRegistry()))
+	{
+		CreateWorld();
+		m_Engine->InitializeScene();
+	}
 }
 
 void PhysicsSystem::OnEntitiesAdded(const std::vector<Entity>& roots)
 {
 	PROFILE_SCOPE("PhysicsSystem::OnEntitiesAdded");
-	m_Engine->InitializeEntities(roots);
+	if (m_Engine)
+		m_Engine->InitializeEntities(roots);
 }
 
 void PhysicsSystem::OnRuntimeStop()
 {
 	PROFILE_SCOPE("PhysicsSystem::OnRuntimeStop");
+	ConnectAdded(false);
 	m_Engine.reset();
+}
+
+void PhysicsSystem::CreateWorld()
+{
+	PROFILE_SCOPE("PhysicsSystem::CreateWorld");
+	m_Engine = CreateScope<PhysicsEngine2D>(m_Scene.GetGravity(), &m_Scene);
+	if (m_ShowDebug)
+		m_Engine->ShowDebugDraw(m_ShowDebug);
+}
+
+void PhysicsSystem::OnPhysicsComponentAdded(entt::registry& registry, entt::entity entity)
+{
+	// Empty: bodies are made as they would be in a world made at start
+	if (!m_Engine)
+		CreateWorld();
+}
+
+void PhysicsSystem::ConnectAdded(bool connect)
+{
+	if (connect == m_Connected)
+		return;
+	m_Connected = connect;
+	entt::registry& registry = m_Scene.GetRegistry();
+	auto connectOne = [this, &registry, connect](auto tag)
+		{
+			using Component = typename decltype(tag)::Type;
+			if (connect)
+				registry.on_construct<Component>().template connect<&PhysicsSystem::OnPhysicsComponentAdded>(*this);
+			else
+				registry.on_construct<Component>().template disconnect<&PhysicsSystem::OnPhysicsComponentAdded>(*this);
+		};
+	connectOne(ComponentTag<RigidBody2DComponent>{});
+	connectOne(ComponentTag<BoxCollider2DComponent>{});
+	connectOne(ComponentTag<CircleCollider2DComponent>{});
+	connectOne(ComponentTag<PolygonCollider2DComponent>{});
+	connectOne(ComponentTag<CapsuleCollider2DComponent>{});
+	connectOne(ComponentTag<WeldJoint2DComponent>{});
+	connectOne(ComponentTag<TilemapComponent>{});
 }
 
 void PhysicsSystem::OnFixedUpdate()

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/core.h"
+#include "EnTT/entt.hpp"
 #include "Scene/Systems/SceneSystem.h"
 #include "math/Vector2f.h"
 
@@ -12,14 +13,15 @@ class Scene;
 struct LuaScriptComponent;
 struct RigidBody2DComponent;
 
-// Owns the Box2D world while the scene runs, and steps it each fixed step
+// Owns the Box2D world while the scene runs, and steps it each fixed step. The world is only made once the scene
+// has a 2D physics component, and then stays until Stop
 class PhysicsSystem : public SceneSystem
 {
 public:
 	explicit PhysicsSystem(Scene& scene);
 	~PhysicsSystem() override;
 
-	// Creates the world, with a body for every entity that has physics components
+	// Creates the world if the scene has 2D physics, with a body for every entity that has physics components
 	void OnRuntimeStart() override;
 	void OnEntitiesAdded(const std::vector<Entity>& roots) override;
 	void OnRuntimeStop() override;
@@ -27,7 +29,7 @@ public:
 	// Steps the world and reads the bodies' poses back into their transforms
 	void OnFixedUpdate() override;
 
-	// Null unless the scene is running
+	// Null unless the scene is running and has had a 2D physics component
 	PhysicsEngine2D* GetEngine() { return m_Engine.get(); }
 
 	// Sends the entity's script its contacts: begins it hasn't had, and ends of those that began
@@ -48,6 +50,12 @@ public:
 	void OnEntityDestroyed(Entity entity);
 
 private:
+	void CreateWorld();
+	// Registry on_construct handler for the 2D physics components, while the scene runs
+	void OnPhysicsComponentAdded(entt::registry& registry, entt::entity entity);
+	void ConnectAdded(bool connect);
+
 	Scope<PhysicsEngine2D> m_Engine;
 	bool m_ShowDebug = false;
+	bool m_Connected = false;
 };

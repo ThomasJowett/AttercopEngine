@@ -226,7 +226,11 @@ PhysicsEngine2D::PhysicsEngine2D(const Vector2f& gravity, Scene* scene)
 
 	m_WorldBody = m_Box2DWorld->CreateBody(&worldBodyDef);
 	m_WorldBodyHandle = AddBody(m_WorldBody, entt::null);
+}
 
+void PhysicsEngine2D::InitializeScene()
+{
+	PROFILE_FUNCTION();
 	auto& registry = m_Scene->GetRegistry();
 
 	// Collected first, as initialising unparents rigid bodies
