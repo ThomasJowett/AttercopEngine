@@ -12,7 +12,7 @@
 
 void ScriptSystem::OnRuntimeStart()
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("ScriptSystem::OnRuntimeStart");
 	InputActionSystem::ResetState();
 
 	m_Scene.GetRegistry().view<LuaScriptComponent>().each(
@@ -39,7 +39,7 @@ void ScriptSystem::OnRuntimeStart()
 
 void ScriptSystem::OnEntitiesAdded(const std::vector<Entity>& roots)
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("ScriptSystem::OnEntitiesAdded");
 	for (Entity& entity : WithDescendants(roots))
 	{
 		if (LuaScriptComponent* scriptComponent = entity.TryGetComponent<LuaScriptComponent>(); scriptComponent && scriptComponent->script)
@@ -52,13 +52,14 @@ void ScriptSystem::OnEntitiesAdded(const std::vector<Entity>& roots)
 
 void ScriptSystem::OnRuntimeStop()
 {
+	PROFILE_SCOPE("ScriptSystem::OnRuntimeStop");
 	InputActionSystem::ResetState();
 	LuaManager::CleanUp();
 }
 
 void ScriptSystem::OnUpdate(float deltaTime)
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("ScriptSystem::OnUpdate");
 	m_Scene.GetRegistry().view<LuaScriptComponent>(entt::exclude<DestroyMarker>).each([this, deltaTime](auto entity, auto& luaScriptComp)
 		{
 			luaScriptComp.Create(Entity{ entity, &m_Scene });
@@ -71,7 +72,7 @@ void ScriptSystem::OnUpdate(float deltaTime)
 
 void ScriptSystem::OnFixedUpdate()
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("ScriptSystem::OnFixedUpdate");
 	PhysicsSystem& physics = m_Scene.GetSystem<PhysicsSystem>();
 	m_Scene.GetRegistry().view<LuaScriptComponent>(entt::exclude<DestroyMarker>).each([this, &physics](auto entity, auto& luaScriptComp)
 		{

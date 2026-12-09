@@ -8,7 +8,7 @@
 
 void BehaviourTreeSystem::OnRuntimeStart()
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("BehaviourTreeSystem::OnRuntimeStart");
 	m_Scene.GetRegistry().view<BehaviourTreeComponent>().each(
 		[this](const auto entity, auto& behaviourTreeComponent)
 		{
@@ -19,7 +19,7 @@ void BehaviourTreeSystem::OnRuntimeStart()
 
 void BehaviourTreeSystem::OnEntitiesAdded(const std::vector<Entity>& roots)
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("BehaviourTreeSystem::OnEntitiesAdded");
 	for (Entity& entity : WithDescendants(roots))
 	{
 		if (BehaviourTreeComponent* behaviourTreeComponent = entity.TryGetComponent<BehaviourTreeComponent>())
@@ -32,7 +32,7 @@ void BehaviourTreeSystem::OnEntitiesAdded(const std::vector<Entity>& roots)
 
 void BehaviourTreeSystem::OnUpdate(float deltaTime)
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("BehaviourTreeSystem::OnUpdate");
 	m_Scene.GetRegistry().view<BehaviourTreeComponent>(entt::exclude<DestroyMarker>).each([deltaTime](auto entity, auto& behaviourTreeComponent)
 		{
 			if (behaviourTreeComponent.behaviourTree)

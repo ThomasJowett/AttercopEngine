@@ -16,7 +16,7 @@
 
 void PhysicsSyncSystem::OnFixedUpdate()
 {
-	PROFILE_FUNCTION();
+	PROFILE_SCOPE("PhysicsSyncSystem::OnFixedUpdate");
 	PhysicsEngine2D* physics = m_Scene.GetSystem<PhysicsSystem>().GetEngine();
 	if (!physics)
 		return;
