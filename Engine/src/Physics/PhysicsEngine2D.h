@@ -111,14 +111,14 @@ private:
 	void CreateWeldJoint(Entity entity);
 
 	// Declared before the world so they outlive it
-	Scope<b2DestructionListener> m_DestructionListener = nullptr;
-	Scope<b2ContactListener> m_ContactListener = nullptr;
+	Scope<b2DestructionListener> m_DestructionListener;
+	Scope<b2ContactListener> m_ContactListener;
 	ContactMap2D m_Contacts;
 	std::vector<ContactShape> m_Shapes;
 	std::vector<uint32_t> m_FreeShapes;
 
-	Scope<b2World> m_Box2DWorld = nullptr;
-	Scope<b2Draw> m_Box2DDraw = nullptr;
+	Scope<b2World> m_Box2DWorld;
+	Scope<b2Draw> m_Box2DDraw;
 
 	Scene* m_Scene;
 
