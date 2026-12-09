@@ -6,6 +6,8 @@
 
 #include "Reflection/ReflectionFwd.h"
 
+#include <cstdint>
+
 struct TransformComponent
 {
 	TransformComponent() = default;
@@ -29,14 +31,15 @@ struct TransformComponent
 		m_WorldMatrix = other.m_WorldMatrix;
 		m_ParentMatrix = other.m_ParentMatrix;
 		m_Dirty = true;
+		++m_Version;
 		return *this;
 	}
 
 	const Vector3f& GetPosition() const { return m_Position; }
 	const Vector3f& GetScale() const { return m_Scale; }
 
-	void SetPosition(const Vector3f& position) { if (!(position == m_Position)) { m_Position = position; m_Dirty = true; } }
-	void SetScale(const Vector3f& scale) { if (!(scale == m_Scale)) { m_Scale = scale; m_Dirty = true; } }
+	void SetPosition(const Vector3f& position) { if (!(position == m_Position)) { m_Position = position; MarkChanged(); } }
+	void SetScale(const Vector3f& scale) { if (!(scale == m_Scale)) { m_Scale = scale; MarkChanged(); } }
 
 	// The rotation relative to the parent, unit length
 	const Quaternion& GetRotation() const { return m_Rotation; }
@@ -51,7 +54,7 @@ struct TransformComponent
 			return;
 		m_Rotation = unit;
 		m_EulerAngles = unit.EulerAnglesNear(m_EulerAngles);
-		m_Dirty = true;
+		MarkChanged();
 	}
 
 	// Radians: around the parent's X, then Y, then Z. Values outside ±pi are kept as given
@@ -62,7 +65,7 @@ struct TransformComponent
 			return;
 		m_EulerAngles = angles;
 		m_Rotation = Quaternion(angles);
-		m_Dirty = true;
+		MarkChanged();
 	}
 
 	// 2D: the angle around Z in radians, the same as GetEulerAngles().z
@@ -74,11 +77,14 @@ struct TransformComponent
 			return;
 		m_EulerAngles.z = angle;
 		m_Rotation = Quaternion(m_EulerAngles);
-		m_Dirty = true;
+		MarkChanged();
 	}
 
 	// Whether the world matrix is waiting for SceneGraph to recompute it
 	bool IsDirty() const { return m_Dirty; }
+
+	// Goes up each time the transform changes; unlike IsDirty, the scene graph never resets it
+	uint32_t GetVersion() const { return m_Version; }
 
 	// Up to date after SceneGraph::UpdateWorldTransform or the once-a-frame SceneGraph::Traverse
 	const Matrix4x4& GetWorldMatrix() const
@@ -113,7 +119,7 @@ struct TransformComponent
 	const Matrix4x4& GetParentMatrix() const { return m_ParentMatrix; }
 
 	// Replaces the world matrix until the next scene graph update, without changing the local transform
-	void OverrideWorldMatrix(const Matrix4x4& worldMatrix) { m_WorldMatrix = worldMatrix; m_Dirty = true; }
+	void OverrideWorldMatrix(const Matrix4x4& worldMatrix) { m_WorldMatrix = worldMatrix; MarkChanged(); }
 
 	static void Describe(Reflection::Builder<TransformComponent>& c);
 
@@ -126,6 +132,13 @@ private:
 	Matrix4x4 m_WorldMatrix;
 	Matrix4x4 m_ParentMatrix;
 	bool m_Dirty = true;
+	uint32_t m_Version = 0;
+
+	void MarkChanged()
+	{
+		m_Dirty = true;
+		++m_Version;
+	}
 
 	// False when a scale of zero leaves no rotation in the world matrix
 	bool ExtractWorldRotation(Quaternion& rotation) const
