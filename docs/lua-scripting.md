@@ -72,12 +72,13 @@ See the [Log](LuaAPI/Log.md) page for all the available log levels.
 
 A "prefab" is just a small scene file containing whatever entity/entities you want to spawn
 repeatedly - use `LoadScene` to load it, then `Scene:InstantiateScene` to spawn a copy of it
-into the current scene at a given position:
+into the current scene at a given position. It returns the copy's root entities:
 
 ```lua
 function OnCreate()
     local prefab = LoadScene("Scenes/Obstacle.scene")
-    CurrentScene:InstantiateScene(prefab, Vec3.new(5, 0, 0))
+    local obstacle = CurrentScene:InstantiateScene(prefab, Vec3.new(5, 0, 0))[1]
+    obstacle:GetTransformComponent().Scale = Vec3.new(2, 2, 1)
 end
 ```
 

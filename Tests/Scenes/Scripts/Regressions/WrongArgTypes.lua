@@ -17,6 +17,7 @@ function OnUpdate(deltaTime)
 		{ "transform.Position = nil", function() transform.Position = nil end },
 		{ "CurrentEntity:AddChild(nil)", function() CurrentEntity:AddChild(nil) end },
 		{ "CurrentScene:InstantiateEntity(nil, nil)", function() CurrentScene:InstantiateEntity(nil, nil) end },
+		{ "CurrentScene:InstantiateScene(nil, ...)", function() CurrentScene:InstantiateScene(nil, Vec3.new(0, 0, 0)) end },
 	}
 
 	for _, step in ipairs(steps) do

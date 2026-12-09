@@ -43,7 +43,9 @@ function OnUpdate(deltaTime)
 		Near(flipped.Scale.x, -1, "a rigid body under a mirrored parent keeps the flip")
 		Test.Equal(At(18, 0), "Flipped Body", "a rigid body under a mirrored parent has its body in place")
 
-		CurrentScene:InstantiateScene(LoadScene("Scenes/ParentedPhysicsPrefab.scene"), Vec3.new(0, -20, 0))
+		local spawned = CurrentScene:InstantiateScene(LoadScene("Scenes/ParentedPhysicsPrefab.scene"), Vec3.new(0, -20, 0))
+		Test.Equal(#spawned, 1, "instantiating returns the prefab's one root")
+		Test.Equal(spawned[1]:GetName(), "Prefab Group", "instantiating returns the copied root")
 	elseif frame == 4 then
 		Test.Equal(ParentName("Prefab Body"), "(none)", "an instantiated rigid body child leaves the scene graph")
 		Test.Equal(At(2, -20), "Prefab Body", "an instantiated rigid body child keeps its place")
