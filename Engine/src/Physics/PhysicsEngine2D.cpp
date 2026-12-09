@@ -288,10 +288,6 @@ void PhysicsEngine2D::OnFixedUpdate()
 				Entity e(entity, m_Scene);
 				InitializeEntity(e);
 			}
-			else
-			{
-				ApplyRigidBodySettings(rigidBodyComp);
-			}
 			const b2Body* body = GetBody(rigidBodyComp.runtimeBody);
 			const b2Vec2& position = body->GetPosition();
 			transformComp.SetPosition(Vector3f(position.x, position.y, transformComp.GetPosition().z));
