@@ -87,7 +87,7 @@ Scene::Scene(const std::filesystem::path& filepath)
 	// Each fixed step:
 	//   physics          pushes the transforms that moved, steps Box2D and reads the bodies' poses back
 	//   worldTransforms  so scripts see the new poses in world space
-	//   scripts          OnFixedUpdate, with this step's contacts
+	//   scripts          OnFixedUpdate, then this step's contacts
 	//   physicsSync      drops ended contacts
 	m_FixedUpdateOrder = { physics.get(), worldTransforms.get(), scripts.get(), physicsSync.get() };
 }

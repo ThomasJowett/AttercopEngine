@@ -483,10 +483,9 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 	// Its script is sent the contacts of shapes made while it listens for them
 	LuaScriptComponent* luaScriptComponent = entity.TryGetComponent<LuaScriptComponent>();
 	const bool reportsContacts = luaScriptComponent && luaScriptComponent->IsContactListener();
-	uint32_t shapeOrder = 0;
 	auto createFixture = [&](b2FixtureDef& fixtureDef)
 		{
-			fixtureDef.userData.pointer = AddShape(entity.GetHandle(), shapeOrder++, reportsContacts);
+			fixtureDef.userData.pointer = AddShape(entity.GetHandle(), reportsContacts);
 			body->CreateFixture(&fixtureDef);
 		};
 
@@ -1178,7 +1177,7 @@ bool PhysicsEngine2D::GetBodyTransform(const PhysicsBodyHandle& handle, Vector2f
 	return true;
 }
 
-uint32_t PhysicsEngine2D::AddShape(entt::entity entity, uint32_t order, bool reportsContacts)
+uint32_t PhysicsEngine2D::AddShape(entt::entity entity, bool reportsContacts)
 {
 	uint32_t id;
 	if (!m_FreeShapes.empty())
@@ -1191,7 +1190,7 @@ uint32_t PhysicsEngine2D::AddShape(entt::entity entity, uint32_t order, bool rep
 		id = (uint32_t)m_Shapes.size();
 		m_Shapes.emplace_back();
 	}
-	m_Shapes[id] = { id, entity, order, reportsContacts };
+	m_Shapes[id] = { id, entity, reportsContacts };
 	return id;
 }
 

@@ -1,5 +1,7 @@
 #include "Contact2D.h"
 
+#include <algorithm>
+
 void ContactMap2D::Begin(const ContactShape& a, const ContactShape& b)
 {
 	// Box2D has one contact per pair, so one still keyed is over
@@ -33,6 +35,7 @@ void ContactMap2D::Begin(const ContactShape& a, const ContactShape& b)
 	m_ByShapes[Key(a.id, b.id)] = id;
 	m_ByEntity[a.entity].push_back(id);
 	m_ByEntity[b.entity].push_back(id);
+	m_Begun.push_back(id);
 }
 
 void ContactMap2D::End(uint32_t shapeA, uint32_t shapeB)
@@ -74,6 +77,7 @@ void ContactMap2D::RemoveEnded()
 {
 	for (uint32_t id : m_Ended)
 	{
+		m_Begun.erase(std::remove(m_Begun.begin(), m_Begun.end(), id), m_Begun.end());
 		Unkey(id);
 		for (const Side& side : m_Records[id].sides)
 		{

@@ -10,7 +10,6 @@
 class Entity;
 class PhysicsEngine2D;
 class Scene;
-struct LuaScriptComponent;
 struct RigidBody2DComponent;
 
 // Owns the Box2D world while the scene runs, and steps it each fixed step. The world is only made once the scene
@@ -32,8 +31,8 @@ public:
 	// Null unless the scene is running and has had a 2D physics component
 	PhysicsEngine2D* GetEngine() { return m_Engine.get(); }
 
-	// Sends the entity's script its contacts: begins it hasn't had, and ends of those that began
-	void DispatchContacts(Entity entity, LuaScriptComponent& script);
+	// Sends each listening script its contacts: the begins it hasn't had, then the ends of those that began
+	void DispatchContacts();
 
 	// Recreates the entity's body from its components, if the world has one
 	void RebuildBody(Entity entity);

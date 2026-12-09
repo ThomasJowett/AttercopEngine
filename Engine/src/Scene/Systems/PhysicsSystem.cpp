@@ -116,17 +116,32 @@ void PhysicsSystem::OnFixedUpdate()
 		m_Engine->OnFixedUpdate();
 }
 
-void PhysicsSystem::DispatchContacts(Entity entity, LuaScriptComponent& script)
+void PhysicsSystem::DispatchContacts()
 {
-	if (!m_Engine || !script.IsContactListener() || m_Engine->GetContacts().Empty())
+	if (!m_Engine || m_Engine->GetContacts().Empty())
 		return;
 
 	entt::registry& registry = m_Scene.GetRegistry();
+	// Looked up for each call, as a script may add components
+	auto listener = [&registry](entt::entity entity) -> LuaScriptComponent*
+		{
+			if (!registry.valid(entity) || registry.all_of<DestroyMarker>(entity))
+				return nullptr;
+			LuaScriptComponent* script = registry.try_get<LuaScriptComponent>(entity);
+			return script && script->IsContactListener() ? script : nullptr;
+		};
 	// Only begin for an entity that still exists, and only end what began, so scripts get matched pairs
-	m_Engine->GetContacts().Dispatch(entity.GetHandle(),
+	m_Engine->GetContacts().Dispatch(
+		[&listener](entt::entity entity) { return listener(entity) != nullptr; },
 		[&registry](entt::entity other) { return registry.valid(other); },
-		[this, &script](entt::entity other, Vector2f normal, Vector2f point) { script.OnBeginContact(Entity(other, &m_Scene), normal, point); },
-		[this, &script, &registry](entt::entity other) { script.OnEndContact(registry.valid(other) ? Entity(other, &m_Scene) : Entity()); });
+		[this, &listener](entt::entity entity, entt::entity other, Vector2f normal, Vector2f point)
+		{
+			listener(entity)->OnBeginContact(Entity(other, &m_Scene), normal, point);
+		},
+		[this, &listener, &registry](entt::entity entity, entt::entity other)
+		{
+			listener(entity)->OnEndContact(registry.valid(other) ? Entity(other, &m_Scene) : Entity());
+		});
 }
 
 void PhysicsSystem::RebuildBody(Entity entity)
