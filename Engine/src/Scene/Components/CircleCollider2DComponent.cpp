@@ -2,7 +2,6 @@
 
 #include "Reflection/Describe.h"
 #include "Scripting/Lua/LuaBindings.h"
-#include "Physics/PhysicsEngine2D.h"
 #include "Scene/Systems/PhysicsSystem.h"
 #include "Asset/PhysicsMaterial.h"
 
@@ -10,8 +9,7 @@ namespace CircleCollider2DComponentReflection
 {
 	void RebuildBody(Entity entity, CircleCollider2DComponent&)
 	{
-		if (PhysicsEngine2D* physics = entity.GetScene()->GetSystem<PhysicsSystem>().GetEngine())
-			physics->RebuildBody(entity);
+		entity.GetScene()->GetSystem<PhysicsSystem>().RebuildBody(entity);
 	}
 }
 

@@ -33,6 +33,9 @@ public:
 	// Sends the script the contacts on its fixtures: begins it hasn't had, and ends of those that began
 	void DispatchContacts(LuaScriptComponent& script);
 
+	// Recreates the entity's body from its components, if the world has one
+	void RebuildBody(Entity entity);
+
 	// Copies the component's settings to its body, if the world has one
 	void ApplyRigidBodySettings(RigidBody2DComponent& rigidBody);
 

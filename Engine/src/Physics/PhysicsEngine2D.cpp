@@ -79,11 +79,11 @@ void SetCollisionFilter(b2FixtureDef& fixtureDef, uint16_t layer, uint16_t mask)
 	fixtureDef.filter.maskBits = mask;
 }
 
-// The Box2D body an entity's physics components share, or null if it has none yet
-static b2Body* FindBody(const PhysicsEngine2D& engine, entt::registry& registry, entt::entity entity)
+// The handle of the body an entity's physics components share, or null if it has none yet
+static PhysicsBodyHandle FindBodyHandle(entt::registry& registry, entt::entity entity)
 {
 	if (RigidBody2DComponent* comp = registry.try_get<RigidBody2DComponent>(entity); comp && comp->runtimeBody)
-		return engine.GetBody(comp->runtimeBody);
+		return comp->runtimeBody;
 	if (BoxCollider2DComponent* comp = registry.try_get<BoxCollider2DComponent>(entity); comp && comp->runtimeBody)
 		return comp->runtimeBody;
 	if (CircleCollider2DComponent* comp = registry.try_get<CircleCollider2DComponent>(entity); comp && comp->runtimeBody)
@@ -94,7 +94,13 @@ static b2Body* FindBody(const PhysicsEngine2D& engine, entt::registry& registry,
 		return comp->runtimeBody;
 	if (TilemapComponent* comp = registry.try_get<TilemapComponent>(entity); comp && comp->runtimeBody)
 		return comp->runtimeBody;
-	return nullptr;
+	return PhysicsBodyHandle();
+}
+
+// The Box2D body an entity's physics components share, or null if it has none yet
+static b2Body* FindBody(const PhysicsEngine2D& engine, entt::registry& registry, entt::entity entity)
+{
+	return engine.GetBody(FindBodyHandle(registry, entity));
 }
 
 struct Pose2D
@@ -125,11 +131,11 @@ static Pose2D GetWorldPose(entt::registry& registry, entt::entity entity)
 static void ClearBodyPointers(entt::registry& registry, entt::entity entity)
 {
 	if (RigidBody2DComponent* comp = registry.try_get<RigidBody2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
-	if (BoxCollider2DComponent* comp = registry.try_get<BoxCollider2DComponent>(entity)) comp->runtimeBody = nullptr;
-	if (CircleCollider2DComponent* comp = registry.try_get<CircleCollider2DComponent>(entity)) comp->runtimeBody = nullptr;
-	if (PolygonCollider2DComponent* comp = registry.try_get<PolygonCollider2DComponent>(entity)) comp->runtimeBody = nullptr;
-	if (CapsuleCollider2DComponent* comp = registry.try_get<CapsuleCollider2DComponent>(entity)) comp->runtimeBody = nullptr;
-	if (TilemapComponent* comp = registry.try_get<TilemapComponent>(entity)) comp->runtimeBody = nullptr;
+	if (BoxCollider2DComponent* comp = registry.try_get<BoxCollider2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
+	if (CircleCollider2DComponent* comp = registry.try_get<CircleCollider2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
+	if (PolygonCollider2DComponent* comp = registry.try_get<PolygonCollider2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
+	if (CapsuleCollider2DComponent* comp = registry.try_get<CapsuleCollider2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
+	if (TilemapComponent* comp = registry.try_get<TilemapComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
 	if (LuaScriptComponent* comp = registry.try_get<LuaScriptComponent>(entity)) comp->ClearFixtures();
 }
 
@@ -332,6 +338,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		return;
 
 	b2Body* body = nullptr;
+	PhysicsBodyHandle bodyHandle;
 	TransformComponent& transformComp = entity.GetComponent<TransformComponent>();
 
 	HierarchyComponent* hierarchyComp = entity.TryGetComponent<HierarchyComponent>();
@@ -363,7 +370,8 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		}
 
 		body = m_Box2DWorld->CreateBody(&bodyDef);
-		rigidBodyComp->runtimeBody = AddBody(body, entity.GetHandle());
+		bodyHandle = AddBody(body, entity.GetHandle());
+		rigidBodyComp->runtimeBody = bodyHandle;
 	}
 	else if (entity.HasComponent<COLLIDER_COMPONENTS>())
 	{
@@ -378,7 +386,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		bodyDef.position = b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y);
 		bodyDef.angle = transformComp.GetAngle2D();
 		body = m_Box2DWorld->CreateBody(&bodyDef);
-		AddBody(body, entity.GetHandle());
+		bodyHandle = AddBody(body, entity.GetHandle());
 	}
 	else
 	{
@@ -418,7 +426,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		if (luaScriptComponent)
 			luaScriptComponent->m_Fixtures.push_back(fixture);
 
-		boxColliderComp.runtimeBody = body;
+		boxColliderComp.runtimeBody = bodyHandle;
 	}
 
 	if (entity.HasComponent<CircleCollider2DComponent>())
@@ -439,7 +447,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		b2Fixture* fixture = body->CreateFixture(&fixtureDef);
 		if (luaScriptComponent)
 			luaScriptComponent->m_Fixtures.push_back(fixture);
-		circleColliderComp.runtimeBody = body;
+		circleColliderComp.runtimeBody = bodyHandle;
 	}
 
 	if (entity.HasComponent<PolygonCollider2DComponent>())
@@ -473,7 +481,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 				if (luaScriptComponent)
 					luaScriptComponent->m_Fixtures.push_back(fixture);
 
-				polygonColliderComp.runtimeBody = body;
+				polygonColliderComp.runtimeBody = bodyHandle;
 			}
 		}
 	}
@@ -481,7 +489,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 	if (entity.HasComponent<CapsuleCollider2DComponent>())
 	{
 		auto& capsuleColliderComp = entity.GetComponent<CapsuleCollider2DComponent>();
-		capsuleColliderComp.runtimeBody = body;
+		capsuleColliderComp.runtimeBody = bodyHandle;
 		if (capsuleColliderComp.direction == CapsuleCollider2DComponent::Direction::Vertical)
 		{
 			float scaledHeight = abs(capsuleColliderComp.height * transformComp.GetScale().y);
@@ -720,7 +728,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 			}
 		}
 
-		tilemapComp->runtimeBody = body;
+		tilemapComp->runtimeBody = bodyHandle;
 	}
 
 	// The parent before a rigid body is unparented; the joint is made once every body exists
@@ -759,7 +767,7 @@ void PhysicsEngine2D::CreateWeldJoint(Entity entity)
 		if (RigidBody2DComponent* rigidBodyComp = target.TryGetComponent<RigidBody2DComponent>())
 			weldJointComp->bodyB = GetBody(rigidBodyComp->runtimeBody);
 		else if (TilemapComponent* tilemapComp = target.TryGetComponent<TilemapComponent>())
-			weldJointComp->bodyB = tilemapComp->runtimeBody;
+			weldJointComp->bodyB = GetBody(tilemapComp->runtimeBody);
 		if (!weldJointComp->bodyB)
 		{
 			ENGINE_WARN("{0}'s Weld Joint 2D is connected to {1}, which has no Rigid Body 2D or tilemap body, so it has no joint",
@@ -772,7 +780,7 @@ void PhysicsEngine2D::CreateWeldJoint(Entity entity)
 		if (RigidBody2DComponent* rigidBodyComp = registry.try_get<RigidBody2DComponent>(weldJointComp->entityB))
 			weldJointComp->bodyB = GetBody(rigidBodyComp->runtimeBody);
 		else if (TilemapComponent* tilemapComp = registry.try_get<TilemapComponent>(weldJointComp->entityB))
-			weldJointComp->bodyB = tilemapComp->runtimeBody;
+			weldJointComp->bodyB = GetBody(tilemapComp->runtimeBody);
 	}
 	if (!weldJointComp->bodyB)
 		weldJointComp->bodyB = m_WorldBody;

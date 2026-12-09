@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Physics/RuntimePointer.h"
+#include "Physics/PhysicsHandle.h"
 
 #include "math/Vector2f.h"
 
@@ -10,7 +10,6 @@
 
 #include <cstdint>
 
-class b2Body;
 class PhysicsMaterial;
 
 struct BoxCollider2DComponent
@@ -24,7 +23,8 @@ struct BoxCollider2DComponent
 
 	Ref<PhysicsMaterial> physicsMaterial;
 
-	RuntimePointer<b2Body> runtimeBody;
+	// The body in the scene's physics world, while the scene runs
+	OwnedPhysicsHandle<PhysicsBodyHandle> runtimeBody;
 
 	BoxCollider2DComponent() = default;
 	static void Describe(Reflection::Builder<BoxCollider2DComponent>& c);

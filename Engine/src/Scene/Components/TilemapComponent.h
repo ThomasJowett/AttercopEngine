@@ -4,6 +4,7 @@
 #include "Renderer/Mesh.h"
 #include "AI/Astar.h"
 #include "Physics/CollisionLayers.h"
+#include "Physics/PhysicsHandle.h"
 
 #include <mutex>
 #include <vector>
@@ -13,7 +14,6 @@
 #include "Core/core.h"
 #include "math/Vector2f.h"
 
-class b2Body;
 class Texture2D;
 class Tileset;
 
@@ -62,7 +62,8 @@ struct TilemapComponent
 
 	Ref<Mesh> mesh;
 
-	b2Body* runtimeBody = nullptr;
+	// The body in the scene's physics world, while the scene runs with collision
+	OwnedPhysicsHandle<PhysicsBodyHandle> runtimeBody;
 
 	Ref<RebuildState> rebuildState;
 
@@ -72,7 +73,7 @@ struct TilemapComponent
 		  tilesWide(other.tilesWide), tilesHigh(other.tilesHigh),
 		  tileWidth(other.tileWidth), tileHeight(other.tileHeight),
 		  orientation(other.orientation), isTrigger(other.isTrigger), layer(other.layer), mask(other.mask),
-		  mesh(other.mesh), runtimeBody(nullptr), rebuildState(nullptr), m_PathfindingGrid(nullptr)
+		  mesh(other.mesh), rebuildState(nullptr), m_PathfindingGrid(nullptr)
 	{
 	}
 
@@ -93,7 +94,7 @@ struct TilemapComponent
 		layer = other.layer;
 		mask = other.mask;
 		mesh = other.mesh;
-		runtimeBody = nullptr;
+		runtimeBody = PhysicsBodyHandle();
 		rebuildState = nullptr;
 		m_PathfindingGrid = nullptr;
 
@@ -106,10 +107,9 @@ struct TilemapComponent
 		  tilesWide(other.tilesWide), tilesHigh(other.tilesHigh),
 		  tileWidth(other.tileWidth), tileHeight(other.tileHeight),
 		  orientation(other.orientation), isTrigger(other.isTrigger), layer(other.layer), mask(other.mask),
-		  mesh(std::move(other.mesh)), runtimeBody(other.runtimeBody), rebuildState(std::move(other.rebuildState)),
+		  mesh(std::move(other.mesh)), runtimeBody(std::move(other.runtimeBody)), rebuildState(std::move(other.rebuildState)),
 		  m_PathfindingGrid(std::move(other.m_PathfindingGrid))
 	{
-		other.runtimeBody = nullptr;
 	}
 
 	TilemapComponent& operator=(TilemapComponent&& other) noexcept
@@ -129,10 +129,9 @@ struct TilemapComponent
 		layer = other.layer;
 		mask = other.mask;
 		mesh = std::move(other.mesh);
-		runtimeBody = other.runtimeBody;
+		runtimeBody = std::move(other.runtimeBody);
 		rebuildState = std::move(other.rebuildState);
 		m_PathfindingGrid = std::move(other.m_PathfindingGrid);
-		other.runtimeBody = nullptr;
 
 		return *this;
 	}
