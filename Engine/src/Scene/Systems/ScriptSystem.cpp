@@ -73,11 +73,11 @@ void ScriptSystem::OnUpdate(float deltaTime)
 void ScriptSystem::OnFixedUpdate()
 {
 	PROFILE_SCOPE("ScriptSystem::OnFixedUpdate");
-	PhysicsSystem& physics = m_Scene.GetSystem<PhysicsSystem>();
-	m_Scene.GetRegistry().view<LuaScriptComponent>(entt::exclude<DestroyMarker>).each([this, &physics](auto entity, auto& luaScriptComp)
+	m_Scene.GetRegistry().view<LuaScriptComponent>(entt::exclude<DestroyMarker>).each([this](auto entity, auto& luaScriptComp)
 		{
 			luaScriptComp.Create(Entity{ entity, &m_Scene });
 			luaScriptComp.OnFixedUpdate();
-			physics.DispatchContacts(Entity{ entity, &m_Scene }, luaScriptComp);
 		});
+	// After every script's OnFixedUpdate, so each sees the step before any contact is sent
+	m_Scene.GetSystem<PhysicsSystem>().DispatchContacts();
 }

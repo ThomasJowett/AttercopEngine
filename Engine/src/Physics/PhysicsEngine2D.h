@@ -116,7 +116,7 @@ private:
 	void OnJointDestroyed(b2Joint* joint);
 
 	// Each fixture's user data is its index in the shape table
-	uint32_t AddShape(entt::entity entity, uint32_t order, bool reportsContacts);
+	uint32_t AddShape(entt::entity entity, bool reportsContacts);
 	ContactShape GetShape(const b2Fixture* fixture) const;
 	void RemoveShapes(const std::vector<uint32_t>& ids);
 

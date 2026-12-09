@@ -22,6 +22,7 @@
 
 #include "sol/sol.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -55,25 +56,29 @@ namespace PhysicsTests
 			scene.OnFixedUpdate();
 	}
 
-	ContactShape Shape(uint32_t id, entt::entity entity, uint32_t order = 0)
+	ContactShape Shape(uint32_t id, entt::entity entity)
 	{
 		ContactShape shape;
 		shape.id = id;
 		shape.entity = entity;
-		shape.order = order;
 		shape.reportsContacts = true;
 		return shape;
 	}
 
+	std::string Name(entt::entity entity) { return std::to_string((uint32_t)entity); }
+
 	struct Sent
 	{
 		std::vector<std::string> events;
+		// Entities without a listening script
+		std::vector<entt::entity> deaf;
 
-		void Dispatch(ContactMap2D& contacts, entt::entity entity, entt::entity invalid = entt::null)
+		void Dispatch(ContactMap2D& contacts, entt::entity invalid = entt::null)
 		{
-			contacts.Dispatch(entity, [invalid](entt::entity other) { return other != invalid; },
-				[this](entt::entity other, Vector2f normal, Vector2f point) { events.push_back("begin " + std::to_string((uint32_t)other) + " " + std::to_string((int)normal.x)); },
-				[this](entt::entity other) { events.push_back("end " + std::to_string((uint32_t)other)); });
+			contacts.Dispatch([this](entt::entity entity) { return std::find(deaf.begin(), deaf.end(), entity) == deaf.end(); },
+				[invalid](entt::entity other) { return other != invalid; },
+				[this](entt::entity entity, entt::entity other, Vector2f normal, Vector2f) { events.push_back(Name(entity) + " begin " + Name(other) + " " + std::to_string((int)normal.x)); },
+				[this](entt::entity entity, entt::entity other) { events.push_back(Name(entity) + " end " + Name(other)); });
 		}
 	};
 }
@@ -181,39 +186,43 @@ TEST_CASE("A stale handle is refused by the physics table")
 	CHECK(table.Size() == 1);
 }
 
-TEST_CASE("The contact map sends each entity its contacts shape by shape, in matched pairs")
+TEST_CASE("The contact map sends begins in the order they were reported, then ends, in matched pairs")
 {
 	ContactMap2D contacts;
-	const entt::entity self = (entt::entity)1, wall = (entt::entity)2, floor = (entt::entity)3;
+	const entt::entity self = (entt::entity)1, wall = (entt::entity)2, floor = (entt::entity)3, crate = (entt::entity)4;
 	Sent sent;
 
-	// Its second shape touches first; the first shape's contact is still sent first
-	contacts.Begin(Shape(11, self, 1), Shape(20, wall));
-	contacts.Begin(Shape(10, self, 0), Shape(30, floor));
+	// Both sides of each, A first; the normal is turned round for B
+	contacts.Begin(Shape(11, self), Shape(20, wall));
+	contacts.Begin(Shape(10, self), Shape(30, floor));
 	contacts.Update(10, 30, Vector2f(1.0f, 0.0f), Vector2f());
-	sent.Dispatch(contacts, self);
-	CHECK(sent.events == std::vector<std::string>{ "begin 3 1", "begin 2 0" });
+	sent.Dispatch(contacts);
+	CHECK(sent.events == std::vector<std::string>{ "1 begin 2 0", "2 begin 1 0", "1 begin 3 1", "3 begin 1 -1" });
 
-	// Nothing more until one ends; the normal is turned round for B
+	// Nothing more until one ends
 	sent.events.clear();
-	sent.Dispatch(contacts, self);
-	Sent other;
-	other.Dispatch(contacts, floor);
+	sent.Dispatch(contacts);
 	CHECK(sent.events.empty());
-	CHECK(other.events == std::vector<std::string>{ "begin 1 -1" });
 
+	// A step's ends come after its begins
 	contacts.End(11, 20);
-	sent.Dispatch(contacts, self);
-	CHECK(sent.events == std::vector<std::string>{ "end 2" });
+	contacts.Begin(Shape(12, self), Shape(40, crate));
+	sent.Dispatch(contacts);
+	CHECK(sent.events == std::vector<std::string>{ "1 begin 4 0", "4 begin 1 0", "1 end 2", "2 end 1" });
 	// As each step does after the scripts
 	contacts.RemoveEnded();
 
-	// A body destroyed ends its contacts at once
+	// A body destroyed ends its contacts at once, sent to the other side
 	sent.events.clear();
 	contacts.OnBodyDestroyed(floor);
-	sent.Dispatch(contacts, self);
-	CHECK(sent.events == std::vector<std::string>{ "end 3" });
+	sent.Dispatch(contacts);
+	CHECK(sent.events == std::vector<std::string>{ "1 end 3" });
+	contacts.RemoveEnded();
 
+	sent.events.clear();
+	contacts.OnBodyDestroyed(self);
+	sent.Dispatch(contacts);
+	CHECK(sent.events == std::vector<std::string>{ "4 end 1" });
 	contacts.RemoveEnded();
 	CHECK(contacts.Empty());
 }
@@ -223,18 +232,19 @@ TEST_CASE("The contact map only begins for an entity that exists, and only ends 
 	ContactMap2D contacts;
 	const entt::entity self = (entt::entity)1, gone = (entt::entity)2;
 	Sent sent;
+	sent.deaf = { gone };
 
 	contacts.Begin(Shape(1, self), Shape(2, gone));
 	contacts.End(1, 2);
-	sent.Dispatch(contacts, self, gone);
+	sent.Dispatch(contacts, gone);
 	CHECK(sent.events.empty());
 	contacts.RemoveEnded();
 
 	// A shape whose body was made before its script listened sends nothing
 	ContactShape quiet = Shape(3, self);
 	quiet.reportsContacts = false;
-	contacts.Begin(quiet, Shape(4, (entt::entity)5));
-	sent.Dispatch(contacts, self);
+	contacts.Begin(quiet, Shape(4, gone));
+	sent.Dispatch(contacts);
 	CHECK(sent.events.empty());
 }
 
