@@ -26,8 +26,7 @@ void PhysicsSyncSystem::OnFixedUpdate()
 	registry.view<TransformComponent, RigidBody2DComponent>().each([=](auto entity, auto& transformComp, auto& rigidBodyComp)
 		{
 			// Bodies added this step get their Box2D body at the start of the next one
-			if (rigidBodyComp.runtimeBody)
-				rigidBodyComp.runtimeBody->SetTransform(b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
+			physics->SetBodyTransform(rigidBodyComp.runtimeBody, Vector2f(transformComp.GetPosition().x, transformComp.GetPosition().y), transformComp.GetAngle2D());
 		});
 
 	registry.view<TransformComponent, BoxCollider2DComponent>(entt::exclude<RigidBody2DComponent>).each([=](auto entity, auto& transformComp, auto& colliderComp)

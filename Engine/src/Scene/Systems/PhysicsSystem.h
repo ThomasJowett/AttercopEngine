@@ -10,6 +10,7 @@ class Entity;
 class PhysicsEngine2D;
 class Scene;
 struct LuaScriptComponent;
+struct RigidBody2DComponent;
 
 // Owns the Box2D world while the scene runs, and steps it each fixed step
 class PhysicsSystem : public SceneSystem
@@ -31,6 +32,9 @@ public:
 
 	// Sends the script the contacts on its fixtures: begins it hasn't had, and ends of those that began
 	void DispatchContacts(LuaScriptComponent& script);
+
+	// Copies the component's settings to its body, if the world has one
+	void ApplyRigidBodySettings(RigidBody2DComponent& rigidBody);
 
 	void SetGravity(const Vector2f& gravity);
 	void SetShowDebug(bool show);

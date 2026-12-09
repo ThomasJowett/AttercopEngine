@@ -16,7 +16,7 @@ namespace TransformComponentReflection
 		if (RigidBody2DComponent* rigidBody = entity.TryGetComponent<RigidBody2DComponent>())
 		{
 			const Vector3f& position = transform.GetPosition();
-			rigidBody->SetTransform(Vector2f(position.x, position.y), transform.GetAngle2D());
+			rigidBody->SetTransform(*entity.GetScene(), Vector2f(position.x, position.y), transform.GetAngle2D());
 		}
 	}
 }

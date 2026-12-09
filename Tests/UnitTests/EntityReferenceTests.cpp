@@ -603,7 +603,7 @@ TEST_CASE("When Play starts a weld joins its target's body, and a missing target
 	scene.OnRuntimeStart();
 	const WeldJoint2DComponent& crateWeld = crate.GetComponent<WeldJoint2DComponent>();
 	CHECK(crateWeld.joint != nullptr);
-	CHECK(crateWeld.bodyB == floor.GetComponent<RigidBody2DComponent>().runtimeBody);
+	CHECK(crateWeld.bodyB == scene.GetSystem<PhysicsSystem>().GetEngine()->GetBody(floor.GetComponent<RigidBody2DComponent>().runtimeBody));
 	CHECK(self.GetComponent<WeldJoint2DComponent>().joint == nullptr);
 	CHECK(lost.GetComponent<WeldJoint2DComponent>().joint == nullptr);
 	CHECK(plain.GetComponent<WeldJoint2DComponent>().joint == nullptr);
@@ -628,7 +628,7 @@ TEST_CASE("Setting the reference during Play rebuilds the joint, warning and mak
 
 	const Reflection::PropertyPath path = *Reflection::PropertyPath::Parse("WeldJoint2D.ConnectedEntity");
 	const WeldJoint2DComponent& weld = crate.GetComponent<WeldJoint2DComponent>();
-	b2Body* floorBody = floor.GetComponent<RigidBody2DComponent>().runtimeBody;
+	b2Body* floorBody = scene.GetSystem<PhysicsSystem>().GetEngine()->GetBody(floor.GetComponent<RigidBody2DComponent>().runtimeBody);
 	REQUIRE(weld.joint != nullptr);
 	CHECK(weld.bodyB != floorBody);
 

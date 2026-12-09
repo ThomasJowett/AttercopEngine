@@ -1,118 +1,113 @@
-
 #include "RigidBody2DComponent.h"
 
 #include "Reflection/Describe.h"
 #include "Scripting/Lua/LuaBindings.h"
 #include "Physics/PhysicsEngine2D.h"
-
-#include "box2d/box2d.h"
 #include "Scene/Entity.h"
+#include "Scene/Scene.h"
+#include "Scene/Systems/PhysicsSystem.h"
 
 #include "Reflection/Reflection.h"
 
 #include <tuple>
 
-void RigidBody2DComponent::ApplyImpulse(Vector2f impulse)
+namespace
 {
-	if (runtimeBody)
-		runtimeBody->ApplyLinearImpulse(b2Vec2(impulse.x, impulse.y), runtimeBody->GetWorldCenter(), true);
+	// Null while the scene has no physics world
+	PhysicsEngine2D* Physics(Scene& scene) { return scene.GetSystem<PhysicsSystem>().GetEngine(); }
 }
 
-void RigidBody2DComponent::ApplyImpulseAtPoint(Vector2f impulse, Vector2f center)
+void RigidBody2DComponent::ApplyImpulse(Scene& scene, Vector2f impulse)
 {
-	if (runtimeBody)
-		runtimeBody->ApplyLinearImpulse(b2Vec2(impulse.x, impulse.y), b2Vec2(center.x, center.y), true);
+	if (PhysicsEngine2D* physics = Physics(scene))
+		physics->ApplyImpulse(runtimeBody, impulse);
 }
 
-void RigidBody2DComponent::ApplyForce(Vector2f force)
+void RigidBody2DComponent::ApplyImpulseAtPoint(Scene& scene, Vector2f impulse, Vector2f center)
 {
-	if (runtimeBody)
-		runtimeBody->ApplyForce(b2Vec2(force.x, force.y), runtimeBody->GetWorldCenter(), true);
+	if (PhysicsEngine2D* physics = Physics(scene))
+		physics->ApplyImpulse(runtimeBody, impulse, center);
 }
 
-void RigidBody2DComponent::ApplyForceAtPoint(Vector2f force, Vector2f center)
+void RigidBody2DComponent::ApplyForce(Scene& scene, Vector2f force)
 {
-	if (runtimeBody)
-		runtimeBody->ApplyForce(b2Vec2(force.x, force.y), b2Vec2(center.x, center.y), true);
+	if (PhysicsEngine2D* physics = Physics(scene))
+		physics->ApplyForce(runtimeBody, force);
 }
 
-void RigidBody2DComponent::ApplyTorque(float torque)
+void RigidBody2DComponent::ApplyForceAtPoint(Scene& scene, Vector2f force, Vector2f center)
 {
-	if (runtimeBody)
-		runtimeBody->ApplyTorque(torque, true);
+	if (PhysicsEngine2D* physics = Physics(scene))
+		physics->ApplyForce(runtimeBody, force, center);
 }
 
-void RigidBody2DComponent::SetLinearVelocity(Vector2f velocity)
+void RigidBody2DComponent::ApplyTorque(Scene& scene, float torque)
 {
-	if (runtimeBody)
-		runtimeBody->SetLinearVelocity(b2Vec2(velocity.x, velocity.y));
+	if (PhysicsEngine2D* physics = Physics(scene))
+		physics->ApplyTorque(runtimeBody, torque);
 }
 
-Vector2f RigidBody2DComponent::GetLinearVelocity()
+void RigidBody2DComponent::SetLinearVelocity(Scene& scene, Vector2f velocity)
 {
-	// No Box2D body until physics starts, e.g. in OnCreate or just after AddRigidBody2DComponent
-	if (!runtimeBody)
-		return Vector2f(0.0f, 0.0f);
-	const b2Vec2& vel = runtimeBody->GetLinearVelocity();
-	return Vector2f(vel.x, vel.y);
+	if (PhysicsEngine2D* physics = Physics(scene))
+		physics->SetLinearVelocity(runtimeBody, velocity);
 }
 
-void RigidBody2DComponent::SetAngularVelocity(float velocity)
+Vector2f RigidBody2DComponent::GetLinearVelocity(Scene& scene)
 {
-	if (runtimeBody)
-		runtimeBody->SetAngularVelocity(velocity);
+	// No body until physics starts, e.g. in OnCreate or just after AddRigidBody2DComponent
+	PhysicsEngine2D* physics = Physics(scene);
+	return physics ? physics->GetLinearVelocity(runtimeBody) : Vector2f(0.0f, 0.0f);
 }
 
-float RigidBody2DComponent::GetAngularVelocity()
+void RigidBody2DComponent::SetAngularVelocity(Scene& scene, float velocity)
 {
-	if (!runtimeBody)
-		return 0.0f;
-	return runtimeBody->GetAngularVelocity();
+	if (PhysicsEngine2D* physics = Physics(scene))
+		physics->SetAngularVelocity(runtimeBody, velocity);
 }
 
-void RigidBody2DComponent::SetTransform(const Vector2f& position, const float& angle)
+float RigidBody2DComponent::GetAngularVelocity(Scene& scene)
 {
-	if (runtimeBody)
-	{
-		runtimeBody->SetAwake(true);
-		runtimeBody->SetTransform(b2Vec2(position.x, position.y), angle);
-		runtimeBody->SetLinearVelocity(b2Vec2_zero);
-	}
+	PhysicsEngine2D* physics = Physics(scene);
+	return physics ? physics->GetAngularVelocity(runtimeBody) : 0.0f;
 }
 
-void RigidBody2DComponent::GetTransform(Vector2f& position, float& rotation)
+void RigidBody2DComponent::SetTransform(Scene& scene, const Vector2f& position, const float& angle)
 {
-	if (runtimeBody)
-	{
-		position = { (float)runtimeBody->GetPosition().x, (float)runtimeBody->GetPosition().y };
-		rotation = (float)runtimeBody->GetAngle();
-	}
+	if (PhysicsEngine2D* physics = Physics(scene))
+		physics->TeleportBody(runtimeBody, position, angle);
+}
+
+void RigidBody2DComponent::GetTransform(Scene& scene, Vector2f& position, float& rotation)
+{
+	if (PhysicsEngine2D* physics = Physics(scene))
+		physics->GetBodyTransform(runtimeBody, position, rotation);
 }
 
 namespace RigidBody2DComponentReflection
 {
 	bool IsDynamic(const RigidBody2DComponent& c) { return c.type == RigidBody2DComponent::BodyType::DYNAMIC; }
 
-	void ApplyToBody(Entity, RigidBody2DComponent& c) { PhysicsEngine2D::ApplyRigidBodySettings(c); }
+	void ApplyToBody(Entity entity, RigidBody2DComponent& c) { entity.GetScene()->GetSystem<PhysicsSystem>().ApplyRigidBodySettings(c); }
 }
 
 namespace RigidBody2DComponentReflection
 {
 	REFLECT_LUA_BEGIN(RigidBody2DComponent)
-		REFLECT_LUA_FUNCTION(ApplyImpulse, "Apply an instant change in momentum at the body's centre")
-		REFLECT_LUA_FUNCTION(ApplyImpulseAtPoint, "Apply an instant change in momentum at a world-space point")
-		REFLECT_LUA_FUNCTION(ApplyForce, "Apply a force at the body's centre for this physics step")
-		REFLECT_LUA_FUNCTION(ApplyForceAtPoint, "Apply a force at a world-space point for this physics step")
-		REFLECT_LUA_FUNCTION(ApplyTorque, "Apply a rotational force for this physics step")
-		REFLECT_LUA_FUNCTION(GetLinearVelocity, "Get the body's velocity")
-		REFLECT_LUA_FUNCTION(SetLinearVelocity, "Set the body's velocity")
-		REFLECT_LUA_FUNCTION(GetAngularVelocity, "Get the body's spin speed, in radians per second")
-		REFLECT_LUA_FUNCTION(SetAngularVelocity, "Set the body's spin speed, in radians per second")
-		REFLECT_LUA_FUNCTION(SetTransform, "Teleport the body to a position and angle (radians)")
-		REFLECT_LUA_FUNCTION_CUSTOM("GetTransform", "Get the body's position and angle (radians) as two return values", [](Self& c) {
+		REFLECT_LUA_SCENE_FUNCTION(ApplyImpulse, "Apply an instant change in momentum at the body's centre")
+		REFLECT_LUA_SCENE_FUNCTION(ApplyImpulseAtPoint, "Apply an instant change in momentum at a world-space point")
+		REFLECT_LUA_SCENE_FUNCTION(ApplyForce, "Apply a force at the body's centre for this physics step")
+		REFLECT_LUA_SCENE_FUNCTION(ApplyForceAtPoint, "Apply a force at a world-space point for this physics step")
+		REFLECT_LUA_SCENE_FUNCTION(ApplyTorque, "Apply a rotational force for this physics step")
+		REFLECT_LUA_SCENE_FUNCTION(GetLinearVelocity, "Get the body's velocity")
+		REFLECT_LUA_SCENE_FUNCTION(SetLinearVelocity, "Set the body's velocity")
+		REFLECT_LUA_SCENE_FUNCTION(GetAngularVelocity, "Get the body's spin speed, in radians per second")
+		REFLECT_LUA_SCENE_FUNCTION(SetAngularVelocity, "Set the body's spin speed, in radians per second")
+		REFLECT_LUA_SCENE_FUNCTION(SetTransform, "Teleport the body to a position and angle (radians)")
+		REFLECT_LUA_SCENE_FUNCTION_CUSTOM("GetTransform", "Get the body's position and angle (radians) as two return values", [](Self& c, Scene& scene) {
 			Vector2f position;
 			float rotation = 0.0f;
-			c.GetTransform(position, rotation);
+			c.GetTransform(scene, position, rotation);
 			return std::make_tuple(position, rotation);
 		})
 	REFLECT_LUA_END()

@@ -42,7 +42,7 @@ public:
 	void OnPhysicsComponentRemoved(entt::registry& registry, entt::entity entity);
 
 	// Copies a rigid body's type, damping and gravity scale to its Box2D body
-	static void ApplyRigidBodySettings(RigidBody2DComponent& rigidBodyComp);
+	void ApplyRigidBodySettings(RigidBody2DComponent& rigidBodyComp);
 	// Recreates an entity's body and fixtures from its components, keeping its velocity
 	void RebuildBody(Entity entity);
 	// Replaces an entity's weld joint with one made from its component as it is now
@@ -54,6 +54,22 @@ public:
 	std::vector<HitResult2D> MultiRayCast2D(Vector2f begin, Vector2f end);
 	std::vector<Entity> QueryPoint(Vector2f point);
 	void ShowDebugDraw(bool show);
+
+	// Each does nothing, or gives zero, for a null or stale handle
+	void ApplyImpulse(const PhysicsBodyHandle& handle, Vector2f impulse);
+	void ApplyImpulse(const PhysicsBodyHandle& handle, Vector2f impulse, Vector2f point);
+	void ApplyForce(const PhysicsBodyHandle& handle, Vector2f force);
+	void ApplyForce(const PhysicsBodyHandle& handle, Vector2f force, Vector2f point);
+	void ApplyTorque(const PhysicsBodyHandle& handle, float torque);
+	void SetLinearVelocity(const PhysicsBodyHandle& handle, Vector2f velocity);
+	Vector2f GetLinearVelocity(const PhysicsBodyHandle& handle) const;
+	void SetAngularVelocity(const PhysicsBodyHandle& handle, float velocity);
+	float GetAngularVelocity(const PhysicsBodyHandle& handle) const;
+	// Wakes the body, moves it there and stops it
+	void TeleportBody(const PhysicsBodyHandle& handle, Vector2f position, float angle);
+	void SetBodyTransform(const PhysicsBodyHandle& handle, Vector2f position, float angle);
+	// Leaves position and angle as they are, and returns false, without a body
+	bool GetBodyTransform(const PhysicsBodyHandle& handle, Vector2f& position, float& angle) const;
 
 	// Null for a null or stale handle
 	b2Body* GetBody(const PhysicsBodyHandle& handle) const { return m_Bodies.Get(handle); }
