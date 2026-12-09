@@ -78,6 +78,6 @@ void ScriptSystem::OnFixedUpdate()
 		{
 			luaScriptComp.Create(Entity{ entity, &m_Scene });
 			luaScriptComp.OnFixedUpdate();
-			physics.DispatchContacts(luaScriptComp);
+			physics.DispatchContacts(Entity{ entity, &m_Scene }, luaScriptComp);
 		});
 }

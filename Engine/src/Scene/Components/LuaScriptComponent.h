@@ -1,7 +1,6 @@
 #pragma once
 
 #include "sol/forward.hpp"
-#include <vector>
 #include <filesystem>
 #include <string>
 
@@ -10,8 +9,6 @@
 #include "math/Vector2f.h"
 
 class Entity;
-class PhysicsEngine2D;
-class b2Fixture;
 class LuaScript;
 namespace Lua { class CoroutineScheduler; }
 
@@ -58,18 +55,9 @@ struct LuaScriptComponent
 
 	bool IsContactListener();
 
-	const std::vector<b2Fixture*>& GetFixtures() const { return m_Fixtures; }
-	void ClearFixtures() { m_Fixtures.clear(); }
-	//const std::vector<b2Fixture*>& GetContacts() const { return m_Contacts; }
-
 	static void Describe(Reflection::Builder<LuaScriptComponent>& c);
 
 private:
-
-	friend PhysicsEngine2D;
-
-	std::vector<b2Fixture*> m_Fixtures;
-
 	Ref<sol::environment> m_SolEnvironment;
 	Ref<sol::protected_function> m_OnCreateFunc;
 	Ref<sol::protected_function> m_OnDestroyFunc;

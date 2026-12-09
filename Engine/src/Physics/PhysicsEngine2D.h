@@ -1,6 +1,7 @@
 #pragma once
 #include "Core/core.h"
 #include "EnTT/entt.hpp"
+#include "Physics/Contact2D.h"
 #include "Physics/PhysicsHandle.h"
 #include "Physics/PhysicsTable.h"
 #include "math/Vector2f.h"
@@ -12,11 +13,12 @@ class Entity;
 struct RigidBody2DComponent;
 class Scene;
 class b2Body;
-class b2World;
+class b2ContactListener;
 class b2Draw;
 class b2DestructionListener;
+class b2Fixture;
 class b2Joint;
-class ContactListener2D;
+class b2World;
 struct HitResult2D;
 
 class PhysicsEngine2D
@@ -30,7 +32,7 @@ public:
 	void OnRender();
 
 	void RemoveOldContacts();
-	ContactListener2D* GetContactListener() { return m_ContactListener.get(); }
+	ContactMap2D& GetContacts() { return m_Contacts; }
 
 	// Creates the bodies and joints for an entity and everything below it
 	void InitializeEntity(Entity root);
@@ -76,6 +78,9 @@ public:
 	b2Joint* GetJoint(const PhysicsJointHandle& handle) const { return m_Joints.Get(handle); }
 	bool IsValid(const PhysicsBodyHandle& handle) const { return GetBody(handle) != nullptr; }
 	bool IsValid(const PhysicsJointHandle& handle) const { return GetJoint(handle) != nullptr; }
+	// The entity a fixture belongs to
+	entt::entity GetShapeEntity(const b2Fixture* fixture) const;
+
 	// Live bodies and joints, counting the static body welds attach to when they have no target
 	uint32_t GetBodyCount() const { return m_Bodies.Size(); }
 	uint32_t GetJointCount() const { return m_Joints.Size(); }
@@ -91,18 +96,25 @@ private:
 	// Box2D destroyed the joint with one of its bodies
 	void OnJointDestroyed(b2Joint* joint);
 
+	// Each fixture's user data is its index in the shape table
+	uint32_t AddShape(entt::entity entity, uint32_t order, bool reportsContacts);
+	ContactShape GetShape(const b2Fixture* fixture) const;
+	void RemoveShapes(const std::vector<uint32_t>& ids);
 
 	void InitializeBody(Entity entity);
 	// Welds to the connected entity's body, or the parent's, or the world; warns and makes none if the connected entity
 	// is missing, is the entity itself or has no body
 	void CreateWeldJoint(Entity entity);
 
-	// Declared before the world so it outlives it
+	// Declared before the world so they outlive it
 	Scope<b2DestructionListener> m_DestructionListener = nullptr;
+	Scope<b2ContactListener> m_ContactListener = nullptr;
+	ContactMap2D m_Contacts;
+	std::vector<ContactShape> m_Shapes;
+	std::vector<uint32_t> m_FreeShapes;
+
 	Scope<b2World> m_Box2DWorld = nullptr;
 	Scope<b2Draw> m_Box2DDraw = nullptr;
-
-	Scope<ContactListener2D> m_ContactListener = nullptr;
 
 	Scene* m_Scene;
 
@@ -116,6 +128,7 @@ private:
 	PhysicsTable<PhysicsJointHandle, b2Joint> m_Joints;
 
 	friend class WeldJointDestructionListener;
+	friend class ContactListener;
 
 	// Entities whose body was destroyed because a physics component was removed; rebuilt next step
 	std::vector<entt::entity> m_PendingInitialize;

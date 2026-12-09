@@ -1,6 +1,5 @@
 #include "PhysicsEngine2D.h"
 #include "HitResult2D.h"
-#include "Contact2D.h"
 
 #include "Scene/Entity.h"
 #include "Scene/SceneGraph.h"
@@ -13,6 +12,7 @@
 #include "Scene/Components/LuaScriptComponent.h"
 #include "Scene/Components/HierarchyComponent.h"
 #include "Scene/Components/WeldJoint2DComponent.h"
+#include "Scene/Scene.h"
 #include "box2d/box2d.h"
 #include "Physics/Box2DDebugDraw.h"
 #include "Math/Triangulation.h"
@@ -21,7 +21,7 @@
 #include "Asset/Tileset.h"
 #include "Logging/Logger.h"
 #include "Scene/Components/TransformComponent.h"
-#include "Scene/SceneManager.h"
+#include "Core/Application.h"
 #include "math/Matrix.h"
 #include "math/Vector3f.h"
 
@@ -29,6 +29,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
+#include <map>
+#include <vector>
 
 #define COLLIDER_COMPONENTS	\
 BoxCollider2DComponent,		\
@@ -127,7 +129,7 @@ static Pose2D GetWorldPose(entt::registry& registry, entt::entity entity)
 	return { world.ExtractTranslation(), angle, Vector2f(scaleX, scaleY) };
 }
 
-// Forget an entity's destroyed body and its fixtures
+// Forget an entity's destroyed body
 static void ClearBodyPointers(entt::registry& registry, entt::entity entity)
 {
 	if (RigidBody2DComponent* comp = registry.try_get<RigidBody2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
@@ -136,7 +138,6 @@ static void ClearBodyPointers(entt::registry& registry, entt::entity entity)
 	if (PolygonCollider2DComponent* comp = registry.try_get<PolygonCollider2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
 	if (CapsuleCollider2DComponent* comp = registry.try_get<CapsuleCollider2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
 	if (TilemapComponent* comp = registry.try_get<TilemapComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
-	if (LuaScriptComponent* comp = registry.try_get<LuaScriptComponent>(entity)) comp->ClearFixtures();
 }
 
 #define PHYSICS_BODY_COMPONENTS RigidBody2DComponent, BoxCollider2DComponent, CircleCollider2DComponent, PolygonCollider2DComponent, CapsuleCollider2DComponent, TilemapComponent
@@ -152,6 +153,48 @@ static void DisconnectRemoval(entt::registry& registry, PhysicsEngine2D& engine)
 {
 	(registry.on_destroy<Component>().template disconnect<&PhysicsEngine2D::OnPhysicsComponentRemoved>(engine), ...);
 }
+
+// Keeps the contact map up to date as Box2D's contacts begin, touch and end
+class ContactListener : public b2ContactListener
+{
+public:
+	explicit ContactListener(PhysicsEngine2D& engine) : m_Engine(engine) {}
+
+	void BeginContact(b2Contact* contact) override
+	{
+		const ContactShape a = m_Engine.GetShape(contact->GetFixtureA());
+		const ContactShape b = m_Engine.GetShape(contact->GetFixtureB());
+		m_Engine.m_Contacts.Begin(a, b);
+		UpdatePoints(a.id, b.id, contact);
+	}
+
+	void EndContact(b2Contact* contact) override
+	{
+		m_Engine.m_Contacts.End(m_Engine.GetShape(contact->GetFixtureA()).id, m_Engine.GetShape(contact->GetFixtureB()).id);
+	}
+
+	void PreSolve(b2Contact* contact, const b2Manifold* oldManifold) override
+	{
+		UpdatePoints(m_Engine.GetShape(contact->GetFixtureA()).id, m_Engine.GetShape(contact->GetFixtureB()).id, contact);
+	}
+
+private:
+	void UpdatePoints(uint32_t shapeA, uint32_t shapeB, b2Contact* contact)
+	{
+		int32 pointCount = contact->GetManifold()->pointCount;
+		if (pointCount == 0)
+			return;
+
+		b2WorldManifold worldManifold;
+		contact->GetWorldManifold(&worldManifold);
+		b2Vec2 point = worldManifold.points[0];
+		if (pointCount > 1)
+			point = 0.5f * (worldManifold.points[0] + worldManifold.points[1]);
+		m_Engine.m_Contacts.Update(shapeA, shapeB, Vector2f(worldManifold.normal.x, worldManifold.normal.y), Vector2f(point.x, point.y));
+	}
+
+	PhysicsEngine2D& m_Engine;
+};
 
 // Box2D destroys a body's joints along with it
 class WeldJointDestructionListener : public b2DestructionListener
@@ -174,7 +217,7 @@ PhysicsEngine2D::PhysicsEngine2D(const Vector2f& gravity, Scene* scene)
 	m_DestructionListener = CreateScope<WeldJointDestructionListener>(*this);
 	m_Box2DWorld->SetDestructionListener(m_DestructionListener.get());
 	ConnectRemoval<PHYSICS_BODY_COMPONENTS>(m_Scene->GetRegistry(), *this);
-	m_ContactListener = CreateScope<ContactListener2D>();
+	m_ContactListener = CreateScope<ContactListener>(*this);
 	m_Box2DWorld->SetContactListener(m_ContactListener.get());
 
 	b2BodyDef worldBodyDef;
@@ -304,7 +347,7 @@ void PhysicsEngine2D::OnRender()
 void PhysicsEngine2D::RemoveOldContacts()
 {
 	PROFILE_FUNCTION();
-	m_ContactListener->RemoveOld();
+	m_Contacts.RemoveEnded();
 }
 
 void PhysicsEngine2D::InitializeEntity(Entity root)
@@ -393,10 +436,15 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		return;
 	}
 
+	// Its script is sent the contacts of shapes made while it listens for them
 	LuaScriptComponent* luaScriptComponent = entity.TryGetComponent<LuaScriptComponent>();
-
-	if (luaScriptComponent && !luaScriptComponent->IsContactListener())
-		luaScriptComponent = nullptr;
+	const bool reportsContacts = luaScriptComponent && luaScriptComponent->IsContactListener();
+	uint32_t shapeOrder = 0;
+	auto createFixture = [&](b2FixtureDef& fixtureDef)
+		{
+			fixtureDef.userData.pointer = AddShape(entity.GetHandle(), shapeOrder++, reportsContacts);
+			body->CreateFixture(&fixtureDef);
+		};
 
 	if (entity.HasComponent<BoxCollider2DComponent>())
 	{
@@ -419,12 +467,8 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		fixtureDef.isSensor = boxColliderComp.isTrigger;
 		SetCollisionFilter(fixtureDef, boxColliderComp.layer, boxColliderComp.mask);
 		SetPhysicsMaterial(fixtureDef, boxColliderComp.physicsMaterial);
-		fixtureDef.userData.pointer = (uintptr_t)entity.GetHandle();
 
-		b2Fixture* fixture = body->CreateFixture(&fixtureDef);
-
-		if (luaScriptComponent)
-			luaScriptComponent->m_Fixtures.push_back(fixture);
+		createFixture(fixtureDef);
 
 		boxColliderComp.runtimeBody = bodyHandle;
 	}
@@ -442,11 +486,8 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		fixtureDef.isSensor = circleColliderComp.isTrigger;
 		SetCollisionFilter(fixtureDef, circleColliderComp.layer, circleColliderComp.mask);
 		SetPhysicsMaterial(fixtureDef, circleColliderComp.physicsMaterial);
-		fixtureDef.userData.pointer = (uintptr_t)entity.GetHandle();
 
-		b2Fixture* fixture = body->CreateFixture(&fixtureDef);
-		if (luaScriptComponent)
-			luaScriptComponent->m_Fixtures.push_back(fixture);
+		createFixture(fixtureDef);
 		circleColliderComp.runtimeBody = bodyHandle;
 	}
 
@@ -475,11 +516,8 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 				SetCollisionFilter(fixtureDef, polygonColliderComp.layer, polygonColliderComp.mask);
 				SetPhysicsMaterial(fixtureDef, polygonColliderComp.physicsMaterial);
 
-				fixtureDef.userData.pointer = (uintptr_t)entity.GetHandle();
 
-				b2Fixture* fixture = body->CreateFixture(&fixtureDef);
-				if (luaScriptComponent)
-					luaScriptComponent->m_Fixtures.push_back(fixture);
+				createFixture(fixtureDef);
 
 				polygonColliderComp.runtimeBody = bodyHandle;
 			}
@@ -503,16 +541,12 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 			topShape.m_p.Set(capsuleColliderComp.offset.x, capsuleColliderComp.offset.y + halfHeight - scaledRadius);
 
 			b2FixtureDef topCircleFixtureDef;
-			topCircleFixtureDef.userData.pointer = (uintptr_t)entity.GetHandle();
 			topCircleFixtureDef.shape = &topShape;
 			topCircleFixtureDef.isSensor = capsuleColliderComp.isTrigger;
 			SetCollisionFilter(topCircleFixtureDef, capsuleColliderComp.layer, capsuleColliderComp.mask);
 
 			SetPhysicsMaterial(topCircleFixtureDef, capsuleColliderComp.physicsMaterial);
-			b2Fixture* fixture = body->CreateFixture(&topCircleFixtureDef);
-
-			if (luaScriptComponent)
-				luaScriptComponent->m_Fixtures.push_back(fixture);
+			createFixture(topCircleFixtureDef);
 
 			if (scaledHeight > diameter)
 			{
@@ -524,12 +558,8 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 				bottomCircleFixtureDef.shape = &bottomShape;
 				bottomCircleFixtureDef.isSensor = capsuleColliderComp.isTrigger;
 				SetCollisionFilter(bottomCircleFixtureDef, capsuleColliderComp.layer, capsuleColliderComp.mask);
-				bottomCircleFixtureDef.userData.pointer = (uintptr_t)entity.GetHandle();
 				SetPhysicsMaterial(bottomCircleFixtureDef, capsuleColliderComp.physicsMaterial);
-				fixture = body->CreateFixture(&bottomCircleFixtureDef);
-
-				if (luaScriptComponent)
-					luaScriptComponent->m_Fixtures.push_back(fixture);
+				createFixture(bottomCircleFixtureDef);
 
 				b2PolygonShape rectShape;
 				rectShape.SetAsBox(scaledRadius, halfHeight - scaledRadius,
@@ -539,12 +569,8 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 				rectFixtureDef.shape = &rectShape;
 				rectFixtureDef.isSensor = capsuleColliderComp.isTrigger;
 				SetCollisionFilter(rectFixtureDef, capsuleColliderComp.layer, capsuleColliderComp.mask);
-				rectFixtureDef.userData.pointer = (uintptr_t)entity.GetHandle();
 				SetPhysicsMaterial(rectFixtureDef, capsuleColliderComp.physicsMaterial);
-				fixture = body->CreateFixture(&rectFixtureDef);
-
-				if (luaScriptComponent)
-					luaScriptComponent->m_Fixtures.push_back(fixture);
+				createFixture(rectFixtureDef);
 			}
 		}
 		else
@@ -563,13 +589,9 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 			topCircleFixtureDef.shape = &topShape;
 			topCircleFixtureDef.isSensor = capsuleColliderComp.isTrigger;
 			SetCollisionFilter(topCircleFixtureDef, capsuleColliderComp.layer, capsuleColliderComp.mask);
-			topCircleFixtureDef.userData.pointer = (uintptr_t)entity.GetHandle();
 
 			SetPhysicsMaterial(topCircleFixtureDef, capsuleColliderComp.physicsMaterial);
-			b2Fixture* fixture = body->CreateFixture(&topCircleFixtureDef);
-
-			if (luaScriptComponent)
-				luaScriptComponent->m_Fixtures.push_back(fixture);
+			createFixture(topCircleFixtureDef);
 
 			if (scaledHeight - diameter > 0)
 			{
@@ -581,12 +603,8 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 				bottomCircleFixtureDef.shape = &bottomShape;
 				bottomCircleFixtureDef.isSensor = capsuleColliderComp.isTrigger;
 				SetCollisionFilter(bottomCircleFixtureDef, capsuleColliderComp.layer, capsuleColliderComp.mask);
-				bottomCircleFixtureDef.userData.pointer = (uintptr_t)entity.GetHandle();
 				SetPhysicsMaterial(bottomCircleFixtureDef, capsuleColliderComp.physicsMaterial);
-				fixture = body->CreateFixture(&bottomCircleFixtureDef);
-
-				if (luaScriptComponent)
-					luaScriptComponent->m_Fixtures.push_back(fixture);
+				createFixture(bottomCircleFixtureDef);
 
 				b2PolygonShape rectShape;
 				rectShape.SetAsBox(halfHeight - scaledRadius, scaledRadius,
@@ -596,12 +614,8 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 				rectFixtureDef.shape = &rectShape;
 				rectFixtureDef.isSensor = capsuleColliderComp.isTrigger;
 				SetCollisionFilter(rectFixtureDef, capsuleColliderComp.layer, capsuleColliderComp.mask);
-				rectFixtureDef.userData.pointer = (uintptr_t)entity.GetHandle();
 				SetPhysicsMaterial(rectFixtureDef, capsuleColliderComp.physicsMaterial);
-				fixture = body->CreateFixture(&rectFixtureDef);
-
-				if (luaScriptComponent)
-					luaScriptComponent->m_Fixtures.push_back(fixture);
+				createFixture(rectFixtureDef);
 			}
 		}
 	}
@@ -656,11 +670,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 			fixtureDef.density = defaultPhysicsMaterial->GetDensity();
 			fixtureDef.friction = defaultPhysicsMaterial->GetFriction();
 			fixtureDef.restitution = defaultPhysicsMaterial->GetRestitution();
-			fixtureDef.userData.pointer = (uintptr_t)entity.GetHandle();
-			b2Fixture* fixture = body->CreateFixture(&fixtureDef);
-
-			if (luaScriptComponent)
-				luaScriptComponent->m_Fixtures.push_back(fixture);
+			createFixture(fixtureDef);
 		};
 
 		if (tilemapComp->orientation == TilemapComponent::Orientation::orthogonal || isometric || hexagonal)
@@ -844,48 +854,107 @@ void PhysicsEngine2D::SetGravity(Vector2f gravity)
 	m_Box2DWorld->SetGravity(b2Vec2(gravity.x, gravity.y));
 }
 
-HitResult2D PhysicsEngine2D::RayCast(Vector2f begin, Vector2f end)
-{
-	PROFILE_FUNCTION();
-	HitResult2D callback;
-	m_Box2DWorld->RayCast(&callback, b2Vec2(begin.x, begin.y), b2Vec2(end.x, end.y));
-
-	return callback;
-}
-
-std::vector<HitResult2D> PhysicsEngine2D::MultiRayCast2D(Vector2f begin, Vector2f end)
-{
-	PROFILE_FUNCTION();
-	RayCastMultipleCallback callback;
-	m_Box2DWorld->RayCast(&callback, b2Vec2(begin.x, begin.y), b2Vec2(end.x, end.y));
-
-	return callback.GetHitResults();
-}
-
 namespace
 {
+	// The nearest fixture whose entity still exists
+	class RayCastClosestCallback : public b2RayCastCallback
+	{
+	public:
+		RayCastClosestCallback(const PhysicsEngine2D& engine, Scene* scene) : m_Engine(engine), m_Scene(scene) {}
+
+		float ReportFixture(b2Fixture* fixture, const b2Vec2& point, const b2Vec2& normal, float fraction) override
+		{
+			entt::entity handle = m_Engine.GetShapeEntity(fixture);
+			// Ignore bodies whose entity no longer exists and keep casting
+			if (!m_Scene->GetRegistry().valid(handle))
+				return -1.0f;
+
+			m_Result.hit = true;
+			m_Result.entity = Entity(handle, m_Scene);
+			m_Result.hitPoint = Vector2f(point.x, point.y);
+			m_Result.hitNormal = Vector2f(normal.x, normal.y);
+			return fraction;
+		}
+
+		const HitResult2D& GetResult() const { return m_Result; }
+
+	private:
+		const PhysicsEngine2D& m_Engine;
+		Scene* m_Scene;
+		HitResult2D m_Result;
+	};
+
+	// Every fixture on the ray whose entity still exists, nearest first
+	class RayCastMultipleCallback : public b2RayCastCallback
+	{
+	public:
+		RayCastMultipleCallback(const PhysicsEngine2D& engine, Scene* scene) : m_Engine(engine), m_Scene(scene) {}
+
+		float ReportFixture(b2Fixture* fixture, const b2Vec2& point, const b2Vec2& normal, float fraction) override
+		{
+			RayCastClosestCallback single(m_Engine, m_Scene);
+			single.ReportFixture(fixture, point, normal, fraction);
+			if (!single.GetResult().hit)
+				return -1.0f;
+
+			m_Hits[fraction] = single.GetResult();
+			return 1.0f;
+		}
+
+		std::vector<HitResult2D> GetHitResults() const
+		{
+			std::vector<HitResult2D> results;
+			for (const auto& [_, result] : m_Hits)
+				results.push_back(result);
+			return results;
+		}
+
+	private:
+		const PhysicsEngine2D& m_Engine;
+		Scene* m_Scene;
+		std::map<float, HitResult2D> m_Hits;
+	};
+
 	class QueryPointCallback : public b2QueryCallback
 	{
 	public:
-		QueryPointCallback(const b2Vec2& point) : m_Point(point) {}
+		QueryPointCallback(const PhysicsEngine2D& engine, Scene* scene, const b2Vec2& point) : m_Engine(engine), m_Scene(scene), m_Point(point) {}
 
 		// QueryAABB only narrows candidates by each fixture's (padded) broad-phase AABB - TestPoint
 		// against the actual shape is what makes this an exact point-in-shape query.
 		bool ReportFixture(b2Fixture* fixture) override
 		{
-			entt::entity entity = (entt::entity)fixture->GetUserData().pointer;
+			entt::entity entity = m_Engine.GetShapeEntity(fixture);
 			// Skip bodies whose entity no longer exists
-			if (fixture->TestPoint(m_Point) && SceneManager::CurrentScene()->GetRegistry().valid(entity))
-				m_Entities.push_back(Entity(entity, SceneManager::CurrentScene()));
+			if (fixture->TestPoint(m_Point) && m_Scene->GetRegistry().valid(entity))
+				m_Entities.push_back(Entity(entity, m_Scene));
 			return true;
 		}
 
 		std::vector<Entity>& GetEntities() { return m_Entities; }
 
 	private:
+		const PhysicsEngine2D& m_Engine;
+		Scene* m_Scene;
 		b2Vec2 m_Point;
 		std::vector<Entity> m_Entities;
 	};
+}
+
+HitResult2D PhysicsEngine2D::RayCast(Vector2f begin, Vector2f end)
+{
+	PROFILE_FUNCTION();
+	RayCastClosestCallback callback(*this, m_Scene);
+	m_Box2DWorld->RayCast(&callback, b2Vec2(begin.x, begin.y), b2Vec2(end.x, end.y));
+	return callback.GetResult();
+}
+
+std::vector<HitResult2D> PhysicsEngine2D::MultiRayCast2D(Vector2f begin, Vector2f end)
+{
+	PROFILE_FUNCTION();
+	RayCastMultipleCallback callback(*this, m_Scene);
+	m_Box2DWorld->RayCast(&callback, b2Vec2(begin.x, begin.y), b2Vec2(end.x, end.y));
+	return callback.GetHitResults();
 }
 
 std::vector<Entity> PhysicsEngine2D::QueryPoint(Vector2f point)
@@ -897,7 +966,7 @@ std::vector<Entity> PhysicsEngine2D::QueryPoint(Vector2f point)
 	aabb.lowerBound = b2Point;
 	aabb.upperBound = b2Point;
 
-	QueryPointCallback callback(b2Point);
+	QueryPointCallback callback(*this, m_Scene, b2Point);
 	m_Box2DWorld->QueryAABB(&callback, aabb);
 
 	return callback.GetEntities();
@@ -932,9 +1001,14 @@ PhysicsBodyHandle PhysicsEngine2D::GetHandle(const b2Body* body) const
 
 void PhysicsEngine2D::DestroyBody(b2Body* body)
 {
-	m_ContactListener->OnBodyDestroyed(body);
-	PhysicsBodyHandle handle = GetHandle(body);
+	const PhysicsBodyHandle handle = GetHandle(body);
+	m_Contacts.OnBodyDestroyed(m_Bodies.GetOwner(handle));
+
+	std::vector<uint32_t> shapes;
+	for (const b2Fixture* fixture = body->GetFixtureList(); fixture; fixture = fixture->GetNext())
+		shapes.push_back((uint32_t)fixture->GetUserData().pointer);
 	m_Box2DWorld->DestroyBody(body);
+	RemoveShapes(shapes);
 	m_Bodies.Remove(handle);
 }
 
@@ -1053,4 +1127,40 @@ bool PhysicsEngine2D::GetBodyTransform(const PhysicsBodyHandle& handle, Vector2f
 	position = Vector2f(body->GetPosition().x, body->GetPosition().y);
 	angle = body->GetAngle();
 	return true;
+}
+
+uint32_t PhysicsEngine2D::AddShape(entt::entity entity, uint32_t order, bool reportsContacts)
+{
+	uint32_t id;
+	if (!m_FreeShapes.empty())
+	{
+		id = m_FreeShapes.back();
+		m_FreeShapes.pop_back();
+	}
+	else
+	{
+		id = (uint32_t)m_Shapes.size();
+		m_Shapes.emplace_back();
+	}
+	m_Shapes[id] = { id, entity, order, reportsContacts };
+	return id;
+}
+
+ContactShape PhysicsEngine2D::GetShape(const b2Fixture* fixture) const
+{
+	return m_Shapes[(uint32_t)fixture->GetUserData().pointer];
+}
+
+entt::entity PhysicsEngine2D::GetShapeEntity(const b2Fixture* fixture) const
+{
+	return GetShape(fixture).entity;
+}
+
+void PhysicsEngine2D::RemoveShapes(const std::vector<uint32_t>& ids)
+{
+	for (uint32_t id : ids)
+	{
+		m_Shapes[id] = ContactShape();
+		m_FreeShapes.push_back(id);
+	}
 }

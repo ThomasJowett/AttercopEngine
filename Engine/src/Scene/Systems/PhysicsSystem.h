@@ -30,8 +30,8 @@ public:
 	// Null unless the scene is running
 	PhysicsEngine2D* GetEngine() { return m_Engine.get(); }
 
-	// Sends the script the contacts on its fixtures: begins it hasn't had, and ends of those that began
-	void DispatchContacts(LuaScriptComponent& script);
+	// Sends the entity's script its contacts: begins it hasn't had, and ends of those that began
+	void DispatchContacts(Entity entity, LuaScriptComponent& script);
 
 	// Recreates the entity's body from its components, if the world has one
 	void RebuildBody(Entity entity);
