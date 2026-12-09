@@ -11,6 +11,7 @@
 
 class Entity;
 struct RigidBody2DComponent;
+struct TransformComponent;
 class Scene;
 class b2Body;
 class b2ContactListener;
@@ -73,7 +74,6 @@ public:
 	float GetAngularVelocity(const PhysicsBodyHandle& handle) const;
 	// Wakes the body, moves it there and stops it
 	void TeleportBody(const PhysicsBodyHandle& handle, Vector2f position, float angle);
-	void SetBodyTransform(const PhysicsBodyHandle& handle, Vector2f position, float angle);
 	// Leaves position and angle as they are, and returns false, without a body
 	bool GetBodyTransform(const PhysicsBodyHandle& handle, Vector2f& position, float& angle) const;
 
@@ -90,6 +90,19 @@ public:
 	uint32_t GetJointCount() const { return m_Joints.Size(); }
 
 private:
+	// What the world knows about each body, by its handle's index
+	struct BodyState
+	{
+		entt::entity entity = entt::null;
+		// The transform's version when the world last wrote it or pushed it to the body
+		uint32_t transformVersion = 0;
+	};
+
+	// Moves each body whose transform changed since the world last wrote or pushed it, waking it and what it touches
+	void PushMovedTransforms();
+	// Remembers the transform's version, so the world's own write isn't taken as a move
+	void RecordTransform(const PhysicsBodyHandle& handle, const TransformComponent& transformComp);
+
 	PhysicsBodyHandle AddBody(b2Body* body, entt::entity owner);
 	PhysicsBodyHandle GetHandle(const b2Body* body) const;
 	// Ends the body's contacts, then destroys it along with its fixtures and joints
@@ -130,6 +143,7 @@ private:
 
 	PhysicsTable<PhysicsBodyHandle, b2Body> m_Bodies;
 	PhysicsTable<PhysicsJointHandle, b2Joint> m_Joints;
+	std::vector<BodyState> m_BodyStates;
 
 	friend class WeldJointDestructionListener;
 	friend class ContactListener;

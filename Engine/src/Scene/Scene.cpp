@@ -85,10 +85,10 @@ Scene::Scene(const std::filesystem::path& filepath)
 	m_UpdateOrder = { animation.get(), scripts.get(), behaviourTrees.get(), stateMachines.get(), audio.get() };
 
 	// Each fixed step:
-	//   physics          steps Box2D and reads the bodies' poses back
+	//   physics          pushes the transforms that moved, steps Box2D and reads the bodies' poses back
 	//   worldTransforms  so scripts see the new poses in world space
 	//   scripts          OnFixedUpdate, with this step's contacts
-	//   physicsSync      drops ended contacts, then moves the bodies to the transforms scripts set
+	//   physicsSync      drops ended contacts
 	m_FixedUpdateOrder = { physics.get(), worldTransforms.get(), scripts.get(), physicsSync.get() };
 }
 

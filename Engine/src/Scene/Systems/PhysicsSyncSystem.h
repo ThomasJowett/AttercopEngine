@@ -4,7 +4,7 @@
 
 class Scene;
 
-// Ends each fixed step: drops the contacts that ended, then moves every Box2D body to its transform
+// Ends each fixed step: drops the contacts that ended, once scripts have had them
 class PhysicsSyncSystem : public SceneSystem
 {
 public:

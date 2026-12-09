@@ -268,6 +268,7 @@ void PhysicsEngine2D::OnPhysicsComponentRemoved(entt::registry& registry, entt::
 void PhysicsEngine2D::OnFixedUpdate()
 {
 	PROFILE_FUNCTION();
+	PushMovedTransforms();
 	m_Box2DWorld->Step(Application::Get().GetFixedUpdateInterval(), m_VelocityIterations, m_PositionIterations);
 
 	// Rebuild bodies from whatever physics components remain after one was removed
@@ -295,7 +296,42 @@ void PhysicsEngine2D::OnFixedUpdate()
 			const b2Vec2& position = body->GetPosition();
 			transformComp.SetPosition(Vector3f(position.x, position.y, transformComp.GetPosition().z));
 			transformComp.SetAngle2D((float)body->GetAngle());
+			RecordTransform(rigidBodyComp.runtimeBody, transformComp);
 		});
+}
+
+void PhysicsEngine2D::PushMovedTransforms()
+{
+	PROFILE_FUNCTION();
+	entt::registry& registry = m_Scene->GetRegistry();
+	for (uint32_t index = 0; index < (uint32_t)m_BodyStates.size(); ++index)
+	{
+		BodyState& state = m_BodyStates[index];
+		if (state.entity == entt::null)
+			continue;
+		const TransformComponent* transformComp = registry.try_get<TransformComponent>(state.entity);
+		if (!transformComp || transformComp->GetVersion() == state.transformVersion)
+			continue;
+		state.transformVersion = transformComp->GetVersion();
+
+		b2Body* body = m_Bodies.Get(m_Bodies.At(index));
+		const b2Vec2 position(transformComp->GetPosition().x, transformComp->GetPosition().y);
+		const float angle = transformComp->GetAngle2D();
+		if (!body || (body->GetPosition() == position && body->GetAngle() == angle))
+			continue;
+
+		// Keeps its velocity
+		body->SetTransform(position, angle);
+		body->SetAwake(true);
+		for (b2ContactEdge* edge = body->GetContactList(); edge; edge = edge->next)
+			edge->other->SetAwake(true);
+	}
+}
+
+void PhysicsEngine2D::RecordTransform(const PhysicsBodyHandle& handle, const TransformComponent& transformComp)
+{
+	if (GetBody(handle))
+		m_BodyStates[handle.index].transformVersion = transformComp.GetVersion();
 }
 
 void PhysicsEngine2D::ApplyRigidBodySettings(RigidBody2DComponent& rigidBodyComp)
@@ -995,6 +1031,15 @@ PhysicsBodyHandle PhysicsEngine2D::AddBody(b2Body* body, entt::entity owner)
 {
 	PhysicsBodyHandle handle = m_Bodies.Add(body, owner);
 	body->GetUserData().pointer = handle.index;
+
+	if (m_BodyStates.size() <= handle.index)
+		m_BodyStates.resize(handle.index + 1);
+	BodyState& state = m_BodyStates[handle.index];
+	state = BodyState();
+	state.entity = owner;
+	if (owner != entt::null)
+		if (const TransformComponent* transformComp = m_Scene->GetRegistry().try_get<TransformComponent>(owner))
+			state.transformVersion = transformComp->GetVersion();
 	return handle;
 }
 
@@ -1013,6 +1058,7 @@ void PhysicsEngine2D::DestroyBody(b2Body* body)
 		shapes.push_back((uint32_t)fixture->GetUserData().pointer);
 	m_Box2DWorld->DestroyBody(body);
 	RemoveShapes(shapes);
+	m_BodyStates[handle.index] = BodyState();
 	m_Bodies.Remove(handle);
 }
 
@@ -1115,12 +1161,6 @@ void PhysicsEngine2D::TeleportBody(const PhysicsBodyHandle& handle, Vector2f pos
 		body->SetTransform(b2Vec2(position.x, position.y), angle);
 		body->SetLinearVelocity(b2Vec2_zero);
 	}
-}
-
-void PhysicsEngine2D::SetBodyTransform(const PhysicsBodyHandle& handle, Vector2f position, float angle)
-{
-	if (b2Body* body = GetBody(handle))
-		body->SetTransform(b2Vec2(position.x, position.y), angle);
 }
 
 bool PhysicsEngine2D::GetBodyTransform(const PhysicsBodyHandle& handle, Vector2f& position, float& angle) const
