@@ -24,8 +24,12 @@ struct HitResult2D;
 class PhysicsEngine2D
 {
 public:
+	// An empty world
 	PhysicsEngine2D(const Vector2f& gravity, Scene* scene);
 	~PhysicsEngine2D();
+
+	// Creates the bodies and joints for every entity in the scene
+	void InitializeScene();
 	b2World* GetWorld() { return m_Box2DWorld.get(); }
 
 	void OnFixedUpdate();
