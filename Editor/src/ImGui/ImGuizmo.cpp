@@ -941,10 +941,11 @@ namespace IMGUIZMO_NAMESPACE
    static bool IsHoveringWindow()
    {
       ImGuiContext& g = *ImGui::GetCurrentContext();
-      ImGuiWindow* window = ImGui::FindWindowByName(gContext.mDrawList->_OwnerName);
+      // The draw list's owner name is freed when the window's title grows, so the given window is used when there is one
+      ImGuiWindow* window = gContext.mAlternativeWindow ? gContext.mAlternativeWindow : ImGui::FindWindowByName(gContext.mDrawList->_OwnerName);
+      if (window == nullptr)
+         return false;
       if (g.HoveredWindow == window)   // Mouse hovering drawlist window
-         return true;
-      if (gContext.mAlternativeWindow != nullptr && g.HoveredWindow == gContext.mAlternativeWindow)
          return true;
       if (g.HoveredWindow != NULL)     // Any other window is hovered
          return false;
