@@ -1,7 +1,8 @@
 #pragma once
 #include "Core/core.h"
-#include "Contact2D.h"
-#include "box2d/box2d.h"
+#include "EnTT/entt.hpp"
+#include "Physics/PhysicsHandle.h"
+#include "Physics/PhysicsTable.h"
 #include "math/Vector2f.h"
 
 #include <cstdint>
@@ -10,9 +11,12 @@
 class Entity;
 struct RigidBody2DComponent;
 class Scene;
+class b2Body;
 class b2World;
 class b2Draw;
 class b2DestructionListener;
+class b2Joint;
+class ContactListener2D;
 struct HitResult2D;
 
 class PhysicsEngine2D
@@ -51,8 +55,27 @@ public:
 	std::vector<Entity> QueryPoint(Vector2f point);
 	void ShowDebugDraw(bool show);
 
+	// Null for a null or stale handle
+	b2Body* GetBody(const PhysicsBodyHandle& handle) const { return m_Bodies.Get(handle); }
+	b2Joint* GetJoint(const PhysicsJointHandle& handle) const { return m_Joints.Get(handle); }
+	bool IsValid(const PhysicsBodyHandle& handle) const { return GetBody(handle) != nullptr; }
+	bool IsValid(const PhysicsJointHandle& handle) const { return GetJoint(handle) != nullptr; }
+	// Live bodies and joints, counting the static body welds attach to when they have no target
+	uint32_t GetBodyCount() const { return m_Bodies.Size(); }
+	uint32_t GetJointCount() const { return m_Joints.Size(); }
 
 private:
+	PhysicsBodyHandle AddBody(b2Body* body, entt::entity owner);
+	PhysicsBodyHandle GetHandle(const b2Body* body) const;
+	// Ends the body's contacts, then destroys it along with its fixtures and joints
+	void DestroyBody(b2Body* body);
+	PhysicsJointHandle AddJoint(b2Joint* joint, entt::entity owner);
+	PhysicsJointHandle GetHandle(const b2Joint* joint) const;
+	void DestroyJoint(const PhysicsJointHandle& handle);
+	// Box2D destroyed the joint with one of its bodies
+	void OnJointDestroyed(b2Joint* joint);
+
+
 	void InitializeBody(Entity entity);
 	// Welds to the connected entity's body, or the parent's, or the world; warns and makes none if the connected entity
 	// is missing, is the entity itself or has no body
@@ -71,6 +94,11 @@ private:
 	const int32_t m_PositionIterations = 2;
 
 	b2Body* m_WorldBody = nullptr;
+
+	PhysicsTable<PhysicsBodyHandle, b2Body> m_Bodies;
+	PhysicsTable<PhysicsJointHandle, b2Joint> m_Joints;
+
+	friend class WeldJointDestructionListener;
 
 	// Entities whose body was destroyed because a physics component was removed; rebuilt next step
 	std::vector<entt::entity> m_PendingInitialize;

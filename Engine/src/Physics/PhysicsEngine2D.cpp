@@ -147,26 +147,17 @@ static void DisconnectRemoval(entt::registry& registry, PhysicsEngine2D& engine)
 	(registry.on_destroy<Component>().template disconnect<&PhysicsEngine2D::OnPhysicsComponentRemoved>(engine), ...);
 }
 
-// Box2D destroys a body's joints along with it; clear the owning component's pointer so it isn't destroyed twice
+// Box2D destroys a body's joints along with it
 class WeldJointDestructionListener : public b2DestructionListener
 {
 public:
-	explicit WeldJointDestructionListener(Scene* scene) : m_Scene(scene) {}
+	explicit WeldJointDestructionListener(PhysicsEngine2D& engine) : m_Engine(engine) {}
 
-	void SayGoodbye(b2Joint* joint) override
-	{
-		entt::registry& registry = m_Scene->GetRegistry();
-		entt::entity owner = (entt::entity)joint->GetUserData().pointer;
-		if (!registry.valid(owner))
-			return;
-		if (WeldJoint2DComponent* weldJointComp = registry.try_get<WeldJoint2DComponent>(owner); weldJointComp && weldJointComp->joint == joint)
-			weldJointComp->joint = nullptr;
-	}
-
+	void SayGoodbye(b2Joint* joint) override { m_Engine.OnJointDestroyed(joint); }
 	void SayGoodbye(b2Fixture* fixture) override {}
 
 private:
-	Scene* m_Scene;
+	PhysicsEngine2D& m_Engine;
 };
 
 PhysicsEngine2D::PhysicsEngine2D(const Vector2f& gravity, Scene* scene)
@@ -174,7 +165,7 @@ PhysicsEngine2D::PhysicsEngine2D(const Vector2f& gravity, Scene* scene)
 {
 	PROFILE_FUNCTION();
 	m_Box2DWorld = CreateScope<b2World>(b2Vec2(gravity.x, gravity.y));
-	m_DestructionListener = CreateScope<WeldJointDestructionListener>(scene);
+	m_DestructionListener = CreateScope<WeldJointDestructionListener>(*this);
 	m_Box2DWorld->SetDestructionListener(m_DestructionListener.get());
 	ConnectRemoval<PHYSICS_BODY_COMPONENTS>(m_Scene->GetRegistry(), *this);
 	m_ContactListener = CreateScope<ContactListener2D>();
@@ -185,6 +176,7 @@ PhysicsEngine2D::PhysicsEngine2D(const Vector2f& gravity, Scene* scene)
 	worldBodyDef.type = b2_staticBody;
 
 	m_WorldBody = m_Box2DWorld->CreateBody(&worldBodyDef);
+	AddBody(m_WorldBody, entt::null);
 
 	auto& registry = m_Scene->GetRegistry();
 
@@ -215,8 +207,7 @@ void PhysicsEngine2D::OnPhysicsComponentRemoved(entt::registry& registry, entt::
 	if (!body)
 		return;
 
-	m_ContactListener->OnBodyDestroyed(body);
-	m_Box2DWorld->DestroyBody(body);
+	DestroyBody(body);
 	ClearBodyPointers(registry, entity);
 	m_PendingInitialize.push_back(entity);
 }
@@ -283,8 +274,7 @@ void PhysicsEngine2D::RebuildBody(Entity entity)
 	const b2Vec2 linearVelocity = body->GetLinearVelocity();
 	const float angularVelocity = body->GetAngularVelocity();
 
-	m_ContactListener->OnBodyDestroyed(body);
-	m_Box2DWorld->DestroyBody(body);
+	DestroyBody(body);
 	ClearBodyPointers(registry, entity.GetHandle());
 	InitializeBody(entity);
 	CreateWeldJoint(entity);
@@ -371,6 +361,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		}
 
 		body = m_Box2DWorld->CreateBody(&bodyDef);
+		AddBody(body, entity.GetHandle());
 
 		rigidBodyComp->runtimeBody = body;
 	}
@@ -387,6 +378,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		bodyDef.position = b2Vec2(transformComp.GetPosition().x, transformComp.GetPosition().y);
 		bodyDef.angle = transformComp.GetAngle2D();
 		body = m_Box2DWorld->CreateBody(&bodyDef);
+		AddBody(body, entity.GetHandle());
 	}
 	else
 	{
@@ -796,8 +788,9 @@ void PhysicsEngine2D::CreateWeldJoint(Entity entity)
 	jointDef.collideConnected = weldJointComp->collideConnected;
 	jointDef.damping = weldJointComp->damping;
 	jointDef.stiffness = weldJointComp->stiffness;
-	jointDef.userData.pointer = (uintptr_t)entity.GetHandle();
-	weldJointComp->joint = (b2WeldJoint*)m_Box2DWorld->CreateJoint(&jointDef);
+	b2Joint* joint = m_Box2DWorld->CreateJoint(&jointDef);
+	AddJoint(joint, entity.GetHandle());
+	weldJointComp->joint = (b2WeldJoint*)joint;
 }
 
 void PhysicsEngine2D::RebuildWeldJoint(Entity entity)
@@ -807,7 +800,7 @@ void PhysicsEngine2D::RebuildWeldJoint(Entity entity)
 		return;
 	if (weldJointComp->joint)
 	{
-		m_Box2DWorld->DestroyJoint(weldJointComp->joint);
+		DestroyJoint(GetHandle(weldJointComp->joint));
 		weldJointComp->joint = nullptr;
 	}
 	CreateWeldJoint(entity);
@@ -819,8 +812,7 @@ void PhysicsEngine2D::DestroyEntity(Entity entity)
 	entt::registry& registry = m_Scene->GetRegistry();
 	if (b2Body* body = FindBody(registry, entity.GetHandle()))
 	{
-		m_ContactListener->OnBodyDestroyed(body);
-		m_Box2DWorld->DestroyBody(body);
+		DestroyBody(body);
 		// So the component removals that follow don't destroy it again
 		ClearBodyPointers(registry, entity.GetHandle());
 	}
@@ -828,7 +820,7 @@ void PhysicsEngine2D::DestroyEntity(Entity entity)
 	// Null if Box2D already destroyed it with one of its bodies
 	if (WeldJoint2DComponent* weldJointComp = entity.TryGetComponent<WeldJoint2DComponent>(); weldJointComp && weldJointComp->joint)
 	{
-		m_Box2DWorld->DestroyJoint(weldJointComp->joint);
+		DestroyJoint(GetHandle(weldJointComp->joint));
 		weldJointComp->joint = nullptr;
 	}
 }
@@ -916,4 +908,58 @@ void PhysicsEngine2D::ShowDebugDraw(bool show)
 		m_Box2DWorld->SetDebugDraw(nullptr);
 		m_Box2DDraw.reset();
 	}
+}
+
+PhysicsBodyHandle PhysicsEngine2D::AddBody(b2Body* body, entt::entity owner)
+{
+	PhysicsBodyHandle handle = m_Bodies.Add(body, owner);
+	body->GetUserData().pointer = handle.index;
+	return handle;
+}
+
+PhysicsBodyHandle PhysicsEngine2D::GetHandle(const b2Body* body) const
+{
+	return m_Bodies.At((uint32_t)body->GetUserData().pointer);
+}
+
+void PhysicsEngine2D::DestroyBody(b2Body* body)
+{
+	m_ContactListener->OnBodyDestroyed(body);
+	PhysicsBodyHandle handle = GetHandle(body);
+	m_Box2DWorld->DestroyBody(body);
+	m_Bodies.Remove(handle);
+}
+
+PhysicsJointHandle PhysicsEngine2D::AddJoint(b2Joint* joint, entt::entity owner)
+{
+	PhysicsJointHandle handle = m_Joints.Add(joint, owner);
+	joint->GetUserData().pointer = handle.index;
+	return handle;
+}
+
+PhysicsJointHandle PhysicsEngine2D::GetHandle(const b2Joint* joint) const
+{
+	return m_Joints.At((uint32_t)joint->GetUserData().pointer);
+}
+
+void PhysicsEngine2D::DestroyJoint(const PhysicsJointHandle& handle)
+{
+	if (b2Joint* joint = m_Joints.Get(handle))
+	{
+		m_Box2DWorld->DestroyJoint(joint);
+		m_Joints.Remove(handle);
+	}
+}
+
+void PhysicsEngine2D::OnJointDestroyed(b2Joint* joint)
+{
+	PhysicsJointHandle handle = GetHandle(joint);
+	entt::registry& registry = m_Scene->GetRegistry();
+	entt::entity owner = m_Joints.GetOwner(handle);
+	m_Joints.Remove(handle);
+	// So it isn't destroyed twice
+	if (!registry.valid(owner))
+		return;
+	if (WeldJoint2DComponent* weldJointComp = registry.try_get<WeldJoint2DComponent>(owner); weldJointComp && weldJointComp->joint == joint)
+		weldJointComp->joint = nullptr;
 }
