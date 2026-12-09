@@ -112,7 +112,7 @@ TEST_CASE("Each frame the systems run in order: animation, scripts, behaviour tr
 	scene.OnRuntimeStop();
 }
 
-TEST_CASE("Each fixed step the systems run in order: physics, world transforms, scripts, then the push to the bodies")
+TEST_CASE("Each fixed step the systems run in order: physics, world transforms, then scripts, whose moves are pushed next step")
 {
 	LuaManager::Init();
 	Scene scene("");
@@ -138,7 +138,8 @@ TEST_CASE("Each fixed step the systems run in order: physics, world transforms, 
 			bodyY = transform.GetPosition().y;
 			childWorld = child.GetComponent<TransformComponent>().GetWorldPosition();
 			// Without the transform's change hooks, so only the push moves the body
-			transform.SetPosition(Vector3f(3.0f, 20.0f, 0.0f));
+			if (bodyY < 15.0f)
+				transform.SetPosition(Vector3f(3.0f, 20.0f, 0.0f));
 		});
 
 	scene.OnRuntimeStart(false);
@@ -149,12 +150,19 @@ TEST_CASE("Each fixed step the systems run in order: physics, world transforms, 
 	CHECK(bodyY < 10.0f);
 	CHECK(childWorld.x == doctest::Approx(1.0f));
 	CHECK(childWorld.y == doctest::Approx(bodyY));
-	// The push came after the scripts
+	// The script's move waits for the next step
 	Vector2f bodyPosition;
 	float bodyAngle = 0.0f;
-	REQUIRE(scene.GetSystem<PhysicsSystem>().GetEngine()->GetBodyTransform(body.GetComponent<RigidBody2DComponent>().runtimeBody, bodyPosition, bodyAngle));
+	PhysicsEngine2D* physics = scene.GetSystem<PhysicsSystem>().GetEngine();
+	REQUIRE(physics->GetBodyTransform(body.GetComponent<RigidBody2DComponent>().runtimeBody, bodyPosition, bodyAngle));
+	CHECK(bodyPosition.x == 0.0f);
+
+	// Which pushes it before stepping
+	scene.OnFixedUpdate();
+	REQUIRE(physics->GetBodyTransform(body.GetComponent<RigidBody2DComponent>().runtimeBody, bodyPosition, bodyAngle));
 	CHECK(bodyPosition.x == 3.0f);
-	CHECK(bodyPosition.y == 20.0f);
+	CHECK(bodyPosition.y < 20.0f);
+	CHECK(bodyY == bodyPosition.y);
 
 	scene.OnRuntimeStop();
 }
