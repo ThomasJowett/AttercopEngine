@@ -18,7 +18,6 @@
 #include "Selection/SelectionOperations.h"
 #include "Core/core.h"
 #include "Reflection/ComponentType.h"
-#include "box2d/box2d.h"
 #include "sol/sol.hpp"
 
 #include <string>
@@ -602,13 +601,13 @@ TEST_CASE("When Play starts a weld joins its target's body, and a missing target
 	WarningCapture warnings;
 	scene.OnRuntimeStart();
 	const WeldJoint2DComponent& crateWeld = crate.GetComponent<WeldJoint2DComponent>();
-	CHECK(crateWeld.joint != nullptr);
-	CHECK(crateWeld.bodyB == scene.GetSystem<PhysicsSystem>().GetEngine()->GetBody(floor.GetComponent<RigidBody2DComponent>().runtimeBody));
-	CHECK(self.GetComponent<WeldJoint2DComponent>().joint == nullptr);
-	CHECK(lost.GetComponent<WeldJoint2DComponent>().joint == nullptr);
-	CHECK(plain.GetComponent<WeldJoint2DComponent>().joint == nullptr);
+	CHECK(crateWeld.joint);
+	CHECK(crateWeld.bodyB == floor.GetComponent<RigidBody2DComponent>().runtimeBody.Get());
+	CHECK_FALSE(self.GetComponent<WeldJoint2DComponent>().joint);
+	CHECK_FALSE(lost.GetComponent<WeldJoint2DComponent>().joint);
+	CHECK_FALSE(plain.GetComponent<WeldJoint2DComponent>().joint);
 	// Unset, with no parent, still welds to the world
-	CHECK(world.GetComponent<WeldJoint2DComponent>().joint != nullptr);
+	CHECK(world.GetComponent<WeldJoint2DComponent>().joint);
 
 	const std::string text = warnings.Text();
 	CHECK(Contains(text, "Self's Weld Joint 2D is connected to Self itself, so it has no joint"));
@@ -628,24 +627,24 @@ TEST_CASE("Setting the reference during Play rebuilds the joint, warning and mak
 
 	const Reflection::PropertyPath path = *Reflection::PropertyPath::Parse("WeldJoint2D.ConnectedEntity");
 	const WeldJoint2DComponent& weld = crate.GetComponent<WeldJoint2DComponent>();
-	b2Body* floorBody = scene.GetSystem<PhysicsSystem>().GetEngine()->GetBody(floor.GetComponent<RigidBody2DComponent>().runtimeBody);
-	REQUIRE(weld.joint != nullptr);
+	const PhysicsBodyHandle floorBody = floor.GetComponent<RigidBody2DComponent>().runtimeBody;
+	REQUIRE(weld.joint);
 	CHECK(weld.bodyB != floorBody);
 
 	REQUIRE(Reflection::Set(crate, path, EntityReference{ floor.GetID() }, Reflection::ChangeSource::Lua));
-	REQUIRE(weld.joint != nullptr);
+	REQUIRE(weld.joint);
 	CHECK(weld.bodyB == floorBody);
-	CHECK(scene.GetSystem<PhysicsSystem>().GetEngine()->GetWorld()->GetJointCount() == 1);
+	CHECK(scene.GetSystem<PhysicsSystem>().GetEngine()->GetJointCount() == 1);
 
 	WarningCapture warnings;
 	REQUIRE(Reflection::Set(crate, path, EntityReference{ crate.GetID() }, Reflection::ChangeSource::Lua));
-	CHECK(weld.joint == nullptr);
-	CHECK(scene.GetSystem<PhysicsSystem>().GetEngine()->GetWorld()->GetJointCount() == 0);
+	CHECK_FALSE(weld.joint);
+	CHECK(scene.GetSystem<PhysicsSystem>().GetEngine()->GetJointCount() == 0);
 	CHECK(Contains(warnings.Text(), "Crate's Weld Joint 2D is connected to Crate itself, so it has no joint"));
 
 	// Cleared, it welds to the world again
 	REQUIRE(Reflection::Set(crate, path, EntityReference{}, Reflection::ChangeSource::Lua));
-	REQUIRE(weld.joint != nullptr);
+	REQUIRE(weld.joint);
 	CHECK(weld.bodyB != floorBody);
 	scene.OnRuntimeStop();
 }

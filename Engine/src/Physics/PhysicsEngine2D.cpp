@@ -182,7 +182,7 @@ PhysicsEngine2D::PhysicsEngine2D(const Vector2f& gravity, Scene* scene)
 	worldBodyDef.type = b2_staticBody;
 
 	m_WorldBody = m_Box2DWorld->CreateBody(&worldBodyDef);
-	AddBody(m_WorldBody, entt::null);
+	m_WorldBodyHandle = AddBody(m_WorldBody, entt::null);
 
 	auto& registry = m_Scene->GetRegistry();
 
@@ -742,13 +742,13 @@ void PhysicsEngine2D::CreateWeldJoint(Entity entity)
 	if (!weldJointComp || weldJointComp->joint)
 		return;
 	entt::registry& registry = m_Scene->GetRegistry();
-	b2Body* body = FindBody(*this, registry, entity.GetHandle());
-	if (!body)
+	const PhysicsBodyHandle bodyHandle = FindBodyHandle(registry, entity.GetHandle());
+	if (!GetBody(bodyHandle))
 		return;
 
-	weldJointComp->bodyA = body;
+	weldJointComp->bodyA = bodyHandle;
 	weldJointComp->entityA = entity.GetHandle();
-	weldJointComp->bodyB = nullptr;
+	weldJointComp->bodyB = PhysicsBodyHandle();
 
 	if (weldJointComp->connectedEntity.IsSet())
 	{
@@ -765,10 +765,10 @@ void PhysicsEngine2D::CreateWeldJoint(Entity entity)
 			return;
 		}
 		if (RigidBody2DComponent* rigidBodyComp = target.TryGetComponent<RigidBody2DComponent>())
-			weldJointComp->bodyB = GetBody(rigidBodyComp->runtimeBody);
+			weldJointComp->bodyB = rigidBodyComp->runtimeBody;
 		else if (TilemapComponent* tilemapComp = target.TryGetComponent<TilemapComponent>())
-			weldJointComp->bodyB = GetBody(tilemapComp->runtimeBody);
-		if (!weldJointComp->bodyB)
+			weldJointComp->bodyB = tilemapComp->runtimeBody;
+		if (!GetBody(weldJointComp->bodyB))
 		{
 			ENGINE_WARN("{0}'s Weld Joint 2D is connected to {1}, which has no Rigid Body 2D or tilemap body, so it has no joint",
 				entity.GetName(), target.GetName());
@@ -778,27 +778,27 @@ void PhysicsEngine2D::CreateWeldJoint(Entity entity)
 	else if (weldJointComp->entityB != entt::null && registry.valid(weldJointComp->entityB))
 	{
 		if (RigidBody2DComponent* rigidBodyComp = registry.try_get<RigidBody2DComponent>(weldJointComp->entityB))
-			weldJointComp->bodyB = GetBody(rigidBodyComp->runtimeBody);
+			weldJointComp->bodyB = rigidBodyComp->runtimeBody;
 		else if (TilemapComponent* tilemapComp = registry.try_get<TilemapComponent>(weldJointComp->entityB))
-			weldJointComp->bodyB = GetBody(tilemapComp->runtimeBody);
+			weldJointComp->bodyB = tilemapComp->runtimeBody;
 	}
-	if (!weldJointComp->bodyB)
-		weldJointComp->bodyB = m_WorldBody;
+	if (!GetBody(weldJointComp->bodyB))
+		weldJointComp->bodyB = m_WorldBodyHandle;
 
-	b2Vec2 worldAnchor = weldJointComp->bodyB->GetWorldCenter();
+	b2Body* bodyA = GetBody(weldJointComp->bodyA);
+	b2Body* bodyB = GetBody(weldJointComp->bodyB);
+	b2Vec2 worldAnchor = bodyB->GetWorldCenter();
 
 	b2WeldJointDef jointDef;
-	jointDef.bodyA = weldJointComp->bodyA;
-	jointDef.bodyB = weldJointComp->bodyB;
-	jointDef.localAnchorA = weldJointComp->bodyA->GetLocalPoint(worldAnchor);
-	jointDef.localAnchorB = weldJointComp->bodyB->GetLocalPoint(worldAnchor);
+	jointDef.bodyA = bodyA;
+	jointDef.bodyB = bodyB;
+	jointDef.localAnchorA = bodyA->GetLocalPoint(worldAnchor);
+	jointDef.localAnchorB = bodyB->GetLocalPoint(worldAnchor);
 	jointDef.referenceAngle = jointDef.bodyB->GetAngle() - jointDef.bodyA->GetAngle();
 	jointDef.collideConnected = weldJointComp->collideConnected;
 	jointDef.damping = weldJointComp->damping;
 	jointDef.stiffness = weldJointComp->stiffness;
-	b2Joint* joint = m_Box2DWorld->CreateJoint(&jointDef);
-	AddJoint(joint, entity.GetHandle());
-	weldJointComp->joint = (b2WeldJoint*)joint;
+	weldJointComp->joint = AddJoint(m_Box2DWorld->CreateJoint(&jointDef), entity.GetHandle());
 }
 
 void PhysicsEngine2D::RebuildWeldJoint(Entity entity)
@@ -808,8 +808,8 @@ void PhysicsEngine2D::RebuildWeldJoint(Entity entity)
 		return;
 	if (weldJointComp->joint)
 	{
-		DestroyJoint(GetHandle(weldJointComp->joint));
-		weldJointComp->joint = nullptr;
+		DestroyJoint(weldJointComp->joint);
+		weldJointComp->joint = PhysicsJointHandle();
 	}
 	CreateWeldJoint(entity);
 }
@@ -828,8 +828,8 @@ void PhysicsEngine2D::DestroyEntity(Entity entity)
 	// Null if Box2D already destroyed it with one of its bodies
 	if (WeldJoint2DComponent* weldJointComp = entity.TryGetComponent<WeldJoint2DComponent>(); weldJointComp && weldJointComp->joint)
 	{
-		DestroyJoint(GetHandle(weldJointComp->joint));
-		weldJointComp->joint = nullptr;
+		DestroyJoint(weldJointComp->joint);
+		weldJointComp->joint = PhysicsJointHandle();
 	}
 }
 
@@ -968,8 +968,8 @@ void PhysicsEngine2D::OnJointDestroyed(b2Joint* joint)
 	// So it isn't destroyed twice
 	if (!registry.valid(owner))
 		return;
-	if (WeldJoint2DComponent* weldJointComp = registry.try_get<WeldJoint2DComponent>(owner); weldJointComp && weldJointComp->joint == joint)
-		weldJointComp->joint = nullptr;
+	if (WeldJoint2DComponent* weldJointComp = registry.try_get<WeldJoint2DComponent>(owner); weldJointComp && weldJointComp->joint.Get() == handle)
+		weldJointComp->joint = PhysicsJointHandle();
 }
 
 void PhysicsEngine2D::ApplyImpulse(const PhysicsBodyHandle& handle, Vector2f impulse)

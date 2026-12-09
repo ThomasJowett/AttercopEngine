@@ -110,6 +110,7 @@ private:
 	const int32_t m_PositionIterations = 2;
 
 	b2Body* m_WorldBody = nullptr;
+	PhysicsBodyHandle m_WorldBodyHandle;
 
 	PhysicsTable<PhysicsBodyHandle, b2Body> m_Bodies;
 	PhysicsTable<PhysicsJointHandle, b2Joint> m_Joints;

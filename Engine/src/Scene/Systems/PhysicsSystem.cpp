@@ -80,6 +80,12 @@ void PhysicsSystem::RebuildBody(Entity entity)
 		m_Engine->RebuildBody(entity);
 }
 
+void PhysicsSystem::RebuildWeldJoint(Entity entity)
+{
+	if (m_Engine)
+		m_Engine->RebuildWeldJoint(entity);
+}
+
 void PhysicsSystem::ApplyRigidBodySettings(RigidBody2DComponent& rigidBody)
 {
 	if (m_Engine)

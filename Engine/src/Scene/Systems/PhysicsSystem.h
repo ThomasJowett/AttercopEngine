@@ -36,6 +36,9 @@ public:
 	// Recreates the entity's body from its components, if the world has one
 	void RebuildBody(Entity entity);
 
+	// Replaces the entity's weld joint with one made from its component, if the world has one
+	void RebuildWeldJoint(Entity entity);
+
 	// Copies the component's settings to its body, if the world has one
 	void ApplyRigidBodySettings(RigidBody2DComponent& rigidBody);
 

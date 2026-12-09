@@ -1,12 +1,9 @@
 #pragma once
 
 #include "EnTT/entt.hpp"
-#include "Physics/RuntimePointer.h"
+#include "Physics/PhysicsHandle.h"
 #include "Scene/EntityReference.h"
 #include "Reflection/ReflectionFwd.h"
-
-class b2Body;
-class b2WeldJoint;
 
 struct WeldJoint2DComponent
 {
@@ -20,9 +17,10 @@ struct WeldJoint2DComponent
 	// The parent when Play started, welded to when no entity is connected
 	entt::entity entityB = entt::null;
 
-	b2Body* bodyA = nullptr;
-	b2Body* bodyB = nullptr;
+	PhysicsBodyHandle bodyA;
+	PhysicsBodyHandle bodyB;
 
-	RuntimePointer<b2WeldJoint> joint;
+	// The joint in the scene's physics world, while the scene runs
+	OwnedPhysicsHandle<PhysicsJointHandle> joint;
 	static void Describe(Reflection::Builder<WeldJoint2DComponent>& c);
 };

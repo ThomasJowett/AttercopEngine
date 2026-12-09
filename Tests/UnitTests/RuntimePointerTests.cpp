@@ -9,6 +9,8 @@
 #include <utility>
 #include <cstdint>
 
+class b2Body;
+
 // Never dereferenced, only compared
 static b2Body* FakeBody(uintptr_t value = 0x1000) { return reinterpret_cast<b2Body*>(value); }
 
@@ -97,9 +99,12 @@ TEST_CASE("Assigning a stored copy onto a live component keeps the live body")
 TEST_CASE("Weld joint copies don't carry the joint")
 {
 	WeldJoint2DComponent weld;
-	CHECK(weld.joint == nullptr);
+	CHECK_FALSE(weld.joint);
 
-	weld.joint = reinterpret_cast<b2WeldJoint*>(FakeBody());
+	PhysicsJointHandle joint;
+	joint.index = 2;
+	joint.generation = 5;
+	weld.joint = joint;
 	WeldJoint2DComponent copy(weld);
-	CHECK(copy.joint == nullptr);
+	CHECK_FALSE(copy.joint);
 }
