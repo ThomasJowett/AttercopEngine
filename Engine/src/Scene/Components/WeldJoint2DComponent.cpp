@@ -1,6 +1,5 @@
 #include "WeldJoint2DComponent.h"
 
-#include "Physics/PhysicsEngine2D.h"
 #include "Scene/Systems/PhysicsSystem.h"
 #include "Reflection/Describe.h"
 #include "Scene/Entity.h"
@@ -12,8 +11,7 @@ namespace WeldJoint2DComponentReflection
 {
 	void RebuildJoint(Entity entity, WeldJoint2DComponent&)
 	{
-		if (PhysicsEngine2D* physics = entity.GetScene()->GetSystem<PhysicsSystem>().GetEngine())
-			physics->RebuildWeldJoint(entity);
+		entity.GetScene()->GetSystem<PhysicsSystem>().RebuildWeldJoint(entity);
 	}
 }
 
