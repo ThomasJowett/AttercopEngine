@@ -74,6 +74,12 @@ void PhysicsSystem::DispatchContacts(LuaScriptComponent& script)
 	}
 }
 
+void PhysicsSystem::ApplyRigidBodySettings(RigidBody2DComponent& rigidBody)
+{
+	if (m_Engine)
+		m_Engine->ApplyRigidBodySettings(rigidBody);
+}
+
 void PhysicsSystem::SetGravity(const Vector2f& gravity)
 {
 	if (m_Engine)

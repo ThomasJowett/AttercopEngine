@@ -1,5 +1,6 @@
 #include "vendor/doctest.h"
 
+#include "Physics/PhysicsHandle.h"
 #include "Physics/RuntimePointer.h"
 #include "Scene/Components/RigidBody2DComponent.h"
 #include "Scene/Components/BoxCollider2DComponent.h"
@@ -10,6 +11,15 @@
 
 // Never dereferenced, only compared
 static b2Body* FakeBody(uintptr_t value = 0x1000) { return reinterpret_cast<b2Body*>(value); }
+
+// Never looked up, only compared
+static PhysicsBodyHandle FakeHandle()
+{
+	PhysicsBodyHandle handle;
+	handle.index = 7;
+	handle.generation = 3;
+	return handle;
+}
 
 TEST_CASE("RuntimePointer copy construction gives null")
 {
@@ -53,14 +63,14 @@ TEST_CASE("Physics components keep their body when moved and drop it when copied
 {
 	RigidBody2DComponent rigidBody;
 	rigidBody.gravityScale = 2.0f;
-	rigidBody.runtimeBody = FakeBody();
+	rigidBody.runtimeBody = FakeHandle();
 
 	RigidBody2DComponent copy(rigidBody);
 	CHECK(copy.gravityScale == 2.0f);
-	CHECK(copy.runtimeBody == nullptr);
+	CHECK_FALSE(copy.runtimeBody);
 
 	RigidBody2DComponent moved(std::move(rigidBody));
-	CHECK(moved.runtimeBody == FakeBody());
+	CHECK(moved.runtimeBody.Get() == FakeHandle());
 
 	BoxCollider2DComponent box;
 	box.runtimeBody = FakeBody();
@@ -72,16 +82,16 @@ TEST_CASE("Physics components keep their body when moved and drop it when copied
 TEST_CASE("Assigning a stored copy onto a live component keeps the live body")
 {
 	RigidBody2DComponent live;
-	live.runtimeBody = FakeBody();
+	live.runtimeBody = FakeHandle();
 
 	RigidBody2DComponent stored;
 	stored = live;
 	stored.gravityScale = 0.5f;
-	CHECK(stored.runtimeBody == nullptr);
+	CHECK_FALSE(stored.runtimeBody);
 
 	live = stored;
 	CHECK(live.gravityScale == 0.5f);
-	CHECK(live.runtimeBody == FakeBody());
+	CHECK(live.runtimeBody.Get() == FakeHandle());
 }
 
 TEST_CASE("Weld joint copies don't carry the joint")

@@ -1,12 +1,10 @@
 #pragma once
 
-#include "Physics/RuntimePointer.h"
+#include "Physics/PhysicsHandle.h"
 #include "math/Vector2f.h"
 #include "Reflection/ReflectionFwd.h"
 
-class b2Body;
-class b2World;
-class Entity;
+class Scene;
 
 struct RigidBody2DComponent
 {
@@ -23,26 +21,28 @@ struct RigidBody2DComponent
 	float angularDamping = 0.0f;
 	float linearDamping = 0.0f;
 
-	RuntimePointer<b2Body> runtimeBody;
+	// The body in the scene's physics world, while the scene runs
+	OwnedPhysicsHandle<PhysicsBodyHandle> runtimeBody;
 
 	RigidBody2DComponent() = default;
 	RigidBody2DComponent(BodyType type, bool fixedRotation)
 		:type(type), fixedRotation(fixedRotation) {}
 
-	void ApplyImpulse(Vector2f impulse);
-	void ApplyImpulseAtPoint(Vector2f impulse, Vector2f center);
-	void ApplyForce(Vector2f force);
-	void ApplyForceAtPoint(Vector2f force, Vector2f center);
-	void ApplyTorque(float torque);
+	// Each forwards to the body in the scene's physics world, and does nothing (or gives zero) before it exists
+	void ApplyImpulse(Scene& scene, Vector2f impulse);
+	void ApplyImpulseAtPoint(Scene& scene, Vector2f impulse, Vector2f center);
+	void ApplyForce(Scene& scene, Vector2f force);
+	void ApplyForceAtPoint(Scene& scene, Vector2f force, Vector2f center);
+	void ApplyTorque(Scene& scene, float torque);
 
-	void SetLinearVelocity(Vector2f velocity);
-	Vector2f GetLinearVelocity();
+	void SetLinearVelocity(Scene& scene, Vector2f velocity);
+	Vector2f GetLinearVelocity(Scene& scene);
 
-	void SetAngularVelocity(float velocity);
-	float GetAngularVelocity();
+	void SetAngularVelocity(Scene& scene, float velocity);
+	float GetAngularVelocity(Scene& scene);
 
-	void SetTransform(const Vector2f& position, const float& angle);
-	void GetTransform(Vector2f& position, float& rotation);
+	void SetTransform(Scene& scene, const Vector2f& position, const float& angle);
+	void GetTransform(Scene& scene, Vector2f& position, float& rotation);
 
 	static void Describe(Reflection::Builder<RigidBody2DComponent>& c);
 };

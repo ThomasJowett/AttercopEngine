@@ -1761,7 +1761,7 @@ void ViewportPanel::DrawGizmo(Scene& scene, const Matrix4x4& view, const Matrix4
 		if (sceneState != SceneState::Edit && rigidBody2DComp)
 		{
 			transformComp.SetRotation(moved.rotation);
-			rigidBody2DComp->SetTransform(Vector2f(moved.position.x, moved.position.y), transformComp.GetAngle2D());
+			rigidBody2DComp->SetTransform(*target.GetScene(), Vector2f(moved.position.x, moved.position.y), transformComp.GetAngle2D());
 			const Vector3f currentPosition = transformComp.GetPosition();
 			transformComp.SetPosition(Vector3f(currentPosition.x, currentPosition.y, moved.position.z));
 
@@ -1769,7 +1769,7 @@ void ViewportPanel::DrawGizmo(Scene& scene, const Matrix4x4& view, const Matrix4
 			{
 				Vector2f bodyPosition;
 				float angle;
-				rigidBody2DComp->GetTransform(bodyPosition, angle);
+				rigidBody2DComp->GetTransform(*target.GetScene(), bodyPosition, angle);
 				transformComp.SetPosition(Vector3f(bodyPosition.x, bodyPosition.y, moved.position.z));
 				transformComp.SetAngle2D(angle);
 			}

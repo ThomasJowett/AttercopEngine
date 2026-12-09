@@ -77,6 +77,16 @@ auto MakeResolver(F function, TypeTag<R>, TypeList<Args...>)
 		return std::invoke(function, handle.As<Self>(), std::forward<Args>(args)...);
 	};
 }
+
+template<typename Self, typename F, typename R, typename... Args>
+auto MakeSceneResolver(F function, TypeTag<R>, TypeList<Args...>)
+{
+	return [function](const ComponentRef& handle, Args... args) -> std::decay_t<R>
+	{
+		Self& component = handle.As<Self>();
+		return std::invoke(function, component, *handle.scene, std::forward<Args>(args)...);
+	};
+}
 }
 
 // Adapts a binding written against Self& (a member function, or a lambda taking Self& first) to take a
@@ -93,6 +103,23 @@ auto ResolveOnAccess(F function)
 	{
 		using Signature = Detail::MemberSignature<decltype(&F::operator())>;
 		return Detail::MakeResolver<Self>(function, Detail::TypeTag<typename Signature::Return>{}, typename Detail::DropFirst<typename Signature::Arguments>::Type{});
+	}
+}
+
+// As ResolveOnAccess, for bindings that take the component's scene after Self&
+template<typename Self, typename F>
+auto ResolveWithScene(F function)
+{
+	if constexpr (std::is_member_function_pointer_v<F>)
+	{
+		using Signature = Detail::MemberSignature<F>;
+		return Detail::MakeSceneResolver<Self>(function, Detail::TypeTag<typename Signature::Return>{}, typename Detail::DropFirst<typename Signature::Arguments>::Type{});
+	}
+	else
+	{
+		using Signature = Detail::MemberSignature<decltype(&F::operator())>;
+		using Arguments = typename Detail::DropFirst<typename Detail::DropFirst<typename Signature::Arguments>::Type>::Type;
+		return Detail::MakeSceneResolver<Self>(function, Detail::TypeTag<typename Signature::Return>{}, Arguments{});
 	}
 }
 }
@@ -207,6 +234,22 @@ inline std::string LuaPropertyName(const char* member)
 		{ \
 			auto function = Lua::ResolveOnAccess<Self>(__VA_ARGS__); \
 			RegisterLuaApiEntry(Lua::FunctionEntry<Lua::ComponentRef, decltype(function)>(Name, Description, LuaApiEntry::Kind::Function, s_ReflectComponentName, true, Parameters)); \
+			type.set_function(Name, std::move(function)); \
+		}
+
+// A member function taking the component's scene first, which Lua callers don't pass
+#define REFLECT_LUA_SCENE_FUNCTION(Method, Description) \
+		{ \
+			auto function = Lua::ResolveWithScene<Self>(&Self::Method); \
+			RegisterLuaApiEntry(Lua::FunctionEntry<Lua::ComponentRef, decltype(function)>(#Method, Description, LuaApiEntry::Kind::Function, s_ReflectComponentName, true, nullptr)); \
+			type.set_function(#Method, std::move(function)); \
+		}
+
+// A lambda taking Self& then the component's scene
+#define REFLECT_LUA_SCENE_FUNCTION_CUSTOM(Name, Description, ...) \
+		{ \
+			auto function = Lua::ResolveWithScene<Self>(__VA_ARGS__); \
+			RegisterLuaApiEntry(Lua::FunctionEntry<Lua::ComponentRef, decltype(function)>(Name, Description, LuaApiEntry::Kind::Function, s_ReflectComponentName, true, nullptr)); \
 			type.set_function(Name, std::move(function)); \
 		}
 

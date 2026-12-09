@@ -10,11 +10,12 @@
 #include "Scene/Entity.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneGraph.h"
+#include "Physics/PhysicsEngine2D.h"
 #include "Scene/Systems/AudioSystem.h"
+#include "Scene/Systems/PhysicsSystem.h"
 #include "Scripting/Lua/LuaManager.h"
 #include "math/Vector3f.h"
 
-#include "box2d/box2d.h"
 #include "miniaudio/miniaudio.h"
 #include "sol/sol.hpp"
 
@@ -149,10 +150,11 @@ TEST_CASE("Each fixed step the systems run in order: physics, world transforms, 
 	CHECK(childWorld.x == doctest::Approx(1.0f));
 	CHECK(childWorld.y == doctest::Approx(bodyY));
 	// The push came after the scripts
-	b2Body* runtimeBody = body.GetComponent<RigidBody2DComponent>().runtimeBody;
-	REQUIRE(runtimeBody != nullptr);
-	CHECK(runtimeBody->GetPosition().x == 3.0f);
-	CHECK(runtimeBody->GetPosition().y == 20.0f);
+	Vector2f bodyPosition;
+	float bodyAngle = 0.0f;
+	REQUIRE(scene.GetSystem<PhysicsSystem>().GetEngine()->GetBodyTransform(body.GetComponent<RigidBody2DComponent>().runtimeBody, bodyPosition, bodyAngle));
+	CHECK(bodyPosition.x == 3.0f);
+	CHECK(bodyPosition.y == 20.0f);
 
 	scene.OnRuntimeStop();
 }

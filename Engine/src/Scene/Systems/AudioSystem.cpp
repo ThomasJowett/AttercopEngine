@@ -120,7 +120,7 @@ void AudioSystem::OnUpdate(float deltaTime)
 {
 	PROFILE_SCOPE("AudioSystem::OnUpdate");
 	entt::registry& registry = m_Scene.GetRegistry();
-	registry.view<AudioSourceComponent>(entt::exclude<DestroyMarker>).each([&registry](auto entity, auto& audioSourceComponent)
+	registry.view<AudioSourceComponent>(entt::exclude<DestroyMarker>).each([this, &registry](auto entity, auto& audioSourceComponent)
 		{
 			if (audioSourceComponent.play) {
 				if (!ma_sound_is_playing(audioSourceComponent.sound.get()))
@@ -161,7 +161,7 @@ void AudioSystem::OnUpdate(float deltaTime)
 
 			if (RigidBody2DComponent* rigidBody2DComp = registry.try_get<RigidBody2DComponent>(entity))
 			{
-				Vector2f velocity = rigidBody2DComp->GetLinearVelocity();
+				Vector2f velocity = rigidBody2DComp->GetLinearVelocity(m_Scene);
 				ma_sound_set_velocity(audioSourceComponent.sound.get(), velocity.x, velocity.y, 0.0f);
 			}
 		});
@@ -175,7 +175,7 @@ void AudioSystem::OnUpdate(float deltaTime)
 		ma_engine_listener_set_position(m_Engine.get(), 0, listenerPosition.x, listenerPosition.y, listenerPosition.z);
 
 		if (RigidBody2DComponent* rigidBody2DComp = primaryListenerEntity.TryGetComponent<RigidBody2DComponent>()) {
-			Vector2f velocity = rigidBody2DComp->GetLinearVelocity();
+			Vector2f velocity = rigidBody2DComp->GetLinearVelocity(m_Scene);
 			ma_engine_listener_set_velocity(m_Engine.get(), 0, velocity.x, velocity.y, 0.0f);
 		}
 	}

@@ -80,10 +80,10 @@ void SetCollisionFilter(b2FixtureDef& fixtureDef, uint16_t layer, uint16_t mask)
 }
 
 // The Box2D body an entity's physics components share, or null if it has none yet
-static b2Body* FindBody(entt::registry& registry, entt::entity entity)
+static b2Body* FindBody(const PhysicsEngine2D& engine, entt::registry& registry, entt::entity entity)
 {
 	if (RigidBody2DComponent* comp = registry.try_get<RigidBody2DComponent>(entity); comp && comp->runtimeBody)
-		return comp->runtimeBody;
+		return engine.GetBody(comp->runtimeBody);
 	if (BoxCollider2DComponent* comp = registry.try_get<BoxCollider2DComponent>(entity); comp && comp->runtimeBody)
 		return comp->runtimeBody;
 	if (CircleCollider2DComponent* comp = registry.try_get<CircleCollider2DComponent>(entity); comp && comp->runtimeBody)
@@ -124,7 +124,7 @@ static Pose2D GetWorldPose(entt::registry& registry, entt::entity entity)
 // Forget an entity's destroyed body and its fixtures
 static void ClearBodyPointers(entt::registry& registry, entt::entity entity)
 {
-	if (RigidBody2DComponent* comp = registry.try_get<RigidBody2DComponent>(entity)) comp->runtimeBody = nullptr;
+	if (RigidBody2DComponent* comp = registry.try_get<RigidBody2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
 	if (BoxCollider2DComponent* comp = registry.try_get<BoxCollider2DComponent>(entity)) comp->runtimeBody = nullptr;
 	if (CircleCollider2DComponent* comp = registry.try_get<CircleCollider2DComponent>(entity)) comp->runtimeBody = nullptr;
 	if (PolygonCollider2DComponent* comp = registry.try_get<PolygonCollider2DComponent>(entity)) comp->runtimeBody = nullptr;
@@ -203,7 +203,7 @@ PhysicsEngine2D::~PhysicsEngine2D()
 void PhysicsEngine2D::OnPhysicsComponentRemoved(entt::registry& registry, entt::entity entity)
 {
 	// A whole-entity destroy has already cleared these in DestroyEntity, so this only acts on a removed component
-	b2Body* body = FindBody(registry, entity);
+	b2Body* body = FindBody(*this, registry, entity);
 	if (!body)
 		return;
 
@@ -223,13 +223,13 @@ void PhysicsEngine2D::OnFixedUpdate()
 	for (entt::entity entity : pending)
 	{
 		entt::registry& registry = m_Scene->GetRegistry();
-		if (registry.valid(entity) && registry.all_of<TransformComponent>(entity) && !FindBody(registry, entity))
+		if (registry.valid(entity) && registry.all_of<TransformComponent>(entity) && !FindBody(*this, registry, entity))
 			InitializeEntity({ entity, m_Scene });
 	}
 
 	m_Scene->GetRegistry().view<TransformComponent, RigidBody2DComponent>().each([=](auto entity, auto& transformComp, auto& rigidBodyComp)
 		{
-			if (rigidBodyComp.runtimeBody == nullptr)
+			if (!rigidBodyComp.runtimeBody)
 			{
 				Entity e(entity, m_Scene);
 				InitializeEntity(e);
@@ -238,28 +238,30 @@ void PhysicsEngine2D::OnFixedUpdate()
 			{
 				ApplyRigidBodySettings(rigidBodyComp);
 			}
-			const b2Vec2& position = rigidBodyComp.runtimeBody->GetPosition();
+			const b2Body* body = GetBody(rigidBodyComp.runtimeBody);
+			const b2Vec2& position = body->GetPosition();
 			transformComp.SetPosition(Vector3f(position.x, position.y, transformComp.GetPosition().z));
-			transformComp.SetAngle2D((float)rigidBodyComp.runtimeBody->GetAngle());
+			transformComp.SetAngle2D((float)body->GetAngle());
 		});
 }
 
 void PhysicsEngine2D::ApplyRigidBodySettings(RigidBody2DComponent& rigidBodyComp)
 {
-	if (!rigidBodyComp.runtimeBody)
+	b2Body* body = GetBody(rigidBodyComp.runtimeBody);
+	if (!body)
 		return;
 
 	// Change the existing body's type; re-initialising would leave the old body behind in the world
 	b2BodyType bodyType = (b2BodyType)GetRigidBodyBox2DType(rigidBodyComp.type);
-	if (rigidBodyComp.runtimeBody->GetType() != bodyType)
-		rigidBodyComp.runtimeBody->SetType(bodyType);
+	if (body->GetType() != bodyType)
+		body->SetType(bodyType);
 
 	if (rigidBodyComp.type == RigidBody2DComponent::BodyType::DYNAMIC)
 	{
-		rigidBodyComp.runtimeBody->SetFixedRotation(rigidBodyComp.fixedRotation);
-		rigidBodyComp.runtimeBody->SetAngularDamping(rigidBodyComp.angularDamping);
-		rigidBodyComp.runtimeBody->SetLinearDamping(rigidBodyComp.linearDamping);
-		rigidBodyComp.runtimeBody->SetGravityScale(rigidBodyComp.gravityScale);
+		body->SetFixedRotation(rigidBodyComp.fixedRotation);
+		body->SetAngularDamping(rigidBodyComp.angularDamping);
+		body->SetLinearDamping(rigidBodyComp.linearDamping);
+		body->SetGravityScale(rigidBodyComp.gravityScale);
 	}
 }
 
@@ -267,7 +269,7 @@ void PhysicsEngine2D::RebuildBody(Entity entity)
 {
 	PROFILE_FUNCTION();
 	entt::registry& registry = m_Scene->GetRegistry();
-	b2Body* body = FindBody(registry, entity.GetHandle());
+	b2Body* body = FindBody(*this, registry, entity.GetHandle());
 	if (!body)
 		return;
 
@@ -279,7 +281,7 @@ void PhysicsEngine2D::RebuildBody(Entity entity)
 	InitializeBody(entity);
 	CreateWeldJoint(entity);
 
-	if (b2Body* rebuilt = FindBody(registry, entity.GetHandle()))
+	if (b2Body* rebuilt = FindBody(*this, registry, entity.GetHandle()))
 	{
 		rebuilt->SetLinearVelocity(linearVelocity);
 		rebuilt->SetAngularVelocity(angularVelocity);
@@ -326,7 +328,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 {
 	PROFILE_FUNCTION();
 	entt::registry& registry = m_Scene->GetRegistry();
-	if (!entity.HasComponent<TransformComponent>() || FindBody(registry, entity.GetHandle()))
+	if (!entity.HasComponent<TransformComponent>() || FindBody(*this, registry, entity.GetHandle()))
 		return;
 
 	b2Body* body = nullptr;
@@ -361,9 +363,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		}
 
 		body = m_Box2DWorld->CreateBody(&bodyDef);
-		AddBody(body, entity.GetHandle());
-
-		rigidBodyComp->runtimeBody = body;
+		rigidBodyComp->runtimeBody = AddBody(body, entity.GetHandle());
 	}
 	else if (entity.HasComponent<COLLIDER_COMPONENTS>())
 	{
@@ -734,7 +734,7 @@ void PhysicsEngine2D::CreateWeldJoint(Entity entity)
 	if (!weldJointComp || weldJointComp->joint)
 		return;
 	entt::registry& registry = m_Scene->GetRegistry();
-	b2Body* body = FindBody(registry, entity.GetHandle());
+	b2Body* body = FindBody(*this, registry, entity.GetHandle());
 	if (!body)
 		return;
 
@@ -757,7 +757,7 @@ void PhysicsEngine2D::CreateWeldJoint(Entity entity)
 			return;
 		}
 		if (RigidBody2DComponent* rigidBodyComp = target.TryGetComponent<RigidBody2DComponent>())
-			weldJointComp->bodyB = rigidBodyComp->runtimeBody;
+			weldJointComp->bodyB = GetBody(rigidBodyComp->runtimeBody);
 		else if (TilemapComponent* tilemapComp = target.TryGetComponent<TilemapComponent>())
 			weldJointComp->bodyB = tilemapComp->runtimeBody;
 		if (!weldJointComp->bodyB)
@@ -770,7 +770,7 @@ void PhysicsEngine2D::CreateWeldJoint(Entity entity)
 	else if (weldJointComp->entityB != entt::null && registry.valid(weldJointComp->entityB))
 	{
 		if (RigidBody2DComponent* rigidBodyComp = registry.try_get<RigidBody2DComponent>(weldJointComp->entityB))
-			weldJointComp->bodyB = rigidBodyComp->runtimeBody;
+			weldJointComp->bodyB = GetBody(rigidBodyComp->runtimeBody);
 		else if (TilemapComponent* tilemapComp = registry.try_get<TilemapComponent>(weldJointComp->entityB))
 			weldJointComp->bodyB = tilemapComp->runtimeBody;
 	}
@@ -810,7 +810,7 @@ void PhysicsEngine2D::DestroyEntity(Entity entity)
 {
 	PROFILE_FUNCTION();
 	entt::registry& registry = m_Scene->GetRegistry();
-	if (b2Body* body = FindBody(registry, entity.GetHandle()))
+	if (b2Body* body = FindBody(*this, registry, entity.GetHandle()))
 	{
 		DestroyBody(body);
 		// So the component removals that follow don't destroy it again
@@ -962,4 +962,87 @@ void PhysicsEngine2D::OnJointDestroyed(b2Joint* joint)
 		return;
 	if (WeldJoint2DComponent* weldJointComp = registry.try_get<WeldJoint2DComponent>(owner); weldJointComp && weldJointComp->joint == joint)
 		weldJointComp->joint = nullptr;
+}
+
+void PhysicsEngine2D::ApplyImpulse(const PhysicsBodyHandle& handle, Vector2f impulse)
+{
+	if (b2Body* body = GetBody(handle))
+		body->ApplyLinearImpulse(b2Vec2(impulse.x, impulse.y), body->GetWorldCenter(), true);
+}
+
+void PhysicsEngine2D::ApplyImpulse(const PhysicsBodyHandle& handle, Vector2f impulse, Vector2f point)
+{
+	if (b2Body* body = GetBody(handle))
+		body->ApplyLinearImpulse(b2Vec2(impulse.x, impulse.y), b2Vec2(point.x, point.y), true);
+}
+
+void PhysicsEngine2D::ApplyForce(const PhysicsBodyHandle& handle, Vector2f force)
+{
+	if (b2Body* body = GetBody(handle))
+		body->ApplyForce(b2Vec2(force.x, force.y), body->GetWorldCenter(), true);
+}
+
+void PhysicsEngine2D::ApplyForce(const PhysicsBodyHandle& handle, Vector2f force, Vector2f point)
+{
+	if (b2Body* body = GetBody(handle))
+		body->ApplyForce(b2Vec2(force.x, force.y), b2Vec2(point.x, point.y), true);
+}
+
+void PhysicsEngine2D::ApplyTorque(const PhysicsBodyHandle& handle, float torque)
+{
+	if (b2Body* body = GetBody(handle))
+		body->ApplyTorque(torque, true);
+}
+
+void PhysicsEngine2D::SetLinearVelocity(const PhysicsBodyHandle& handle, Vector2f velocity)
+{
+	if (b2Body* body = GetBody(handle))
+		body->SetLinearVelocity(b2Vec2(velocity.x, velocity.y));
+}
+
+Vector2f PhysicsEngine2D::GetLinearVelocity(const PhysicsBodyHandle& handle) const
+{
+	const b2Body* body = GetBody(handle);
+	if (!body)
+		return Vector2f(0.0f, 0.0f);
+	const b2Vec2& velocity = body->GetLinearVelocity();
+	return Vector2f(velocity.x, velocity.y);
+}
+
+void PhysicsEngine2D::SetAngularVelocity(const PhysicsBodyHandle& handle, float velocity)
+{
+	if (b2Body* body = GetBody(handle))
+		body->SetAngularVelocity(velocity);
+}
+
+float PhysicsEngine2D::GetAngularVelocity(const PhysicsBodyHandle& handle) const
+{
+	const b2Body* body = GetBody(handle);
+	return body ? body->GetAngularVelocity() : 0.0f;
+}
+
+void PhysicsEngine2D::TeleportBody(const PhysicsBodyHandle& handle, Vector2f position, float angle)
+{
+	if (b2Body* body = GetBody(handle))
+	{
+		body->SetAwake(true);
+		body->SetTransform(b2Vec2(position.x, position.y), angle);
+		body->SetLinearVelocity(b2Vec2_zero);
+	}
+}
+
+void PhysicsEngine2D::SetBodyTransform(const PhysicsBodyHandle& handle, Vector2f position, float angle)
+{
+	if (b2Body* body = GetBody(handle))
+		body->SetTransform(b2Vec2(position.x, position.y), angle);
+}
+
+bool PhysicsEngine2D::GetBodyTransform(const PhysicsBodyHandle& handle, Vector2f& position, float& angle) const
+{
+	const b2Body* body = GetBody(handle);
+	if (!body)
+		return false;
+	position = Vector2f(body->GetPosition().x, body->GetPosition().y);
+	angle = body->GetAngle();
+	return true;
 }
