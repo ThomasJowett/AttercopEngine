@@ -96,6 +96,8 @@ private:
 		entt::entity entity = entt::null;
 		// The transform's version when the world last wrote it or pushed it to the body
 		uint32_t transformVersion = 0;
+		// Moved since the last step, so read back even if it's asleep
+		bool readBack = false;
 	};
 
 	// Moves each body whose transform changed since the world last wrote or pushed it, waking it and what it touches

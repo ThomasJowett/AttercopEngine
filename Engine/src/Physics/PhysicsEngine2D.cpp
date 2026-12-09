@@ -288,7 +288,14 @@ void PhysicsEngine2D::OnFixedUpdate()
 				Entity e(entity, m_Scene);
 				InitializeEntity(e);
 			}
+			// A sleeping body hasn't moved
 			const b2Body* body = GetBody(rigidBodyComp.runtimeBody);
+			if (!body)
+				return;
+			BodyState& state = m_BodyStates[rigidBodyComp.runtimeBody.Get().index];
+			if (!body->IsAwake() && !state.readBack)
+				return;
+			state.readBack = false;
 			const b2Vec2& position = body->GetPosition();
 			transformComp.SetPosition(Vector3f(position.x, position.y, transformComp.GetPosition().z));
 			transformComp.SetAngle2D((float)body->GetAngle());
@@ -319,6 +326,7 @@ void PhysicsEngine2D::PushMovedTransforms()
 		// Keeps its velocity
 		body->SetTransform(position, angle);
 		body->SetAwake(true);
+		state.readBack = true;
 		for (b2ContactEdge* edge = body->GetContactList(); edge; edge = edge->next)
 			edge->other->SetAwake(true);
 	}
@@ -1156,6 +1164,7 @@ void PhysicsEngine2D::TeleportBody(const PhysicsBodyHandle& handle, Vector2f pos
 		body->SetAwake(true);
 		body->SetTransform(b2Vec2(position.x, position.y), angle);
 		body->SetLinearVelocity(b2Vec2_zero);
+		m_BodyStates[handle.index].readBack = true;
 	}
 }
 
