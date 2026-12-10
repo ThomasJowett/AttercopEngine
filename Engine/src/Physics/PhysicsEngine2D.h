@@ -34,6 +34,9 @@ public:
 	b2World* GetWorld() { return m_Box2DWorld.get(); }
 
 	void OnFixedUpdate();
+	// Moves each interpolated body's transform the fraction of the way from its pose before the last step to its
+	// pose after it; the true pose is put back before the next step
+	void Interpolate(float fraction);
 	void OnRender();
 
 	void RemoveOldContacts();
@@ -72,7 +75,7 @@ public:
 	Vector2f GetLinearVelocity(const PhysicsBodyHandle& handle) const;
 	void SetAngularVelocity(const PhysicsBodyHandle& handle, float velocity);
 	float GetAngularVelocity(const PhysicsBodyHandle& handle) const;
-	// Wakes the body, moves it there and stops it
+	// Wakes the body, moves it and its transform there, and stops it
 	void TeleportBody(const PhysicsBodyHandle& handle, Vector2f position, float angle);
 	// Leaves position and angle as they are, and returns false, without a body
 	bool GetBodyTransform(const PhysicsBodyHandle& handle, Vector2f& position, float& angle) const;
@@ -98,10 +101,27 @@ private:
 		uint32_t transformVersion = 0;
 		// Moved since the last step, so read back even if it's asleep
 		bool readBack = false;
+		// Drawn between its poses before and after the last step
+		bool interpolate = false;
+		// Its transform holds a pose between steps rather than its true pose
+		bool drawn = false;
+		Vector2f previousPosition;
+		float previousAngle = 0.0f;
+		Vector2f position;
+		float angle = 0.0f;
 	};
 
+	void UpdateInterpolatedList();
+	// Puts the true pose back in each transform the last Interpolate drew that nothing has moved since
+	void RestoreTruePoses();
 	// Moves each body whose transform changed since the world last wrote or pushed it, waking it and what it touches
 	void PushMovedTransforms();
+	// Whether the body is drawn between steps, from its rigid body's settings
+	void SetInterpolated(const PhysicsBodyHandle& handle, const RigidBody2DComponent& rigidBodyComp);
+	// Its poses before and after the last step become where it is now, so it doesn't slide there
+	void Snap(const PhysicsBodyHandle& handle);
+	// Writes the body's pose into its entity's transform and records it
+	void WriteTransform(uint32_t index, Vector2f position, float angle);
 	// Remembers the transform's version, so the world's own write isn't taken as a move
 	void RecordTransform(const PhysicsBodyHandle& handle, const TransformComponent& transformComp);
 
@@ -146,6 +166,9 @@ private:
 	PhysicsTable<PhysicsBodyHandle, b2Body> m_Bodies;
 	PhysicsTable<PhysicsJointHandle, b2Joint> m_Joints;
 	std::vector<BodyState> m_BodyStates;
+	// The indices of the interpolated bodies, rebuilt when one changes
+	std::vector<uint32_t> m_Interpolated;
+	bool m_InterpolatedChanged = false;
 
 	friend class WeldJointDestructionListener;
 	friend class ContactListener;

@@ -77,12 +77,13 @@ Scene::Scene(const std::filesystem::path& filepath)
 	m_AddedOrder = { physics.get(), scripts.get(), behaviourTrees.get(), stateMachines.get(), audio.get() };
 
 	// Each frame:
+	//   physics          draws bodies between steps first, so everything after sees this frame's poses
 	//   animation        moves sprites to this frame's cell, then sends its events to scripts
 	//   scripts          OnUpdate, then input actions
 	//   behaviourTrees   see what scripts changed this frame
 	//   stateMachines    see what behaviour trees changed this frame
 	//   audio            last, so sounds play from this frame's positions with this frame's commands
-	m_UpdateOrder = { animation.get(), scripts.get(), behaviourTrees.get(), stateMachines.get(), audio.get() };
+	m_UpdateOrder = { physics.get(), animation.get(), scripts.get(), behaviourTrees.get(), stateMachines.get(), audio.get() };
 
 	// Each fixed step:
 	//   physics          pushes the transforms that moved, steps Box2D and reads the bodies' poses back

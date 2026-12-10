@@ -1,5 +1,6 @@
 #include "PhysicsSystem.h"
 
+#include "Core/Application.h"
 #include "Logging/Instrumentor.h"
 #include "Physics/Contact2D.h"
 #include "Physics/PhysicsEngine2D.h"
@@ -114,6 +115,13 @@ void PhysicsSystem::OnFixedUpdate()
 	PROFILE_SCOPE("PhysicsSystem::OnFixedUpdate");
 	if (m_Engine)
 		m_Engine->OnFixedUpdate();
+}
+
+void PhysicsSystem::OnUpdate(float deltaTime)
+{
+	PROFILE_SCOPE("PhysicsSystem::OnUpdate");
+	if (m_Engine)
+		m_Engine->Interpolate(Application::GetFixedUpdateFraction());
 }
 
 void PhysicsSystem::DispatchContacts()

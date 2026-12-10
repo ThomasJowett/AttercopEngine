@@ -87,6 +87,7 @@ void RigidBody2DComponent::GetTransform(Scene& scene, Vector2f& position, float&
 namespace RigidBody2DComponentReflection
 {
 	bool IsDynamic(const RigidBody2DComponent& c) { return c.type == RigidBody2DComponent::BodyType::DYNAMIC; }
+	bool IsMoving(const RigidBody2DComponent& c) { return c.type != RigidBody2DComponent::BodyType::STATIC; }
 
 	void ApplyToBody(Entity entity, RigidBody2DComponent& c) { entity.GetScene()->GetSystem<PhysicsSystem>().ApplyRigidBodySettings(c); }
 }
@@ -135,6 +136,9 @@ void RigidBody2DComponent::Describe(Reflection::Builder<RigidBody2DComponent>& c
 		.Range(0.0f, 1.0f).Speed(0.01f).ShowIf(&IsDynamic);
 	c.Field<&RigidBody2DComponent::linearDamping>("LinearDamping", "How quickly the body's movement slows down")
 		.Range(0.0f, 1.0f).Speed(0.01f).ShowIf(&IsDynamic);
+	c.Field<&RigidBody2DComponent::interpolate>("Interpolate",
+		"Draw the body between physics steps so it moves smoothly, up to one step behind; off draws it where physics last put it")
+		.ShowIf(&IsMoving);
 
 	c.OnChanged(&ApplyToBody);
 }

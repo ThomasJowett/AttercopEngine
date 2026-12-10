@@ -268,7 +268,15 @@ void PhysicsEngine2D::OnPhysicsComponentRemoved(entt::registry& registry, entt::
 void PhysicsEngine2D::OnFixedUpdate()
 {
 	PROFILE_FUNCTION();
+	UpdateInterpolatedList();
+	RestoreTruePoses();
 	PushMovedTransforms();
+	for (uint32_t index : m_Interpolated)
+	{
+		BodyState& state = m_BodyStates[index];
+		state.previousPosition = state.position;
+		state.previousAngle = state.angle;
+	}
 	m_Box2DWorld->Step(Application::Get().GetFixedUpdateInterval(), m_VelocityIterations, m_PositionIterations);
 
 	// Rebuild bodies from whatever physics components remain after one was removed
@@ -300,7 +308,106 @@ void PhysicsEngine2D::OnFixedUpdate()
 			transformComp.SetPosition(Vector3f(position.x, position.y, transformComp.GetPosition().z));
 			transformComp.SetAngle2D((float)body->GetAngle());
 			RecordTransform(rigidBodyComp.runtimeBody, transformComp);
+			if (state.interpolate)
+			{
+				state.position = Vector2f(position.x, position.y);
+				state.angle = body->GetAngle();
+			}
 		});
+}
+
+void PhysicsEngine2D::Interpolate(float fraction)
+{
+	PROFILE_FUNCTION();
+	UpdateInterpolatedList();
+	entt::registry& registry = m_Scene->GetRegistry();
+	for (uint32_t index : m_Interpolated)
+	{
+		BodyState& state = m_BodyStates[index];
+		// Didn't move in the last step, so already drawn at its true pose
+		if (state.previousPosition == state.position && state.previousAngle == state.angle)
+			continue;
+		const TransformComponent* transformComp = registry.try_get<TransformComponent>(state.entity);
+		// One moved since is pushed next step instead
+		if (!transformComp || transformComp->GetVersion() != state.transformVersion)
+			continue;
+		WriteTransform(index, state.previousPosition + (state.position - state.previousPosition) * fraction,
+			state.previousAngle + (state.angle - state.previousAngle) * fraction);
+		state.drawn = true;
+	}
+}
+
+void PhysicsEngine2D::UpdateInterpolatedList()
+{
+	if (!m_InterpolatedChanged)
+		return;
+	m_Interpolated.clear();
+	for (uint32_t index = 0; index < (uint32_t)m_BodyStates.size(); ++index)
+	{
+		if (m_BodyStates[index].entity != entt::null && m_BodyStates[index].interpolate)
+			m_Interpolated.push_back(index);
+	}
+	m_InterpolatedChanged = false;
+}
+
+void PhysicsEngine2D::RestoreTruePoses()
+{
+	PROFILE_FUNCTION();
+	entt::registry& registry = m_Scene->GetRegistry();
+	// Only interpolated bodies are drawn; one turned off or destroyed since has put its pose back already
+	for (uint32_t index : m_Interpolated)
+	{
+		BodyState& state = m_BodyStates[index];
+		if (!state.drawn)
+			continue;
+		state.drawn = false;
+		const TransformComponent* transformComp = registry.try_get<TransformComponent>(state.entity);
+		const b2Body* body = m_Bodies.Get(m_Bodies.At(index));
+		if (transformComp && body && transformComp->GetVersion() == state.transformVersion)
+			WriteTransform(index, Vector2f(body->GetPosition().x, body->GetPosition().y), body->GetAngle());
+	}
+}
+
+void PhysicsEngine2D::WriteTransform(uint32_t index, Vector2f position, float angle)
+{
+	BodyState& state = m_BodyStates[index];
+	TransformComponent& transformComp = m_Scene->GetRegistry().get<TransformComponent>(state.entity);
+	transformComp.SetPosition(Vector3f(position.x, position.y, transformComp.GetPosition().z));
+	transformComp.SetAngle2D(angle);
+	state.transformVersion = transformComp.GetVersion();
+}
+
+void PhysicsEngine2D::SetInterpolated(const PhysicsBodyHandle& handle, const RigidBody2DComponent& rigidBodyComp)
+{
+	const b2Body* body = GetBody(handle);
+	if (!body)
+		return;
+	BodyState& state = m_BodyStates[handle.index];
+	const bool interpolate = rigidBodyComp.interpolate && rigidBodyComp.type != RigidBody2DComponent::BodyType::STATIC;
+	if (interpolate == state.interpolate)
+		return;
+	state.interpolate = interpolate;
+	m_InterpolatedChanged = true;
+	Snap(handle);
+
+	// Drawn from now on where physics last put it
+	if (!interpolate && state.drawn)
+	{
+		state.drawn = false;
+		const TransformComponent* transformComp = m_Scene->GetRegistry().try_get<TransformComponent>(state.entity);
+		if (transformComp && transformComp->GetVersion() == state.transformVersion)
+			WriteTransform(handle.index, state.position, state.angle);
+	}
+}
+
+void PhysicsEngine2D::Snap(const PhysicsBodyHandle& handle)
+{
+	const b2Body* body = GetBody(handle);
+	if (!body)
+		return;
+	BodyState& state = m_BodyStates[handle.index];
+	state.position = state.previousPosition = Vector2f(body->GetPosition().x, body->GetPosition().y);
+	state.angle = state.previousAngle = body->GetAngle();
 }
 
 void PhysicsEngine2D::PushMovedTransforms()
@@ -327,6 +434,7 @@ void PhysicsEngine2D::PushMovedTransforms()
 		body->SetTransform(position, angle);
 		body->SetAwake(true);
 		state.readBack = true;
+		Snap(m_Bodies.At(index));
 		for (b2ContactEdge* edge = body->GetContactList(); edge; edge = edge->next)
 			edge->other->SetAwake(true);
 	}
@@ -356,6 +464,7 @@ void PhysicsEngine2D::ApplyRigidBodySettings(RigidBody2DComponent& rigidBodyComp
 		body->SetLinearDamping(rigidBodyComp.linearDamping);
 		body->SetGravityScale(rigidBodyComp.gravityScale);
 	}
+	SetInterpolated(rigidBodyComp.runtimeBody, rigidBodyComp);
 }
 
 void PhysicsEngine2D::RebuildBody(Entity entity)
@@ -459,6 +568,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		body = m_Box2DWorld->CreateBody(&bodyDef);
 		bodyHandle = AddBody(body, entity.GetHandle());
 		rigidBodyComp->runtimeBody = bodyHandle;
+		SetInterpolated(bodyHandle, *rigidBodyComp);
 	}
 	else if (entity.HasComponent<COLLIDER_COMPONENTS>())
 	{
@@ -1061,6 +1171,8 @@ void PhysicsEngine2D::DestroyBody(b2Body* body)
 		shapes.push_back((uint32_t)fixture->GetUserData().pointer);
 	m_Box2DWorld->DestroyBody(body);
 	RemoveShapes(shapes);
+	if (m_BodyStates[handle.index].interpolate)
+		m_InterpolatedChanged = true;
 	m_BodyStates[handle.index] = BodyState();
 	m_Bodies.Remove(handle);
 }
@@ -1163,7 +1275,12 @@ void PhysicsEngine2D::TeleportBody(const PhysicsBodyHandle& handle, Vector2f pos
 		body->SetAwake(true);
 		body->SetTransform(b2Vec2(position.x, position.y), angle);
 		body->SetLinearVelocity(b2Vec2_zero);
-		m_BodyStates[handle.index].readBack = true;
+		BodyState& state = m_BodyStates[handle.index];
+		state.readBack = true;
+		Snap(handle);
+		// The transform goes there too, so a change made to it before this isn't pushed over the teleport
+		if (state.entity != entt::null && m_Scene->GetRegistry().all_of<TransformComponent>(state.entity))
+			WriteTransform(handle.index, position, angle);
 	}
 }
 

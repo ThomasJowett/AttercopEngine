@@ -176,6 +176,7 @@ namespace ReflectionTests
 			{ "RigidBody2D.GravityScale", 0.5f },
 			{ "RigidBody2D.AngularDamping", 0.25f },
 			{ "RigidBody2D.LinearDamping", 0.75f },
+			{ "RigidBody2D.Interpolate", false },
 			{ "BoxCollider2D.PhysicsMaterial", AssetPath("Materials/Bouncy.physicsmaterial") },
 			{ "BoxCollider2D.Offset", Vector2f(0.5f, -0.5f) },
 			{ "BoxCollider2D.Size", Vector2f(1.5f, 2.5f) },

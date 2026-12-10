@@ -56,7 +56,7 @@ namespace
 4,5,6
 <Tint R="0.75" G="0.5" B="0.25" A="1"/></Tilemap>
     <Text MaxWidth="7.5">Hello, world<Font Filepath="Fonts/Title.ttf"/><Colour R="0.25" G="0.75" B="0.5" A="1"/></Text>
-    <RigidBody2D BodyType="2" FixedRotation="true" GravityScale="0.5" AngularDamping="0.25" LinearDamping="0.75"/>
+    <RigidBody2D BodyType="2" FixedRotation="true" GravityScale="0.5" AngularDamping="0.25" LinearDamping="0.75" Interpolate="false"/>
     <BoxCollider2D IsTrigger="true" Layer="8" Mask="6">
         <PhysicsMaterial Filepath="Materials/Bouncy.physicsmaterial"/>
         <Offset X="0.5" Y="-0.5"/>

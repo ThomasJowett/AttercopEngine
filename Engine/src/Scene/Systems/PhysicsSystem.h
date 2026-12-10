@@ -27,6 +27,8 @@ public:
 
 	// Steps the world and reads the bodies' poses back into their transforms
 	void OnFixedUpdate() override;
+	// Draws the interpolated bodies between the last step and the next
+	void OnUpdate(float deltaTime) override;
 
 	// Null unless the scene is running and has had a 2D physics component
 	PhysicsEngine2D* GetEngine() { return m_Engine.get(); }
