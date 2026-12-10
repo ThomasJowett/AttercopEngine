@@ -20,6 +20,8 @@ struct RigidBody2DComponent
 	float gravityScale = 1.0f;
 	float angularDamping = 0.0f;
 	float linearDamping = 0.0f;
+	// Drawn between physics steps, up to one step behind; Dynamic and Kinematic bodies only
+	bool interpolate = true;
 
 	// The body in the scene's physics world, while the scene runs
 	OwnedPhysicsHandle<PhysicsBodyHandle> runtimeBody;

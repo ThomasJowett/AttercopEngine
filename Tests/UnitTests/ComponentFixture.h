@@ -108,6 +108,7 @@ namespace ComponentFixture
 		rigidBody.gravityScale = 0.5f;
 		rigidBody.angularDamping = 0.25f;
 		rigidBody.linearDamping = 0.75f;
+		rigidBody.interpolate = false;
 
 		Ref<PhysicsMaterial> bouncy = Asset<PhysicsMaterial>("Materials/Bouncy.physicsmaterial");
 
@@ -344,6 +345,7 @@ namespace ComponentFixture
 		CHECK(rigidBody.gravityScale == 0.5f);
 		CHECK(rigidBody.angularDamping == 0.25f);
 		CHECK(rigidBody.linearDamping == 0.75f);
+		CHECK(rigidBody.interpolate == (current ? false : RigidBody2DComponent().interpolate));
 
 		REQUIRE(root.HasComponent<BoxCollider2DComponent>());
 		const BoxCollider2DComponent& box = root.GetComponent<BoxCollider2DComponent>();

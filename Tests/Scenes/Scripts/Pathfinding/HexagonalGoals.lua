@@ -15,7 +15,8 @@ function OnCreate()
 	test = CreatePathfindingTest(CurrentScene:FindEntity("Level"), CurrentEntity, goals)
 end
 
-function OnUpdate(deltaTime)
+-- Steers from the true pose; OnUpdate sees the body drawn up to a step behind
+function OnFixedUpdate()
 	test:Update()
 end
 

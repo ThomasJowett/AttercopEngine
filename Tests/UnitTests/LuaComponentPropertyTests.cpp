@@ -41,7 +41,7 @@ namespace
 		{ "PointLightComponent", "CastShadows:boolean Colour:Colour Intensity:number Range:number" },
 		{ "PolygonCollider2DComponent", "IsTrigger:boolean Layer:string Mask:table of string Offset:Vec2 PhysicsMaterial:PhysicsMaterial Vertices:table of Vec2" },
 		{ "PrimitiveComponent", "ConeBottomRadius:number ConeHeight:number ConeSliceCount:integer ConeStackCount:integer CubeDepth:number CubeHeight:number CubeWidth:number CylinderBottomRadius:number CylinderHeight:number CylinderSliceCount:integer CylinderStackCount:integer CylinderTopRadius:number Material:Material Mesh:Mesh PlaneLength:number PlaneLengthLines:integer PlaneTileU:number PlaneTileV:number PlaneWidth:number PlaneWidthLines:integer SphereLatitudeLines:integer SphereLongitudeLines:integer SphereRadius:number TorusInnerRadius:number TorusOuterRadius:number TorusSliceCount:integer Type:PrimitiveShape" },
-		{ "RigidBody2DComponent", "AngularDamping:number FixedRotation:boolean GravityScale:number LinearDamping:number Type:BodyType" },
+		{ "RigidBody2DComponent", "AngularDamping:number FixedRotation:boolean GravityScale:number Interpolate:boolean LinearDamping:number Type:BodyType" },
 		{ "ScrollBoxComponent", "ClipContent:boolean HorizontalScroll:boolean ScrollOffset:Vec2 VerticalScroll:boolean" },
 		{ "SpotLightComponent", "CastShadows:boolean Colour:Colour InnerAngle:number Intensity:number OuterAngle:number Range:number" },
 		{ "SpriteComponent", "FilterMethod:FilterMethod Texture:Texture2D TilingFactor:number Tint:Colour WrapMethod:WrapMethod" },
@@ -173,6 +173,7 @@ TEST_CASE("Values set from Lua reach the component")
 		body.Type = BodyType.Kinematic
 		body.FixedRotation = false
 		body.GravityScale = 2
+		body.Interpolate = true
 		root:GetTextComponent().Text = "From Lua"
 		root:GetBoxCollider2DComponent().Size = Vec2.new(3, 4)
 		root:GetCircleCollider2DComponent().Radius = 6
@@ -201,6 +202,7 @@ TEST_CASE("Values set from Lua reach the component")
 	CHECK(body.type == RigidBody2DComponent::BodyType::KINEMATIC);
 	CHECK_FALSE(body.fixedRotation);
 	CHECK(body.gravityScale == 2.0f);
+	CHECK(body.interpolate);
 	CHECK(lua.root.GetComponent<TextComponent>().text == "From Lua");
 	CHECK(lua.root.GetComponent<BoxCollider2DComponent>().size == Vector2f(3.0f, 4.0f));
 	CHECK(lua.root.GetComponent<CircleCollider2DComponent>().radius == 6.0f);

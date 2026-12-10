@@ -56,6 +56,8 @@ public:
 
 	// fixed update delta time. Default of 10ms seconds (100 times a second)
 	float GetFixedUpdateInterval() { return m_FixedUpdateInterval; }
+	// How far this frame is from the last fixed update to the next, from 0 to 1
+	static float GetFixedUpdateFraction() { return (float)(Get().m_Accumulator / Get().m_FixedUpdateInterval); }
 
 	// Sets the main document that the application has open, returns if successful
 	static bool SetOpenDocument(const std::filesystem::path& filepath);
