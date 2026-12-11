@@ -19,7 +19,7 @@ Saved as a `<RigidBody2D>` element inside the entity's `<Entity>` element. Attri
 
 ```xml
 <RigidBody2D Type="Dynamic" FixedRotation="true" GravityScale="1"
-             AngularDamping="0" LinearDamping="0"/>
+             AngularDamping="0" LinearDamping="0" Interpolate="true"/>
 ```
 
 | Name | Where | Type | Default |
@@ -29,11 +29,28 @@ Saved as a `<RigidBody2D>` element inside the entity's `<Entity>` element. Attri
 | `GravityScale` | attribute | float, multiplier on the scene's `Gravity` | `1` |
 | `AngularDamping` | attribute | float | `0` |
 | `LinearDamping` | attribute | float | `0` |
+| `Interpolate` | attribute | bool | `true` |
 
 `FixedRotation`, `GravityScale` and both damping values only affect Dynamic bodies. Entities
 with a rigid body are detached from their parent when the game starts or they are spawned,
 keeping their place in the world, so physics can move them freely. Their children stay
 attached and move with them.
+
+## Interpolation
+
+Physics steps 100 times a second by default, which rarely matches the frame rate. With
+`Interpolate` on, a Dynamic or Kinematic body is drawn each frame between its pose before and
+after the last step, so it moves smoothly. It is drawn up to one step (10 ms) behind where
+physics has it. `OnUpdate` sees this drawn pose. `OnFixedUpdate` and contacts see the true pose.
+Turn it off for a body that a script steers from its own position every frame, so the script
+reads where physics put it. Moving the body from a script or the editor, or calling
+`SetTransform`, puts it straight there.
+
+## Sleeping
+
+A body that has come to rest goes to sleep. Physics then skips it until something touches it,
+or a script moves it, applies a force or sets its velocity. A sleeping body still reports
+the end of its contacts.
 
 ```lua
 function OnFixedUpdate()

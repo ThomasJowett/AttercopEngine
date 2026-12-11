@@ -7,11 +7,11 @@ The script can define any of these functions, and the engine calls the ones it f
 | Function | Called |
 | --- | --- |
 | `OnCreate()` | once, when the game starts or the entity is spawned |
-| `OnUpdate(deltaTime)` | every frame |
-| `OnFixedUpdate()` | every fixed physics step (100 times a second by default) |
+| `OnUpdate(deltaTime)` | every frame. Interpolated [rigid bodies](../physics-2d/RigidBody2DComponent.md#interpolation) are where they are drawn, up to one physics step behind |
+| `OnFixedUpdate()` | every fixed physics step (100 times a second by default), after physics has moved the bodies |
 | `OnDestroy()` | when the entity is destroyed or the game stops |
 | `OnDebugRender()` | every frame, for `Debug.Draw*` calls |
-| `OnBeginContact(other, normal, point)` / `OnEndContact(other)` | when a collider on this entity starts or stops touching another. `normal` points from this entity towards `other`, and `point` is where they touch, both in world space (both are zero for triggers) |
+| `OnBeginContact(other, normal, point)` / `OnEndContact(other)` | when a collider on this entity starts or stops touching another. `normal` points from this entity towards `other`, and `point` is where they touch, both in world space (both are zero for triggers). Sent after every script's `OnFixedUpdate` in the step |
 | `OnPressed()` / `OnReleased()` / `OnHovered()` / `OnUnHovered()` | on a UI [Button](../ui/ButtonComponent.md) |
 | `OnInputAction(actionName, phase)` | when an input action from the project's input mappings fires |
 | `OnAnimationEvent(eventName, animationName)` | when this entity's [Animated Sprite](../rendering/AnimatedSpriteComponent.md) reaches a frame with an event on it |
