@@ -1,12 +1,15 @@
 #include "vendor/doctest.h"
 
 #include "Asset/LuaScript.h"
+#include "Core/Application.h"
 #include "Core/core.h"
 #include "Physics/Contact2D.h"
 #include "Physics/HitResult2D.h"
 #include "Physics/PhysicsEngine2D.h"
 #include "Physics/PhysicsHandle.h"
 #include "Physics/PhysicsTable.h"
+#include "Reflection/Reflection.h"
+#include "Scene/Components.h"
 #include "Scene/Components/BoxCollider2DComponent.h"
 #include "Scene/Components/LuaScriptComponent.h"
 #include "Scene/Components/RigidBody2DComponent.h"
@@ -20,6 +23,7 @@
 #include "math/Vector2f.h"
 #include "math/Vector3f.h"
 
+#include "box2d/box2d.h"
 #include "sol/sol.hpp"
 
 #include <algorithm>
@@ -66,6 +70,21 @@ namespace PhysicsTests
 	}
 
 	std::string Name(entt::entity entity) { return std::to_string((uint32_t)entity); }
+
+	Ref<LuaScript> Script(const std::string& name, const std::string& source)
+	{
+		return CreateRef<LuaScript>(name, std::vector<uint8_t>(source.begin(), source.end()));
+	}
+
+	float BodyX(PhysicsEngine2D& world, Entity entity)
+	{
+		Vector2f position;
+		float angle = 0.0f;
+		world.GetBodyTransform(entity.GetComponent<RigidBody2DComponent>().runtimeBody, position, angle);
+		return position.x;
+	}
+
+	float DrawnX(Entity entity) { return entity.GetComponent<TransformComponent>().GetPosition().x; }
 
 	struct Sent
 	{
@@ -404,4 +423,210 @@ TEST_CASE("A stale body handle is refused by the world")
 	CHECK(world->GetLinearVelocity(current).x == 0.0f);
 	CHECK(world->GetLinearVelocity(stale).x == 0.0f);
 	scene.OnRuntimeStop();
+}
+
+TEST_CASE("A transform moved by C++ is pushed to its body once, and an unmoved body is left alone")
+{
+	Scene scene("");
+	scene.SetGravity(Vector2f(0.0f, 0.0f));
+	Entity moved = Box(scene, "Moved", Vector3f(0.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	Entity still = Box(scene, "Still", Vector3f(3.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	scene.OnRuntimeStart(false);
+	PhysicsEngine2D* world = World(scene);
+	REQUIRE(world != nullptr);
+	b2Body* movedBody = world->GetBody(moved.GetComponent<RigidBody2DComponent>().runtimeBody);
+	b2Body* stillBody = world->GetBody(still.GetComponent<RigidBody2DComponent>().runtimeBody);
+	REQUIRE(movedBody != nullptr);
+	REQUIRE(stillBody != nullptr);
+
+	// A push wakes its body, so a sleeping body shows whether it was pushed
+	movedBody->SetAwake(false);
+	stillBody->SetAwake(false);
+	Step(scene, 1);
+	CHECK_FALSE(movedBody->IsAwake());
+	CHECK_FALSE(stillBody->IsAwake());
+
+	moved.GetComponent<TransformComponent>().SetPosition(Vector3f(0.0f, 2.0f, 0.0f));
+	Step(scene, 1);
+	CHECK(movedBody->IsAwake());
+	CHECK(movedBody->GetPosition().y == doctest::Approx(2.0f));
+	CHECK_FALSE(stillBody->IsAwake());
+
+	movedBody->SetAwake(false);
+	Step(scene, 1);
+	CHECK_FALSE(movedBody->IsAwake());
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("Rigid body settings reach the body when changed through reflection, not every step")
+{
+	RegisterComponents();
+	Scene scene("");
+	Entity crate = Box(scene, "Crate", Vector3f(0.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	scene.OnRuntimeStart(false);
+	REQUIRE(World(scene) != nullptr);
+	const b2Body* body = World(scene)->GetBody(crate.GetComponent<RigidBody2DComponent>().runtimeBody);
+	REQUIRE(body != nullptr);
+
+	crate.GetComponent<RigidBody2DComponent>().gravityScale = 0.5f;
+	Step(scene, 1);
+	CHECK(body->GetGravityScale() == 1.0f);
+
+	REQUIRE(Reflection::Set(crate, *Reflection::PropertyPath::Parse("RigidBody2D.GravityScale"), 0.25f, Reflection::ChangeSource::Lua));
+	CHECK(body->GetGravityScale() == 0.25f);
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("A body at rest falls asleep, is no longer written back, and wakes when hit")
+{
+	Scene scene("");
+	Box(scene, "Ground", Vector3f(0.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::STATIC);
+	Entity crate = Box(scene, "Crate", Vector3f(0.0f, 1.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	scene.OnRuntimeStart(false);
+	REQUIRE(World(scene) != nullptr);
+	const b2Body* body = World(scene)->GetBody(crate.GetComponent<RigidBody2DComponent>().runtimeBody);
+	REQUIRE(body != nullptr);
+
+	Step(scene, 300);
+	REQUIRE_FALSE(body->IsAwake());
+	const uint32_t version = crate.GetComponent<TransformComponent>().GetVersion();
+	Step(scene, 10);
+	CHECK(crate.GetComponent<TransformComponent>().GetVersion() == version);
+
+	Box(scene, "Falling", Vector3f(0.0f, 4.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	bool woke = false;
+	for (int i = 0; i < 200 && !woke; ++i)
+	{
+		Step(scene, 1);
+		woke = body->IsAwake();
+	}
+	CHECK(woke);
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("Interpolation draws a body the fraction of the way through the last step, and the next step starts from the true pose")
+{
+	RegisterComponents();
+	Scene scene("");
+	scene.SetGravity(Vector2f(0.0f, 0.0f));
+	Entity crate = Box(scene, "Crate", Vector3f(0.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	scene.OnRuntimeStart(false);
+	PhysicsEngine2D* world = World(scene);
+	REQUIRE(world != nullptr);
+	world->SetLinearVelocity(crate.GetComponent<RigidBody2DComponent>().runtimeBody, Vector2f(10.0f, 0.0f));
+
+	Step(scene, 1);
+	const float x1 = BodyX(*world, crate);
+	REQUIRE(x1 > 0.0f);
+	CHECK(DrawnX(crate) == x1);
+
+	world->Interpolate(0.25f);
+	CHECK(DrawnX(crate) == doctest::Approx(0.25f * x1));
+	// Drawing between steps is no move, so nothing is pushed
+	Step(scene, 1);
+	CHECK(BodyX(*world, crate) == doctest::Approx(2.0f * x1));
+	CHECK(DrawnX(crate) == BodyX(*world, crate));
+
+	world->Interpolate(0.5f);
+	CHECK(DrawnX(crate) == doctest::Approx(1.5f * x1));
+	// Turning it off draws the true pose straight away
+	REQUIRE(Reflection::Set(crate, *Reflection::PropertyPath::Parse("RigidBody2D.Interpolate"), false, Reflection::ChangeSource::Editor));
+	CHECK(DrawnX(crate) == BodyX(*world, crate));
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("With Interpolate off a body is drawn where physics last put it, and a static body never interpolates")
+{
+	Scene scene("");
+	scene.SetGravity(Vector2f(0.0f, 0.0f));
+	Entity crate = Box(scene, "Crate", Vector3f(0.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	crate.GetComponent<RigidBody2DComponent>().interpolate = false;
+	Entity wall = Box(scene, "Wall", Vector3f(5.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::STATIC);
+	scene.OnRuntimeStart(false);
+	PhysicsEngine2D* world = World(scene);
+	REQUIRE(world != nullptr);
+	world->SetLinearVelocity(crate.GetComponent<RigidBody2DComponent>().runtimeBody, Vector2f(10.0f, 0.0f));
+
+	Step(scene, 1);
+	world->Interpolate(0.25f);
+	CHECK(DrawnX(crate) == BodyX(*world, crate));
+
+	const uint32_t version = wall.GetComponent<TransformComponent>().GetVersion();
+	world->Interpolate(0.5f);
+	CHECK(wall.GetComponent<TransformComponent>().GetVersion() == version);
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("A teleport snaps an interpolated body instead of drawing it on the way there")
+{
+	Scene scene("");
+	scene.SetGravity(Vector2f(0.0f, 0.0f));
+	Entity crate = Box(scene, "Crate", Vector3f(0.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	scene.OnRuntimeStart(false);
+	PhysicsEngine2D* world = World(scene);
+	REQUIRE(world != nullptr);
+	const PhysicsBodyHandle body = crate.GetComponent<RigidBody2DComponent>().runtimeBody;
+	world->SetLinearVelocity(body, Vector2f(10.0f, 0.0f));
+	Step(scene, 1);
+
+	world->TeleportBody(body, Vector2f(5.0f, 0.0f), 0.0f);
+	Step(scene, 1);
+	world->Interpolate(0.25f);
+	CHECK(DrawnX(crate) == doctest::Approx(5.0f));
+
+	// As the gizmo does in Simulate: the transform's rotation changes, then the body is teleported
+	crate.GetComponent<TransformComponent>().SetAngle2D(0.5f);
+	world->TeleportBody(body, Vector2f(8.0f, 0.0f), 0.5f);
+	CHECK(DrawnX(crate) == 8.0f);
+	Step(scene, 1);
+	CHECK(BodyX(*world, crate) == doctest::Approx(8.0f));
+	CHECK(DrawnX(crate) == doctest::Approx(8.0f));
+
+	// A move from C++ snaps too: drawn from where it was put, not from where it was
+	world->SetLinearVelocity(body, Vector2f(10.0f, 0.0f));
+	crate.GetComponent<TransformComponent>().SetPosition(Vector3f(-5.0f, 0.0f, 0.0f));
+	Step(scene, 1);
+	world->Interpolate(0.25f);
+	CHECK(DrawnX(crate) == doctest::Approx(-5.0f + 0.25f * (BodyX(*world, crate) + 5.0f)));
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("Contacts are sent after every script's OnFixedUpdate in the step")
+{
+	LuaManager::Init();
+	std::vector<std::string> calls;
+	LuaManager::GetState().set_function("Log", [&](const std::string& call) { calls.push_back(call); });
+
+	Scene scene("");
+	Entity ground = Box(scene, "Ground", Vector3f(0.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::STATIC);
+	Entity crate = Box(scene, "Crate", Vector3f(0.0f, 3.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	ground.AddComponent<LuaScriptComponent>().script = Script("Ground.lua",
+		"function OnFixedUpdate() Log('fixed') end\nfunction OnBeginContact(other) Log('begin') end\n");
+	crate.AddComponent<LuaScriptComponent>().script = Script("Crate.lua",
+		"function OnFixedUpdate() Log('fixed') end\nfunction OnBeginContact(other) Log('begin') end\n");
+	scene.OnRuntimeStart(false);
+
+	for (int i = 0; i < 300 && std::find(calls.begin(), calls.end(), "begin") == calls.end(); ++i)
+	{
+		calls.clear();
+		Step(scene, 1);
+	}
+	CHECK(calls == std::vector<std::string>{ "fixed", "fixed", "begin", "begin" });
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("A long frame runs at most ten fixed steps and drops the rest of its time")
+{
+	const double interval = (double)0.01f;
+	double accumulator = 0.0;
+	CHECK(Application::TakeFixedSteps(accumulator, 2.5 * interval, interval) == 2);
+	CHECK(accumulator == doctest::Approx(0.5 * interval));
+
+	CHECK(Application::TakeFixedSteps(accumulator, 5.0, interval) == Application::k_MaxFixedStepsPerFrame);
+	CHECK(accumulator == doctest::Approx(0.5 * interval));
+
+	// What --fixed-step adds each frame
+	accumulator = 0.0;
+	CHECK(Application::TakeFixedSteps(accumulator, interval, interval) == 1);
+	CHECK(accumulator == 0.0);
 }
