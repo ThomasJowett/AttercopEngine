@@ -1,5 +1,6 @@
 #include "Application.h"
 
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <ostream>
@@ -306,6 +307,17 @@ Window* Application::CreateDesktopWindowImpl(const WindowProps& props)
 	return nullptr;
 }
 
+int Application::TakeFixedSteps(double& accumulator, double frameTime, double interval) {
+	accumulator += std::min(frameTime, interval * k_MaxFixedStepsPerFrame);
+	int steps = 0;
+	while (accumulator >= interval)
+	{
+		accumulator -= interval;
+		++steps;
+	}
+	return steps;
+}
+
 void Application::Tick() {
 	PROFILE_FUNCTION();
 	PROFILE_FRAME();
@@ -322,7 +334,7 @@ void Application::Tick() {
 	if (m_ExitDeadline >= 0.0 && m_CurrentTime >= m_ExitDeadline)
 		Close();
 
-	m_Accumulator += frameTime;
+	const int fixedSteps = TakeFixedSteps(m_Accumulator, frameTime, (double)m_FixedUpdateInterval);
 
 	m_DeltaTime = (float)frameTime;
 
@@ -332,7 +344,7 @@ void Application::Tick() {
 	InputActionSystem::Update();
 
 	// On Fixed update
-	while (m_Accumulator >= m_FixedUpdateInterval)
+	for (int step = 0; step < fixedSteps; ++step)
 	{
 		PROFILE_SCOPE("Layer Stack Fixed Update");
 
@@ -343,8 +355,6 @@ void Application::Tick() {
 				layer->OnFixedUpdate();
 			}
 		}
-
-		m_Accumulator -= m_FixedUpdateInterval;
 	}
 
 	if (m_Window)
