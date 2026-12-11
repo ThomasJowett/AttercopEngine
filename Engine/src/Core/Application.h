@@ -59,6 +59,11 @@ public:
 	// How far this frame is from the last fixed update to the next, from 0 to 1
 	static float GetFixedUpdateFraction() { return (float)(Get().m_Accumulator / Get().m_FixedUpdateInterval); }
 
+	// Most fixed updates one frame runs; a longer frame drops the simulated time past this
+	static constexpr int k_MaxFixedStepsPerFrame = 10;
+	// Adds the frame time, capped at k_MaxFixedStepsPerFrame steps, to the accumulator and returns how many steps to run
+	static int TakeFixedSteps(double& accumulator, double frameTime, double interval);
+
 	// Sets the main document that the application has open, returns if successful
 	static bool SetOpenDocument(const std::filesystem::path& filepath);
 
