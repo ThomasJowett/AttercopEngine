@@ -654,7 +654,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 			for (size_t i = 0; i < polygonIndices.size(); i += 3)
 			{
 				b2PolygonShape polygonShape;
-				b2Vec2* vertices = new b2Vec2[3];
+				b2Vec2 vertices[3];
 
 				for (size_t j = 0; j < 3; j++)
 				{
