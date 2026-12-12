@@ -19,8 +19,10 @@
 #include "miniaudio/miniaudio.h"
 #include "sol/sol.hpp"
 
+#include <chrono>
 #include <cstdint>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace SceneSystemTests
@@ -110,6 +112,19 @@ TEST_CASE("Each frame the systems run in order: animation, scripts, behaviour tr
 	CHECK(ma_engine_listener_get_position(audio, 0).x == 5.0f);
 
 	scene.OnRuntimeStop();
+}
+
+TEST_CASE("A scene destroyed while running releases its audio engine")
+{
+	LuaManager::Init();
+	Scope<Scene> scene = CreateScope<Scene>("");
+	scene->OnRuntimeStart(false);
+	REQUIRE(scene->GetSystem<AudioSystem>().GetEngine() != nullptr);
+
+	scene.reset();
+	// Gives the audio thread time to read the engine, which ASan reports if it was freed without being stopped
+	std::this_thread::sleep_for(std::chrono::milliseconds(100));
+	LuaManager::Shutdown();
 }
 
 TEST_CASE("Each fixed step the systems run in order: physics, world transforms, then scripts, whose moves are pushed next step")
