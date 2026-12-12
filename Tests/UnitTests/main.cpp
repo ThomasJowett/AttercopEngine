@@ -3,6 +3,7 @@
 
 #include "Core/Application.h"
 #include "Logging/Logger.h"
+#include "Scripting/Lua/LuaManager.h"
 
 #include <filesystem>
 
@@ -21,5 +22,9 @@ int main(int argc, char** argv)
 	new TestApplication();
 
 	doctest::Context context(argc, argv);
-	return context.run();
+	const int result = context.run();
+
+	// Closes the Lua state some tests leave open before sol's static type names are destroyed
+	LuaManager::Shutdown();
+	return result;
 }
