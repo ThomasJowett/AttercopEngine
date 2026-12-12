@@ -49,7 +49,12 @@ AudioSystem::AudioSystem(Scene& scene)
 {
 }
 
-AudioSystem::~AudioSystem() = default;
+AudioSystem::~AudioSystem()
+{
+	// A scene destroyed while running never had OnRuntimeStop, and the audio thread would read the freed engine
+	if (m_Engine)
+		AudioSystem::OnRuntimeStop();
+}
 
 void AudioSystem::OnRuntimeStart()
 {
