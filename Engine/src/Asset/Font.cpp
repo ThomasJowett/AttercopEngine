@@ -96,6 +96,9 @@ bool Font::Load(const std::filesystem::path& filepath)
 
 	[[maybe_unused]] int glyphsLoaded = m_MSDFData->fontGeometry.loadCharset(fontHandle, 1.0f, msdf_atlas::Charset::ASCII);
 	ASSERT(glyphsLoaded >= 0, "Could not load any glyphs from the font");
+	// The glyphs hold their own shapes, so the font is done with here
+	msdfgen::destroyFont(fontHandle);
+	msdfgen::deinitializeFreetype(ftHandle);
 
 	m_MSDFData->fontGeometry.setName(m_Filepath.string().c_str());
 
@@ -141,9 +144,6 @@ bool Font::Load(const std::filesystem::path& filepath)
 	generator.generate(m_MSDFData->glyphs.data(), (int)m_MSDFData->glyphs.size());
 
 	msdfgen::BitmapConstRef<float, bytes> bitmap = (msdfgen::BitmapConstRef<float, bytes>)generator.atlasStorage();
-
-	msdfgen::destroyFont(fontHandle);
-	msdfgen::deinitializeFreetype(ftHandle);
 
 	// Cache the texture to png file
 	if (!msdfgen::savePng(bitmap, absoluteCachePath.string().c_str()))
