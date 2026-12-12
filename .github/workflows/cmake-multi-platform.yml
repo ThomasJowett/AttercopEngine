@@ -110,6 +110,55 @@ jobs:
             ${{ steps.strings.outputs.build-output-dir }}/Tests/logs/Render.*
           retention-days: 14
 
+  # Unit and scene tests under AddressSanitizer and LeakSanitizer; any report fails the test
+  asan:
+    name: build (Linux x64 ASan)
+    runs-on: ubuntu-latest
+    env:
+      ASAN_BUILD_TYPE: RelWithDebInfo
+      ASAN_OPTIONS: detect_leaks=1
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: "recursive"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --fix-missing libx11-dev libxrandr-dev libxi-dev libxinerama-dev libgl1-mesa-dev libxcursor-dev mesa-common-dev
+
+      - name: Configure CMake
+        shell: bash
+        run: >
+          cmake -B build -Werror=dev -Werror=deprecated
+          -DCMAKE_BUILD_TYPE=${{ env.ASAN_BUILD_TYPE }}
+          -DATTERCOP_ENABLE_ASAN=ON
+          -DATTERCOP_ENABLE_UNITY_BUILD=ON
+          -DATTERCOP_WARNINGS_AS_ERRORS=${{ env.WARNINGS_AS_ERRORS }}
+          -S ${{ github.workspace }}
+          2>&1 | tee configure.log
+
+      # Only the test executables, which is all the job runs
+      - name: Build
+        id: build
+        shell: bash
+        run: cmake --build build --config ${{ env.ASAN_BUILD_TYPE }} --target UnitTests SceneTest --parallel 4 2>&1 | tee build.log
+
+      - name: Check the build log for warnings
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check-build-log.py ${{ env.WARNINGS_AS_ERRORS == 'ON' && '--fail' || '' }} configure.log build.log
+
+      - name: Unit tests
+        working-directory: build
+        run: ctest --build-config ${{ env.ASAN_BUILD_TYPE }} --output-on-failure -L unit
+
+      # Also runs after a unit test failure
+      - name: Scene tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: build
+        run: ctest --build-config ${{ env.ASAN_BUILD_TYPE }} --output-on-failure -j 4 -L scene
+
   # The web Editor and Runtime, uploaded ready to serve with any static web server
   web:
     runs-on: ubuntu-latest
