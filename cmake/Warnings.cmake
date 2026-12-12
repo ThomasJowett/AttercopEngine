@@ -26,6 +26,10 @@ function(attercop_target_warnings target)
 	else()
 		# Off: -Wmissing-field-initializers, since aggregates often leave their trailing fields to the defaults
 		target_compile_options(${target} PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers)
+		# Off with ASan on GCC: its instrumentation gives false -Wmaybe-uninitialized reports in libstdc++
+		if (ATTERCOP_ENABLE_ASAN AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+			target_compile_options(${target} PRIVATE -Wno-maybe-uninitialized)
+		endif()
 	endif()
 	if (ATTERCOP_WARNINGS_AS_ERRORS)
 		target_compile_options(${target} PRIVATE $<IF:$<BOOL:${MSVC}>,/WX,-Werror>)
