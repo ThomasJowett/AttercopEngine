@@ -1,0 +1,2 @@
+# miniaudio: ma_sound_init_from_file doesn't free its data source when the file can't be opened
+leak:ma_sound_init_from_file_internal

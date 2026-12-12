@@ -82,3 +82,12 @@ endif()
 
 add_test(NAME UnitTests COMMAND UnitTests)
 set_tests_properties(UnitTests PROPERTIES TIMEOUT 60 LABELS unit)
+
+# Fails on a sanitizer report in the output too, since one from another thread can lose the race with the process exiting
+# LeakSanitizer reads its suppressions from LeakSanitizer.supp
+if (ATTERCOP_ENABLE_ASAN)
+    get_property(ATTERCOP_TESTS DIRECTORY PROPERTY TESTS)
+    set_tests_properties(${ATTERCOP_TESTS} PROPERTIES
+        FAIL_REGULAR_EXPRESSION "ERROR: (Address|Leak)Sanitizer"
+        ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/LeakSanitizer.supp")
+endif()
