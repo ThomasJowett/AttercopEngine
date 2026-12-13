@@ -16,6 +16,7 @@
 #include "box2d/box2d.h"
 #include "Physics/Box2DDebugDraw.h"
 #include "Physics/JointComponents.h"
+#include "Physics/TileOutlines.h"
 #include "Math/Triangulation.h"
 #include "Logging/Instrumentor.h"
 #include "Asset/PhysicsMaterial.h"
@@ -32,6 +33,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -195,11 +197,14 @@ public:
 
 	void EndContact(b2Contact* contact) override
 	{
+		m_Engine.m_PassingThrough.erase(contact);
 		m_Engine.m_Contacts.End(m_Engine.GetShape(contact->GetFixtureA()).id, m_Engine.GetShape(contact->GetFixtureB()).id);
 	}
 
 	void PreSolve(b2Contact* contact, const b2Manifold* oldManifold) override
 	{
+		if (m_Engine.PassesThroughOneWay(contact))
+			contact->SetEnabled(false);
 		UpdatePoints(m_Engine.GetShape(contact->GetFixtureA()).id, m_Engine.GetShape(contact->GetFixtureB()).id, contact);
 	}
 
@@ -322,6 +327,11 @@ void PhysicsEngine2D::OnFixedUpdate()
 		BodyState& state = m_BodyStates[index];
 		state.previousPosition = state.position;
 		state.previousAngle = state.angle;
+	}
+	for (auto [entity, tilemapComp] : m_Scene->GetRegistry().view<TilemapComponent>().each())
+	{
+		if (tilemapComp.collisionChanged && GetBody(tilemapComp.runtimeBody))
+			RebuildBody({ entity, m_Scene });
 	}
 	m_Box2DWorld->Step(Application::Get().GetFixedUpdateInterval(), m_VelocityIterations, m_PositionIterations);
 
@@ -883,30 +893,51 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 	if (TilemapComponent* tilemapComp = entity.TryGetComponent<TilemapComponent>();
 		tilemapComp && tilemapComp->tileset && tilemapComp->tileset->HasCollision())
 	{
-		const float scaleX = transformComp.GetScale().x;
-		const float scaleY = transformComp.GetScale().y;
-		const bool isometric = tilemapComp->orientation == TilemapComponent::Orientation::isometric;
-		const bool hexagonal = tilemapComp->orientation == TilemapComponent::Orientation::hexagonal;
-		const Vector2f hexSize = tilemapComp->GetHexSize();
-		const Vector2f hexSpriteSize = tilemapComp->GetHexSpriteSize();
-		Ref<PhysicsMaterial> defaultPhysicsMaterial = PhysicsMaterial::GetDefaultPhysicsMaterial();
+		CreateTilemapShapes(entity, *tilemapComp, body, reportsContacts);
+		tilemapComp->runtimeBody = bodyHandle;
+		tilemapComp->collisionChanged = false;
+	}
 
-		// Grid space (column, row; 1 unit per tile) to body space; isometric matches TilemapComponent::CellToLocal
-		auto gridToBody = [&](float x, float y)
+	// The parent before a rigid body is unparented; joints are made once every body exists
+	ForEachJoint<JOINT_COMPONENTS>(registry, entity.GetHandle(), [parent](Joint2D& jointComp) { jointComp.parent = parent; });
+}
+
+void PhysicsEngine2D::CreateTilemapShapes(Entity entity, TilemapComponent& tilemapComp, b2Body* body, bool reportsContacts)
+{
+	PROFILE_FUNCTION();
+	if (tilemapComp.orientation == TilemapComponent::Orientation::staggered)
+	{
+		ENGINE_WARN("{0} is a staggered tilemap, which has no collision yet", entity.GetName());
+		return;
+	}
+
+	const Vector3f& scale = entity.GetComponent<TransformComponent>().GetScale();
+	const float scaleX = scale.x;
+	const float scaleY = scale.y;
+	// A mirrored tilemap turns its outlines inside out, so they're reversed
+	const bool mirrored = scaleX * scaleY < 0.0f;
+	const bool isometric = tilemapComp.orientation == TilemapComponent::Orientation::isometric;
+	const bool hexagonal = tilemapComp.orientation == TilemapComponent::Orientation::hexagonal;
+	const Vector2f hexSize = tilemapComp.GetHexSize();
+	const Vector2f hexSpriteSize = tilemapComp.GetHexSpriteSize();
+	Ref<PhysicsMaterial> defaultPhysicsMaterial = PhysicsMaterial::GetDefaultPhysicsMaterial();
+
+	// Grid space (column, row; 1 unit per tile) to body space; isometric matches TilemapComponent::CellToLocal
+	auto gridToBody = [&](float x, float y)
 		{
 			if (isometric)
 				return b2Vec2((x - y) * 0.5f * scaleX, -(x + y) * 0.25f * scaleY);
 			return b2Vec2(x * scaleX, -y * scaleY);
 		};
 
-		auto hexCentre = [&](uint32_t column, uint32_t row)
+	auto hexCentre = [&](uint32_t column, uint32_t row)
 		{
-			Vector2f centre = tilemapComp->HexToWorld(column, row);
+			Vector2f centre = tilemapComp.HexToWorld(column, row);
 			return b2Vec2(centre.x * scaleX, centre.y * scaleY);
 		};
 
-		// Tileset polygon vertices are 0-1 across the tile's sprite, y down from its top left
-		auto spriteToBody = [&](uint32_t column, uint32_t row, const Vector2f& vertex)
+	// Tileset polygon vertices are 0-1 across the tile's sprite, y down from its top left
+	auto spriteToBody = [&](uint32_t column, uint32_t row, const Vector2f& vertex)
 		{
 			if (hexagonal)
 			{
@@ -921,88 +952,184 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 			return gridToBody(column + vertex.x, row + vertex.y);
 		};
 
-		auto addFixture = [&](const b2PolygonShape& shape)
+	// TileOutlines' lattice, which has y up, in body space
+	auto latticeToBody = [&](const TileOutlines::Point& point)
+		{
+			if (hexagonal)
+				return b2Vec2(point.x * 0.25f * hexSize.x * scaleX, point.y * 0.5f * hexSize.y * scaleY);
+			return gridToBody((float)point.x, -(float)point.y);
+		};
+
+	auto addFixture = [&](const b2Shape& shape, bool oneWay)
 		{
 			b2FixtureDef fixtureDef;
 			fixtureDef.shape = &shape;
-			fixtureDef.isSensor = tilemapComp->isTrigger;
-			SetCollisionFilter(fixtureDef, tilemapComp->layer, tilemapComp->mask);
+			fixtureDef.isSensor = tilemapComp.isTrigger;
+			SetCollisionFilter(fixtureDef, tilemapComp.layer, tilemapComp.mask);
 			fixtureDef.density = defaultPhysicsMaterial->GetDensity();
 			fixtureDef.friction = defaultPhysicsMaterial->GetFriction();
 			fixtureDef.restitution = defaultPhysicsMaterial->GetRestitution();
-			createFixture(fixtureDef);
+			const uint32_t id = AddShape(entity.GetHandle(), reportsContacts);
+			fixtureDef.userData.pointer = id;
+			if (m_OneWayShapes.size() <= id)
+				m_OneWayShapes.resize(id + 1, false);
+			m_OneWayShapes[id] = oneWay;
+			body->CreateFixture(&fixtureDef);
 		};
 
-		if (tilemapComp->orientation == TilemapComponent::Orientation::orthogonal || isometric || hexagonal)
+	// The whole tile: its square, its ground diamond on isometric maps, or its hex
+	auto addFilledTile = [&](uint32_t column, uint32_t row)
 		{
-			for (uint32_t row = 0; row < tilemapComp->tiles.size(); row++)
+			const TileOutlines::Cell cell = hexagonal ? TileOutlines::Hex((int32_t)column, (int32_t)row) : TileOutlines::Square((int32_t)column, (int32_t)row);
+			std::vector<b2Vec2> corners;
+			for (const TileOutlines::Point& point : cell)
+				corners.push_back(latticeToBody(point));
+			b2PolygonShape shape;
+			shape.Set(corners.data(), (int32)corners.size());
+			addFixture(shape, false);
+		};
+
+	// Bodies collide from the right of a Box2D chain's direction
+	auto addOpenChain = [&](std::vector<b2Vec2> points)
+		{
+			if (mirrored)
+				std::reverse(points.begin(), points.end());
+			const b2Vec2 previous = points.front() + (points.front() - points[1]);
+			const b2Vec2 next = points.back() + (points.back() - points[points.size() - 2]);
+			b2ChainShape chain;
+			chain.CreateChain(points.data(), (int32)points.size(), previous, next);
+			addFixture(chain, true);
+		};
+
+	bool warnedOneWay = false;
+	std::vector<TileOutlines::Cell> solidCells;
+	for (uint32_t row = 0; row < tilemapComp.tiles.size(); row++)
+	{
+		// The start of the current run of one-way tiles in this row, or -1
+		int32_t oneWayStart = -1;
+		auto endOneWayRun = [&](int32_t end)
 			{
-				for (uint32_t column = 0; column < tilemapComp->tiles[row].size(); column++)
+				if (oneWayStart < 0)
+					return;
+				// Right to left, so bodies collide from above
+				addOpenChain({ latticeToBody({ end, -(int32_t)row }), latticeToBody({ oneWayStart, -(int32_t)row }) });
+				oneWayStart = -1;
+			};
+
+		for (uint32_t column = 0; column < tilemapComp.tiles[row].size(); column++)
+		{
+			uint32_t index = tilemapComp.tiles[row][column];
+			const Tile* tile = (index == 0 || index - 1 >= tilemapComp.tileset->GetNumberOfTiles()) ? nullptr : &tilemapComp.tileset->GetTile(index - 1);
+			const Tile::CollisionShape shape = tile ? tile->GetCollisionShape() : Tile::CollisionShape::None;
+			bool oneWay = shape == Tile::CollisionShape::Rect && tile->IsOneWay() && !tilemapComp.isTrigger;
+			if (oneWay && isometric)
+			{
+				if (!warnedOneWay)
+					ENGINE_WARN("{0} is isometric, which has no up, so its one-way tiles are solid", entity.GetName());
+				warnedOneWay = true;
+				oneWay = false;
+			}
+
+			if (!(oneWay && !hexagonal))
+				endOneWayRun((int32_t)column);
+
+			if (shape == Tile::CollisionShape::Rect)
+			{
+				if (tilemapComp.isTrigger)
+					addFilledTile(column, row);
+				else if (oneWay && hexagonal)
 				{
-					uint32_t index = tilemapComp->tiles[row][column];
-					if (index == 0 || index - 1 >= tilemapComp->tileset->GetNumberOfTiles())
-						continue;
+					// A hex's flat top, right to left
+					const TileOutlines::Cell hex = TileOutlines::Hex((int32_t)column, (int32_t)row);
+					addOpenChain({ latticeToBody(hex[1]), latticeToBody(hex[2]) });
+				}
+				else if (oneWay)
+				{
+					if (oneWayStart < 0)
+						oneWayStart = (int32_t)column;
+				}
+				else
+					solidCells.push_back(hexagonal ? TileOutlines::Hex((int32_t)column, (int32_t)row) : TileOutlines::Square((int32_t)column, (int32_t)row));
+			}
+			else if (shape == Tile::CollisionShape::Polygon)
+			{
+				const std::vector<Vector2f>& vertices = tile->GetVertices();
+				std::vector<uint32_t> polygonIndices;
+				if (Triangulation::Triangulate(vertices, polygonIndices))
+				{
+					for (size_t k = 0; k + 2 < polygonIndices.size(); k += 3)
+					{
+						b2Vec2 triangle[3];
+						for (size_t l = 0; l < 3; l++)
+							triangle[l] = spriteToBody(column, row, vertices[polygonIndices[k + l]]);
 
-					const Tile& tile = tilemapComp->tileset->GetTile(index - 1);
-					if (tile.GetCollisionShape() == Tile::CollisionShape::Rect && hexagonal)
-					{
-						// The ground hex, flat-top
-						b2Vec2 centre = hexCentre(column, row);
-						float halfWidth = 0.5f * hexSize.x * scaleX;
-						float quarterWidth = 0.25f * hexSize.x * scaleX;
-						float halfHeight = 0.5f * hexSize.y * scaleY;
-						b2Vec2 corners[6] = {
-							centre + b2Vec2(-halfWidth, 0.0f),
-							centre + b2Vec2(-quarterWidth, -halfHeight),
-							centre + b2Vec2(quarterWidth, -halfHeight),
-							centre + b2Vec2(halfWidth, 0.0f),
-							centre + b2Vec2(quarterWidth, halfHeight),
-							centre + b2Vec2(-quarterWidth, halfHeight)
-						};
-						b2PolygonShape hexShape;
-						hexShape.Set(corners, 6);
-						addFixture(hexShape);
-					}
-					else if (tile.GetCollisionShape() == Tile::CollisionShape::Rect)
-					{
-						// The whole tile: a square, or the ground diamond on isometric maps
-						b2Vec2 corners[4] = {
-							gridToBody((float)column, (float)row),
-							gridToBody((float)column + 1.0f, (float)row),
-							gridToBody((float)column + 1.0f, (float)row + 1.0f),
-							gridToBody((float)column, (float)row + 1.0f)
-						};
-						b2PolygonShape rectShape;
-						rectShape.Set(corners, 4);
-						addFixture(rectShape);
-					}
-					else if (tile.GetCollisionShape() == Tile::CollisionShape::Polygon)
-					{
-						const std::vector<Vector2f>& vertices = tile.GetVertices();
-						std::vector<uint32_t> polygonIndices;
-						if (Triangulation::Triangulate(vertices, polygonIndices))
-						{
-							for (size_t k = 0; k + 2 < polygonIndices.size(); k += 3)
-							{
-								b2Vec2 triangle[3];
-								for (size_t l = 0; l < 3; l++)
-									triangle[l] = spriteToBody(column, row, vertices[polygonIndices[k + l]]);
-
-								b2PolygonShape polygonShape;
-								polygonShape.Set(triangle, 3);
-								addFixture(polygonShape);
-							}
-						}
+						b2PolygonShape polygonShape;
+						polygonShape.Set(triangle, 3);
+						addFixture(polygonShape, false);
 					}
 				}
 			}
 		}
-
-		tilemapComp->runtimeBody = bodyHandle;
+		endOneWayRun((int32_t)tilemapComp.tiles[row].size());
 	}
 
-	// The parent before a rigid body is unparented; joints are made once every body exists
-	ForEachJoint<JOINT_COMPONENTS>(registry, entity.GetHandle(), [parent](Joint2D& jointComp) { jointComp.parent = parent; });
+	// Each outline has the tiles on its left, so bodies outside it collide with it
+	for (const TileOutlines::Outline& outline : TileOutlines::Build(solidCells))
+	{
+		std::vector<b2Vec2> points;
+		points.reserve(outline.size());
+		for (const TileOutlines::Point& point : outline)
+			points.push_back(latticeToBody(point));
+		if (mirrored)
+			std::reverse(points.begin(), points.end());
+		b2ChainShape chain;
+		chain.CreateLoop(points.data(), (int32)points.size());
+		addFixture(chain, false);
+	}
+}
+
+bool PhysicsEngine2D::IsOneWay(const b2Fixture* fixture) const
+{
+	const uint32_t id = (uint32_t)fixture->GetUserData().pointer;
+	return id < m_OneWayShapes.size() && m_OneWayShapes[id];
+}
+
+bool PhysicsEngine2D::PassesThroughOneWay(b2Contact* contact)
+{
+	b2Fixture* platform = contact->GetFixtureA();
+	b2Fixture* other = contact->GetFixtureB();
+	int32 edgeIndex = contact->GetChildIndexA();
+	if (!IsOneWay(platform))
+	{
+		std::swap(platform, other);
+		edgeIndex = contact->GetChildIndexB();
+		if (!IsOneWay(platform))
+			return false;
+	}
+
+	// Until it stops touching, so it isn't pushed back up out of the middle
+	if (m_PassingThrough.count(contact))
+		return true;
+
+	b2EdgeShape edge;
+	static_cast<const b2ChainShape*>(platform->GetShape())->GetChildEdge(&edge, edgeIndex);
+	const b2Body* platformBody = platform->GetBody();
+	const b2Body* otherBody = other->GetBody();
+	const b2Vec2 along = edge.m_vertex2 - edge.m_vertex1;
+	b2Vec2 up = platformBody->GetWorldVector(b2Vec2(along.y, -along.x));
+	up.Normalize();
+	const b2Vec2 top = platformBody->GetWorldPoint(edge.m_vertex1);
+
+	const b2Vec2 centre = otherBody->GetWorldCenter();
+	const b2Vec2 velocity = otherBody->GetLinearVelocityFromWorldPoint(centre) - platformBody->GetLinearVelocityFromWorldPoint(centre);
+	// Faster than this is moving up through it, rather than resting on it
+	const float risingSpeed = 0.01f;
+	if (b2Dot(centre - top, up) < 0.0f || b2Dot(velocity, up) > risingSpeed)
+	{
+		m_PassingThrough.insert(contact);
+		return true;
+	}
+	return false;
 }
 
 namespace
@@ -1754,6 +1881,8 @@ void PhysicsEngine2D::RemoveShapes(const std::vector<uint32_t>& ids)
 	for (uint32_t id : ids)
 	{
 		m_Shapes[id] = ContactShape();
+		if (id < m_OneWayShapes.size())
+			m_OneWayShapes[id] = false;
 		m_FreeShapes.push_back(id);
 	}
 }
