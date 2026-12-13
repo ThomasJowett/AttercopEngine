@@ -1677,6 +1677,71 @@ std::vector<Entity> PhysicsEngine2D::QueryPoint(Vector2f point)
 	return callback.GetEntities();
 }
 
+namespace
+{
+	// The first dynamic body with a shape over a point
+	class DynamicBodyAtPoint : public b2QueryCallback
+	{
+	public:
+		explicit DynamicBodyAtPoint(const b2Vec2& point) : m_Point(point) {}
+
+		bool ReportFixture(b2Fixture* fixture) override
+		{
+			if (fixture->GetBody()->GetType() != b2_dynamicBody || !fixture->TestPoint(m_Point))
+				return true;
+			m_Body = fixture->GetBody();
+			return false;
+		}
+
+		b2Body* GetBody() const { return m_Body; }
+
+	private:
+		b2Vec2 m_Point;
+		b2Body* m_Body = nullptr;
+	};
+}
+
+PhysicsBodyHandle PhysicsEngine2D::FindDynamicBody(Vector2f point) const
+{
+	const b2Vec2 b2Point(point.x, point.y);
+	b2AABB aabb;
+	aabb.lowerBound = b2Point;
+	aabb.upperBound = b2Point;
+	DynamicBodyAtPoint callback(b2Point);
+	m_Box2DWorld->QueryAABB(&callback, aabb);
+	return callback.GetBody() ? GetHandle(callback.GetBody()) : PhysicsBodyHandle();
+}
+
+PhysicsJointHandle PhysicsEngine2D::CreateDragJoint(const PhysicsBodyHandle& handle, Vector2f point)
+{
+	b2Body* body = GetBody(handle);
+	if (!body || body->GetType() != b2_dynamicBody)
+		return PhysicsJointHandle();
+
+	b2MouseJointDef jointDef;
+	jointDef.bodyA = m_WorldBody;
+	jointDef.bodyB = body;
+	jointDef.target = b2Vec2(point.x, point.y);
+	// Strong enough to lift the body many times over
+	jointDef.maxForce = 1000.0f * body->GetMass();
+	b2LinearStiffness(jointDef.stiffness, jointDef.damping, 5.0f, 0.7f, m_WorldBody, body);
+	body->SetAwake(true);
+	return AddJoint(m_Box2DWorld->CreateJoint(&jointDef), entt::null);
+}
+
+void PhysicsEngine2D::SetDragTarget(const PhysicsJointHandle& handle, Vector2f target)
+{
+	b2Joint* joint = GetJoint(handle);
+	if (joint && joint->GetType() == e_mouseJoint && m_Joints.GetOwner(handle) == entt::null)
+		static_cast<b2MouseJoint*>(joint)->SetTarget(b2Vec2(target.x, target.y));
+}
+
+void PhysicsEngine2D::DestroyDragJoint(const PhysicsJointHandle& handle)
+{
+	if (GetJoint(handle) && m_Joints.GetOwner(handle) == entt::null)
+		DestroyJoint(handle);
+}
+
 void PhysicsEngine2D::ShowDebugDraw(bool show)
 {
 	PROFILE_FUNCTION();
