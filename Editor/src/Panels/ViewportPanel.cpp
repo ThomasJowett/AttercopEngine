@@ -1,5 +1,6 @@
 #include "ViewportPanel.h"
 #include "JointGizmos.h"
+#include "ColliderPointHandles.h"
 
 #include "MainDockSpace.h"
 
@@ -1078,6 +1079,14 @@ void ViewportPanel::OnImGuiRender()
 				drawHandle(rightMid);
 				drawHandle(bottomMid);
 			}
+
+			if (selectedEntity)
+			{
+				const Matrix4x4 view = Matrix4x4::Inverse(m_CameraController.GetTransformMatrix());
+				const Matrix4x4 projection = m_CameraController.GetCamera()->GetProjectionMatrix();
+				m_WidgetHandleActive |= DrawColliderPointHandles(selectedEntity, *m_History, view, projection, window_pos,
+					Vector2f(m_ViewportSize.x, m_ViewportSize.y));
+			}
 			ImGuizmo::PopID();
 		}
 
@@ -1795,6 +1804,8 @@ void ViewportPanel::DrawGizmo(Scene& scene, const Matrix4x4& view, const Matrix4
 
 	Matrix4x4 pivot = m_GizmoPivot;
 	pivot.Transpose();
+	// A handle under the mouse last frame takes the press instead
+	ImGuizmo::Enable(!m_WidgetHandleActive);
 	ImGuizmo::Manipulate(view.m16, projection.m16, gizmoOperation, gizmoMode, pivot.m16,
 		NULL, snap ? &snapValues[0] : NULL,
 		gizmoOperation == ImGuizmo::BOUNDS ? m_GizmoBounds : NULL,

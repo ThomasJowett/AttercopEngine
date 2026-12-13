@@ -86,6 +86,10 @@ Use the provided spdlog-based macros for all logging:
 - The Add Component menu is built from each component's `Category`; its icon and title are in the Editor's table in `ComponentInspector.cpp`. A component that can't share an entity with another says so with `.Excludes` (the transform excludes the widget), which the menu and Lua's `Add` respect.
 - Overrides (`ReplaceComponent`, `AppendToComponent`, `ReplaceField`, registered in `PropertiesPanel.cpp`) are for UI no description option covers, such as the tile painting UI. Prefer a description option where one fits.
 
+### Viewport Handles
+- Tools that edit points in the viewport use the same mouse and keys, as the collider point handles do (`Editor/src/Panels/ColliderPointHandles.cpp`): drag a point to move it, with Ctrl to snap; drag the dot in the middle of an edge to add a point there; Alt-click a point to remove it, and Alt-click anywhere else to add one in the nearest edge. Shift stays multi-select and plain clicks away from handles still select.
+- Each grab, add or remove is one undo step, recorded when the handle is pressed. Handles take no layout space (`ItemAdd` and `ButtonBehavior`, not `InvisibleButton`), so they can't make the panel scroll, and points behind the camera get none.
+
 ## 📁 Directory Structure
 - `Engine/`: Core engine source and vendor libraries.
 - `Editor/`: Editor-specific logic and UI (ImGui).
