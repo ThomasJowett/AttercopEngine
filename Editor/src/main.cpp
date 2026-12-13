@@ -5,7 +5,9 @@
 #include "ProjectsStartScreen.h"
 #include "MainDockSpace.h"
 #include "FileSystem/AssetPacker.h"
+#ifdef ATTERCOP_DOC_GENERATOR
 #include "FileSystem/DocGenerator.h"
+#endif
 #include "Core/InputParser.h"
 #include "Core/Colour.h"
 #include "Core/Window.h"
@@ -24,10 +26,8 @@ int main(int argc, char* argv[])
 	InputParser inputParser(argc, argv);
 
 	bool hasExportGame = inputParser.CmdOptionExists("--export-game");
-	bool hasGenerateDocs = inputParser.CmdOptionExists("--generate-docs");
 
 	const std::string& exportGamePath = inputParser.GetCmdOption("--export-game");
-	const std::string& generateDocsPath = inputParser.GetCmdOption("--generate-docs");
 
 	Ref<Application> app = CreateRef<Application>();
 
@@ -50,12 +50,15 @@ int main(int argc, char* argv[])
 		return EXIT_SUCCESS;
 	}
 
-	if (hasGenerateDocs && !generateDocsPath.empty())
+#ifdef ATTERCOP_DOC_GENERATOR
+	const std::string& generateDocsPath = inputParser.GetCmdOption("--generate-docs");
+	if (!generateDocsPath.empty())
 	{
 		DocGenerator::Generate(std::filesystem::path(generateDocsPath));
 		std::cout << "OK" << std::endl;
 		return EXIT_SUCCESS;
 	}
+#endif
 
 	std::string windowTitle = std::string("Attercop Editor - ") + RendererAPI::GetAPIName();
 	Window* window = app->CreateDesktopWindow(WindowProps(windowTitle, 1920, 1080, 100, 100));
