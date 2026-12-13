@@ -103,9 +103,12 @@ void BindScene(sol::state& state)
 	SetProperty(hitResult_type, "HitResult2D", "Normal", "Surface direction at the hit point", "Vec2", sol::property([](HitResult2D& h) { return h.hitNormal; }, [](HitResult2D& h, const Vector2f& v) { h.hitNormal = v; }));
 
 	SetFunction(scene_type, "Scene", "RayCast2D", "Cast a ray between two world points and return the first collider hit, as a HitResult2D", &Scene::RayCast2D);
-	SetFunction(scene_type, "Scene", "MultiRayCast2D", "Cast a ray between two world points and return every collider hit, as a table of HitResult2D", &Scene::MultiRayCast2D);
-	SetFunction(scene_type, "Scene", "QueryPoint", "Get every entity whose 2D collider contains a world point, e.g. to pick objects with the mouse", &Scene::QueryPoint);
-	SetFunction(scene_type, "Scene", "ScreenToWorldPoint", "Convert a screen position, such as Input.GetMousePos(), to world space using the primary camera; optional Z plane, default 0", [](Scene& scene, Vector2f screenPosition, sol::optional<float> worldZ)
+	// Tables, so an entry kept after the call is a copy, not a reference into a container Lua may collect
+	SetFunction(scene_type, "Scene", "MultiRayCast2D", "Cast a ray between two world points and return every collider hit, as a table of HitResult2D", [](Scene& scene, Vector2f begin, Vector2f end)
+		{ return sol::as_table(scene.MultiRayCast2D(begin, end)); });
+	SetFunction(scene_type, "Scene", "QueryPoint", "Get every entity whose 2D collider contains a world point, e.g. to pick objects with the mouse", [](Scene& scene, Vector2f point)
+		{ return sol::as_table(scene.QueryPoint(point)); });
+	SetFunction(scene_type, "Scene", "ScreenToWorldPoint", "Convert a screen position, such as Vec2.new(Input.GetMousePos()), to world space using the primary camera; optional Z plane, default 0", [](Scene& scene, Vector2f screenPosition, sol::optional<float> worldZ)
 		{ return scene.ScreenToWorldPoint(screenPosition, worldZ.value_or(0.0f)); });
 	SetFunction(scene_type, "Scene", "WorldToScreenPoint", "Convert a world position to a screen position using the primary camera", &Scene::WorldToScreenPoint);
 	SetFunction(scene_type, "Scene", "PlaySoundAtLocation", "Play an audio clip once at a world position; optional volume, default 1", [](Scene& scene, const Ref<AudioClip>& clip, const Vector3f& position, sol::optional<float> volume)

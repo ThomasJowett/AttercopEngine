@@ -56,5 +56,12 @@ function OnUpdate(deltaTime)
 		Test.Equal(high[1]:GetName(), "High Block", "the point is in the high block")
 	end
 
+	-- A result kept after its table is collected is still the entity
+	local kept = CurrentScene:QueryPoint(Vec2.new(0, 5))[1]
+	local keptHit = CurrentScene:MultiRayCast2D(Vec2.new(-10, 0), Vec2.new(10, 0))[1]
+	collectgarbage("collect")
+	Test.Equal(kept:GetName(), "High Block", "an entity kept from a point query outlives its table")
+	Test.Expect(keptHit.Entity:IsSceneValid(), "a hit kept from a multi ray cast outlives its table")
+
 	Test.Pass("RayCastQueries: checked rays and point queries")
 end
