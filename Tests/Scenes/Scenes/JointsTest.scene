@@ -1,0 +1,142 @@
+<Scene FormatVersion="2">
+    <Gravity X="0" Y="-9.8"/>
+    <Entity Name="Title" ID="7300-7301">
+        <Transform>
+            <Position X="-12" Y="9" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Text MaxWidth="45">Joints: a pendulum swings on its pin, a motor turns at the speed its script sets, and springy welds keep a chain joined. Details in the console.<Colour R="1" G="1" B="1" A="1"/></Text>
+    </Entity>
+    <Entity Name="Controller" ID="7302-7303">
+        <Transform>
+            <Position X="0" Y="-50" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <LuaScript Filepath="Scripts/Physics/Joints.lua"/>
+    </Entity>
+    <Entity Name="Pendulum" ID="7304-7305">
+        <Transform>
+            <Position X="3" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="1" G="0.6" B="0.2" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+        <RevoluteJoint2D>
+            <Anchor X="-3" Y="0"/>
+        </RevoluteJoint2D>
+    </Entity>
+    <Entity Name="Motor" ID="7306-7307">
+        <Transform>
+            <Position X="-6" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="2" Y="0.5" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="0.3" G="0.6" B="1" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+        <RevoluteJoint2D EnableMotor="true" MotorSpeed="90" MaxMotorTorque="1000"/>
+    </Entity>
+    <Entity Name="Plank 0" ID="7308-7309">
+        <Transform>
+            <Position X="10.5" Y="5" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="0.2" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="0.6" G="0.9" B="0.4" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+        <WeldJoint2D Stiffness="50" Damping="0.5">
+            <Anchor X="-0.5" Y="0"/>
+        </WeldJoint2D>
+    </Entity>
+    <Entity Name="Plank 1" ID="7310-7311">
+        <Transform>
+            <Position X="11.5" Y="5" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="0.2" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="0.6" G="0.9" B="0.4" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+        <WeldJoint2D Stiffness="50" Damping="0.5">
+            <ConnectedEntity ID="7308-7309" Name="Plank 0"/>
+            <Anchor X="-0.5" Y="0"/>
+        </WeldJoint2D>
+    </Entity>
+    <Entity Name="Plank 2" ID="7312-7313">
+        <Transform>
+            <Position X="12.5" Y="5" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="0.2" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="0.6" G="0.9" B="0.4" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+        <WeldJoint2D Stiffness="50" Damping="0.5">
+            <ConnectedEntity ID="7310-7311" Name="Plank 1"/>
+            <Anchor X="-0.5" Y="0"/>
+        </WeldJoint2D>
+    </Entity>
+    <Entity Name="Plank 3" ID="7314-7315">
+        <Transform>
+            <Position X="13.5" Y="5" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="0.2" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="0.6" G="0.9" B="0.4" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+        <WeldJoint2D Stiffness="50" Damping="0.5">
+            <ConnectedEntity ID="7312-7313" Name="Plank 2"/>
+            <Anchor X="-0.5" Y="0"/>
+        </WeldJoint2D>
+    </Entity>
+    <Entity Name="Plank 4" ID="7316-7317">
+        <Transform>
+            <Position X="14.5" Y="5" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="0.2" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="0.6" G="0.9" B="0.4" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+        <WeldJoint2D Stiffness="50" Damping="0.5">
+            <ConnectedEntity ID="7314-7315" Name="Plank 3"/>
+            <Anchor X="-0.5" Y="0"/>
+        </WeldJoint2D>
+    </Entity>
+    <Entity Name="Plank 5" ID="7318-7319">
+        <Transform>
+            <Position X="15.5" Y="5" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="0.2" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="0.6" G="0.9" B="0.4" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+        <WeldJoint2D Stiffness="50" Damping="0.5">
+            <ConnectedEntity ID="7316-7317" Name="Plank 4"/>
+            <Anchor X="-0.5" Y="0"/>
+        </WeldJoint2D>
+    </Entity>
+</Scene>
