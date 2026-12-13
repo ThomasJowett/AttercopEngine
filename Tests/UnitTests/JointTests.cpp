@@ -348,3 +348,32 @@ TEST_CASE("Springy welds anchored where planks meet keep a chain joined, where a
 	CHECK(widestGap(-1.0f) > 0.2f);
 }
 
+
+TEST_CASE("A target joint holds its body where it starts, pulls it to a target set while running, and starts there when told to")
+{
+	Scene scene("");
+	Entity held = Body(scene, "Held", Vector3f(0.0f, 5.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	TargetJoint2DComponent& heldJoint = held.AddComponent<TargetJoint2DComponent>();
+	Entity sent = Body(scene, "Sent", Vector3f(10.0f, 5.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	TargetJoint2DComponent& sentJoint = sent.AddComponent<TargetJoint2DComponent>();
+	sentJoint.startAtAnchor = false;
+	sentJoint.target = Vector2f(12.0f, 7.0f);
+	scene.OnRuntimeStart(false);
+
+	REQUIRE(heldJoint.joint);
+	CHECK(World(scene).GetJointCount() == 2);
+	Step(scene, 60);
+	// Sags under gravity by g / (2 pi f)^2
+	CHECK(Position(held).x == doctest::Approx(0.0f));
+	CHECK(Position(held).y == doctest::Approx(5.0f).epsilon(0.01));
+	CHECK(Position(sent).x == doctest::Approx(12.0f).epsilon(0.01));
+	CHECK(Position(sent).y == doctest::Approx(7.0f).epsilon(0.01));
+
+	const PhysicsJointHandle joint = heldJoint.joint;
+	REQUIRE(Reflection::Set(held, Path("TargetJoint2D.Target"), Vector2f(-3.0f, 4.0f), Reflection::ChangeSource::Lua));
+	Step(scene, 120);
+	CHECK(heldJoint.joint.Get() == joint);
+	CHECK(Position(held).x == doctest::Approx(-3.0f).epsilon(0.01));
+	CHECK(Position(held).y == doctest::Approx(4.0f).epsilon(0.01));
+	scene.OnRuntimeStop();
+}

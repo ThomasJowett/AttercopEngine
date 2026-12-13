@@ -203,6 +203,13 @@ namespace ReflectionTests
 			{ "CapsuleCollider2D.IsTrigger", true },
 			{ "CapsuleCollider2D.Layer", LayerValue{ 32 } },
 			{ "CapsuleCollider2D.Mask", MaskValue{ 9 } },
+			{ "EdgeCollider2D.PhysicsMaterial", AssetPath("Materials/Bouncy.physicsmaterial") },
+			{ "EdgeCollider2D.Offset", Vector2f(0.5f, 1.0f) },
+			{ "EdgeCollider2D.Points", ValueList{ Vector2f(0.0f, 0.0f), Vector2f(1.0f, 0.5f), Vector2f(2.0f, 0.0f) } },
+			{ "EdgeCollider2D.Loop", true },
+			{ "EdgeCollider2D.IsTrigger", true },
+			{ "EdgeCollider2D.Layer", LayerValue{ 2 } },
+			{ "EdgeCollider2D.Mask", MaskValue{ 3 } },
 			{ "CircleRenderer.Radius", 2.5f },
 			{ "CircleRenderer.Thickness", 0.25f },
 			{ "CircleRenderer.Fade", 0.125f },
@@ -342,6 +349,12 @@ namespace ReflectionTests
 			{ "WheelJoint2D.EnableMotor", true },
 			{ "WheelJoint2D.MotorSpeed", -2.0f },
 			{ "WheelJoint2D.MaxMotorTorque", 10.0f },
+			{ "TargetJoint2D.Anchor", Vector2f(0.25f, 0.5f) },
+			{ "TargetJoint2D.Target", Vector2f(3.0f, 4.0f) },
+			{ "TargetJoint2D.StartAtAnchor", false },
+			{ "TargetJoint2D.MaxForce", 500.0f },
+			{ "TargetJoint2D.Frequency", 3.0f },
+			{ "TargetJoint2D.DampingRatio", 0.5f },
 		};
 	}
 
@@ -395,7 +408,7 @@ TEST_CASE("Every component is registered, in the fixture, and reads back through
 	// Today's SerializeEntity order, with the entity's attributes first and its children last
 	const std::vector<std::string> expected = { "ID", "Name", "Transform", "Camera", "Sprite", "AnimatedSprite", "StaticMesh",
 		"Primitive", "Tilemap", "Text", "RigidBody2D", "BoxCollider2D", "CircleCollider2D", "PolygonCollider2D", "CapsuleCollider2D",
-		"WeldJoint2D", "DistanceJoint2D", "RevoluteJoint2D", "PrismaticJoint2D", "WheelJoint2D", "CircleRenderer", "BehaviourTree", "StateMachine", "LuaScript", "DirectionalLight", "PointLight", "SpotLight", "Billboard", "Canvas",
+		"EdgeCollider2D", "WeldJoint2D", "DistanceJoint2D", "RevoluteJoint2D", "PrismaticJoint2D", "WheelJoint2D", "TargetJoint2D", "CircleRenderer", "BehaviourTree", "StateMachine", "LuaScript", "DirectionalLight", "PointLight", "SpotLight", "Billboard", "Canvas",
 		"Widget", "Button", "StackLayout", "GridLayout", "ScrollBox", "Hidden", "AudioSource", "AudioListener", "Hierarchy" };
 	CHECK_MESSAGE(names == expected, Names(names));
 

@@ -117,11 +117,16 @@ namespace JointGizmoDrawing
 		return { lower, upper };
 	}
 
+	// The entity whose body the joint holds this one to; a target joint pulls towards a point in the world
+	template<typename T>
+	Entity ConnectedEntity(Entity entity, const T& joint) { return FindConnected(entity, joint); }
+	Entity ConnectedEntity(Entity, const TargetJoint2DComponent&) { return Entity(); }
+
 	// Lines from each body to its anchor and between the anchors, and a dot on each anchor
-	void DrawAnchors(const Gizmo& gizmo)
+	void DrawAnchors(const Gizmo& gizmo, Entity connected)
 	{
 		Line(gizmo, Origin(gizmo.entity), gizmo.anchor, jointLineColour);
-		if (Entity connected = FindConnected(gizmo.entity, gizmo.joint))
+		if (connected)
 			Line(gizmo, Origin(connected), gizmo.connectedAnchor, jointLineColour);
 		Line(gizmo, gizmo.anchor, gizmo.connectedAnchor, jointLineColour);
 		Dot(gizmo, gizmo.connectedAnchor, connectedColour);
@@ -185,6 +190,14 @@ namespace JointGizmoDrawing
 		DrawAxis(gizmo, wheel.axis, wheel.enableLimit, wheel.lowerTranslation, wheel.upperTranslation);
 	}
 
+	// A cross on the target
+	void DrawExtras(const Gizmo& gizmo, const TargetJoint2DComponent&)
+	{
+		const float size = gizmoRadius * 0.5f;
+		Line(gizmo, gizmo.connectedAnchor - Vector2f(size, 0.0f), gizmo.connectedAnchor + Vector2f(size, 0.0f), connectedColour);
+		Line(gizmo, gizmo.connectedAnchor - Vector2f(0.0f, size), gizmo.connectedAnchor + Vector2f(0.0f, size), connectedColour);
+	}
+
 	// The distance joint's own point on the connected body; the others share the anchor
 	bool ConnectedAnchor(const WeldJoint2DComponent&, Vector2f&) { return false; }
 	bool ConnectedAnchor(const RevoluteJoint2DComponent&, Vector2f&) { return false; }
@@ -194,6 +207,12 @@ namespace JointGizmoDrawing
 	{
 		local = distance.connectedAnchor;
 		return true;
+	}
+	// The target, unless it starts at the anchor
+	bool ConnectedAnchor(const TargetJoint2DComponent& target, Vector2f& local)
+	{
+		local = target.target;
+		return !target.startAtAnchor;
 	}
 
 	template<typename T>
@@ -214,14 +233,14 @@ namespace JointGizmoDrawing
 			if (ConnectedAnchor(*jointComp, local))
 			{
 				// In the connected entity's space, or the world's
-				Entity connected = FindConnected(entity, *jointComp);
+				Entity connected = ConnectedEntity(entity, *jointComp);
 				gizmo.connectedAnchor = connected
 					? Vector2f(connected.GetComponent<TransformComponent>().GetWorldMatrix() * Vector3f(local.x, local.y, 0.0f))
 					: local;
 			}
 		}
 
-		DrawAnchors(gizmo);
+		DrawAnchors(gizmo, ConnectedEntity(entity, *jointComp));
 		DrawExtras(gizmo, *jointComp);
 	}
 }
@@ -237,4 +256,5 @@ void DrawJointGizmos(Entity entity)
 	DrawJoint<RevoluteJoint2DComponent>(entity, physics);
 	DrawJoint<PrismaticJoint2DComponent>(entity, physics);
 	DrawJoint<WheelJoint2DComponent>(entity, physics);
+	DrawJoint<TargetJoint2DComponent>(entity, physics);
 }

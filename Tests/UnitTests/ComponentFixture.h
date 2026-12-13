@@ -146,6 +146,15 @@ namespace ComponentFixture
 		capsule.layer = 32;
 		capsule.mask = 9;
 
+		EdgeCollider2DComponent& edge = root.AddComponent<EdgeCollider2DComponent>();
+		edge.physicsMaterial = bouncy;
+		edge.offset = Vector2f(0.5f, 1.0f);
+		edge.points = { Vector2f(0.0f, 0.0f), Vector2f(1.0f, 0.5f), Vector2f(2.0f, 0.0f) };
+		edge.loop = true;
+		edge.isTrigger = true;
+		edge.layer = 2;
+		edge.mask = 3;
+
 		CircleRendererComponent& circleRenderer = root.AddComponent<CircleRendererComponent>();
 		circleRenderer.colour = Colour(1.0f, 0.5f, 0.25f, 0.75f);
 		circleRenderer.radius = 2.5f;
@@ -303,6 +312,14 @@ namespace ComponentFixture
 		wheel.enableMotor = true;
 		wheel.motorSpeed = AtRunTime(-2.0f);
 		wheel.maxMotorTorque = 10.0f;
+
+		TargetJoint2DComponent& target = child.AddComponent<TargetJoint2DComponent>();
+		target.anchor = Vector2f(0.25f, 0.5f);
+		target.target = Vector2f(3.0f, 4.0f);
+		target.startAtAnchor = false;
+		target.maxForce = 500.0f;
+		target.frequency = 3.0f;
+		target.dampingRatio = 0.5f;
 		root.AddChild(child);
 
 		return root;
@@ -436,6 +453,23 @@ namespace ComponentFixture
 		CHECK(capsule.isTrigger);
 		CHECK(capsule.layer == 32);
 		CHECK(capsule.mask == 9);
+
+		if (current)
+		{
+			REQUIRE(root.HasComponent<EdgeCollider2DComponent>());
+			const EdgeCollider2DComponent& edge = root.GetComponent<EdgeCollider2DComponent>();
+			CHECK(HasAsset(edge.physicsMaterial, "Materials/Bouncy.physicsmaterial"));
+			CHECK(edge.offset == Vector2f(0.5f, 1.0f));
+			REQUIRE(edge.points.size() == 3);
+			CHECK(edge.points[1] == Vector2f(1.0f, 0.5f));
+			CHECK(edge.points[2] == Vector2f(2.0f, 0.0f));
+			CHECK(edge.loop);
+			CHECK(edge.isTrigger);
+			CHECK(edge.layer == 2);
+			CHECK(edge.mask == 3);
+		}
+		else
+			CHECK_FALSE(root.HasComponent<EdgeCollider2DComponent>());
 
 		REQUIRE(root.HasComponent<CircleRendererComponent>());
 		const CircleRendererComponent& circleRenderer = root.GetComponent<CircleRendererComponent>();
@@ -581,7 +615,8 @@ namespace ComponentFixture
 
 		if (!current)
 		{
-			CHECK_FALSE(child.HasComponent<DistanceJoint2DComponent, RevoluteJoint2DComponent, PrismaticJoint2DComponent, WheelJoint2DComponent>());
+			CHECK_FALSE(child.HasComponent<DistanceJoint2DComponent, RevoluteJoint2DComponent, PrismaticJoint2DComponent, WheelJoint2DComponent,
+				TargetJoint2DComponent>());
 			return;
 		}
 
@@ -636,5 +671,14 @@ namespace ComponentFixture
 		CHECK(wheel.enableMotor);
 		CHECK(wheel.motorSpeed == -2.0f);
 		CHECK(wheel.maxMotorTorque == 10.0f);
+
+		REQUIRE(child.HasComponent<TargetJoint2DComponent>());
+		const TargetJoint2DComponent& target = child.GetComponent<TargetJoint2DComponent>();
+		CHECK(target.anchor == Vector2f(0.25f, 0.5f));
+		CHECK(target.target == Vector2f(3.0f, 4.0f));
+		CHECK_FALSE(target.startAtAnchor);
+		CHECK(target.maxForce == 500.0f);
+		CHECK(target.frequency == 3.0f);
+		CHECK(target.dampingRatio == 0.5f);
 	}
 }
