@@ -27,7 +27,7 @@ void Box2DDebugDraw::DrawSolidPolygon(const b2Vec2* vertices, int32 vertexCount,
 
 void Box2DDebugDraw::DrawCircle(const b2Vec2& center, float radius, const b2Color& color)
 {
-	Matrix4x4 transform = Matrix4x4::Translate(Vector3f(center.x, center.y, 1.0f));
+	Matrix4x4 transform = Matrix4x4::Translate(Vector3f(center.x, center.y, 1.0f)) * Matrix4x4::Scale(Vector3f(radius, radius, 1.0f));
 	Renderer2D::DrawHairLineCircle(transform, 60, Colour(color.r, color.g, color.b, 1.0f));
 }
 
@@ -41,10 +41,16 @@ void Box2DDebugDraw::DrawSolidCircle(const b2Vec2& center, float radius, const b
 	Renderer2D::DrawHairLineCircle(transform, 60, col);
 }
 
+void Box2DDebugDraw::DrawSegment(const b2Vec2& p1, const b2Vec2& p2, const b2Color& color)
+{
+	Renderer2D::DrawHairLine(Vector3f(p1.x, p1.y, 1.0f), Vector3f(p2.x, p2.y, 1.0f), Colour(color.r, color.g, color.b, 1.0f));
+}
+
+// Box2D gives the size in pixels; a line with no length draws a round dot that wide
 void Box2DDebugDraw::DrawPoint(const b2Vec2& p, float size, const b2Color& color)
 {
-	Matrix4x4 transform = Matrix4x4::Translate(Vector3f(p.x, p.y, 1.0f)) * Matrix4x4::Scale(Vector3f(size, size, 1.0f));
-	Renderer2D::DrawQuad(transform, Colour(color.r, color.g, color.b, 1.0f));
+	const Vector3f point(p.x, p.y, 1.0f);
+	Renderer2D::DrawLine(point, point, size, Colour(color.r, color.g, color.b, 1.0f), Renderer2D::LineWidth::Pixels);
 }
 
 void Box2DDebugDraw::DrawParticles(const b2Vec2* centers, float radius, const b2ParticleColor* colors, int32 count)
