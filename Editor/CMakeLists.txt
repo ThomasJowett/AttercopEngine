@@ -17,6 +17,11 @@ file(GLOB EDITOR_SOURCES CONFIGURE_DEPENDS
 )
 list(REMOVE_ITEM EDITOR_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
 
+option(ATTERCOP_ENABLE_DOC_GENERATOR "Build the Editor's --generate-docs flag and the GenerateDocs target" OFF)
+if (NOT ATTERCOP_ENABLE_DOC_GENERATOR)
+    list(REMOVE_ITEM EDITOR_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/FileSystem/DocGenerator.cpp)
+endif()
+
 file(GLOB EDITOR_HEADERS CONFIGURE_DEPENDS
     src/*.h
     src/*.hpp
@@ -123,6 +128,9 @@ attercop_target_warnings(Editor)
 target_precompile_headers(Editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/stdafx.hpp)
 
 target_compile_definitions(Editor PRIVATE UNICODE)
+if (ATTERCOP_ENABLE_DOC_GENERATOR)
+    target_compile_definitions(Editor PRIVATE ATTERCOP_DOC_GENERATOR)
+endif()
 
 if(NOT APPLE)
     add_custom_command(
@@ -218,23 +226,15 @@ if (MSVC)
     target_compile_options(Editor PRIVATE "/utf-8")
 endif()
 
-# Runs Editor headless with --generate-docs, dumping the Lua API registry (populated by
-# LuaManager::Init(), which app->Init() always calls before any window/renderer setup) to
-# Markdown. --generate-docs takes the same "<some existing file> --generate-docs <dir>"
-# form as --export-game purely to satisfy Application::Init's argument validation, which
-# requires a real, openable argv[1] - the file's content is never read for this flag, so
-# this project's own CMakeLists.txt stands in for it. Not part of the default build; run
-# explicitly with `cmake --build . --target GenerateDocs`.
-#
-# Also copies the engine logo into docs/assets/ for mkdocs.yml's theme.logo/favicon - it's a
-# copy of Editor/data/Icons/Logo.png (the one real file, also used for the window icon and
-# README), not a second asset to keep in sync by hand, so it's produced here alongside the
-# generated Markdown rather than committed.
-add_custom_target(GenerateDocs
-    COMMAND $<TARGET_FILE:Editor> "${CMAKE_SOURCE_DIR}/CMakeLists.txt" --generate-docs "${CMAKE_SOURCE_DIR}/docs/LuaAPI"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/docs/assets"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/Editor/data/Icons/Logo.png" "${CMAKE_SOURCE_DIR}/docs/assets/logo.png"
-    DEPENDS Editor
-    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-    COMMENT "Generating Lua API documentation"
-)
+if (ATTERCOP_ENABLE_DOC_GENERATOR)
+    # Writes the Lua API reference to docs/LuaAPI and copies the logo into docs/assets
+    # Application::Init needs an existing file as the first argument, so CMakeLists.txt stands in
+    add_custom_target(GenerateDocs
+        COMMAND $<TARGET_FILE:Editor> "${CMAKE_SOURCE_DIR}/CMakeLists.txt" --generate-docs "${CMAKE_SOURCE_DIR}/docs/LuaAPI"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_SOURCE_DIR}/docs/assets"
+        COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_SOURCE_DIR}/Editor/data/Icons/Logo.png" "${CMAKE_SOURCE_DIR}/docs/assets/logo.png"
+        DEPENDS Editor
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        COMMENT "Generating Lua API documentation"
+    )
+endif()

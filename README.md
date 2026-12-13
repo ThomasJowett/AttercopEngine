@@ -144,6 +144,7 @@ where `File > Export Game` looks for it.
 | `ATTERCOP_BUILD_SCENE_TESTS` | `ON` | Build `SceneTest` and register the scene tests with CTest |
 | `ATTERCOP_ENABLE_PROFILING` | `OFF` | Enable profiling with [Tracy](https://github.com/wolfpld/tracy) |
 | `ATTERCOP_ENABLE_ASAN` | `OFF` | Build every target with AddressSanitizer (Clang or GCC on Linux and macOS) |
+| `ATTERCOP_ENABLE_DOC_GENERATOR` | `OFF` | Build the Editor's `--generate-docs` flag and the `GenerateDocs` target, which write the Lua API reference |
 
 #### Building with AddressSanitizer
 
