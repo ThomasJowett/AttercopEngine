@@ -161,6 +161,7 @@ private:
 
 	Ref<TilemapEditor> m_TilemapEditor;
 	bool m_RightClickMenuOpen = false;
+	// A widget or collider point handle is under the mouse or held
 	bool m_WidgetHandleActive = false;
 	// The gizmo drag's undo interaction, 0 when it isn't in use
 	uint32_t m_GizmoInteraction = 0;

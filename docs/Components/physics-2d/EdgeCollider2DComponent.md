@@ -40,6 +40,10 @@ Points are multiplied by the entity's transform scale. The solid side stays the 
 entity's own space, so a line flipped upside down, with a negative Y scale, is solid from below. In
 the viewport, a tick at the middle of each edge points to the side bodies collide with.
 
+With one entity selected, its points have handles in the viewport: drag a point to move it, with
+Ctrl to snap it to 0.1, drag the dot in the middle of an edge to add a point there, Alt-click a point
+to remove it, and Alt-click anywhere else to add one there, in the nearest edge.
+
 Without a [Rigid Body 2D](RigidBody2DComponent.md) on the same entity, the line is attached to a
 body that doesn't respond to forces or gravity, so it acts as a solid obstacle. A
 [Lua Script](../scripting-ai/LuaScriptComponent.md) on the entity can define `OnBeginContact(other,
