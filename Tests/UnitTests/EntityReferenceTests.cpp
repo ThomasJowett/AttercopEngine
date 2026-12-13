@@ -602,7 +602,7 @@ TEST_CASE("When Play starts a weld joins its target's body, and a missing target
 	scene.OnRuntimeStart();
 	const WeldJoint2DComponent& crateWeld = crate.GetComponent<WeldJoint2DComponent>();
 	CHECK(crateWeld.joint);
-	CHECK(crateWeld.bodyB == floor.GetComponent<RigidBody2DComponent>().runtimeBody.Get());
+	CHECK(crateWeld.connectedBody == floor.GetComponent<RigidBody2DComponent>().runtimeBody.Get());
 	CHECK_FALSE(self.GetComponent<WeldJoint2DComponent>().joint);
 	CHECK_FALSE(lost.GetComponent<WeldJoint2DComponent>().joint);
 	CHECK_FALSE(plain.GetComponent<WeldJoint2DComponent>().joint);
@@ -629,11 +629,11 @@ TEST_CASE("Setting the reference during Play rebuilds the joint, warning and mak
 	const WeldJoint2DComponent& weld = crate.GetComponent<WeldJoint2DComponent>();
 	const PhysicsBodyHandle floorBody = floor.GetComponent<RigidBody2DComponent>().runtimeBody;
 	REQUIRE(weld.joint);
-	CHECK(weld.bodyB != floorBody);
+	CHECK(weld.connectedBody != floorBody);
 
 	REQUIRE(Reflection::Set(crate, path, EntityReference{ floor.GetID() }, Reflection::ChangeSource::Lua));
 	REQUIRE(weld.joint);
-	CHECK(weld.bodyB == floorBody);
+	CHECK(weld.connectedBody == floorBody);
 	CHECK(scene.GetSystem<PhysicsSystem>().GetEngine()->GetJointCount() == 1);
 
 	WarningCapture warnings;
@@ -645,6 +645,6 @@ TEST_CASE("Setting the reference during Play rebuilds the joint, warning and mak
 	// Cleared, it welds to the world again
 	REQUIRE(Reflection::Set(crate, path, EntityReference{}, Reflection::ChangeSource::Lua));
 	REQUIRE(weld.joint);
-	CHECK(weld.bodyB != floorBody);
+	CHECK(weld.connectedBody != floorBody);
 	scene.OnRuntimeStop();
 }

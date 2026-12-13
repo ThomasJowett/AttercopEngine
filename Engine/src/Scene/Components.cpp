@@ -21,6 +21,10 @@ void RegisterComponents()
 	Reflection::Register<PolygonCollider2DComponent>();
 	Reflection::Register<CapsuleCollider2DComponent>();
 	Reflection::Register<WeldJoint2DComponent>();
+	Reflection::Register<DistanceJoint2DComponent>();
+	Reflection::Register<RevoluteJoint2DComponent>();
+	Reflection::Register<PrismaticJoint2DComponent>();
+	Reflection::Register<WheelJoint2DComponent>();
 	Reflection::Register<CircleRendererComponent>();
 	Reflection::Register<BehaviourTreeComponent>();
 	Reflection::Register<StateMachineComponent>();
