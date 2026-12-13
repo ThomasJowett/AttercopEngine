@@ -622,7 +622,7 @@ TEST_CASE("A long frame runs at most ten fixed steps and drops the rest of its t
 	CHECK(Application::TakeFixedSteps(accumulator, 2.5 * interval, interval) == 2);
 	CHECK(accumulator == doctest::Approx(0.5 * interval));
 
-	CHECK(Application::TakeFixedSteps(accumulator, 5.0, interval) == Application::k_MaxFixedStepsPerFrame);
+	CHECK(Application::TakeFixedSteps(accumulator, 5.0, interval) == Application::s_MaxFixedStepsPerFrame);
 	CHECK(accumulator == doctest::Approx(0.5 * interval));
 
 	// What --fixed-step adds each frame

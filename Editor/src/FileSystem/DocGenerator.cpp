@@ -44,7 +44,7 @@ namespace
 		return !entries.empty() && std::all_of(entries.begin(), entries.end(), [](const LuaApiEntry& e) { return e.kind == LuaApiEntry::Kind::EnumValue; });
 	}
 
-	const char* const k_IndexTitle = "# Lua API Reference";
+	const char* const indexTitle = "# Lua API Reference";
 
 	// Pages for types or enums that are no longer generated would otherwise be left behind.
 	// Only clears a folder holding a previous output, in case the path points at hand-written docs.
@@ -52,7 +52,7 @@ namespace
 	{
 		std::ifstream index(outputDirectory / "index.md");
 		std::string firstLine;
-		if (!std::getline(index, firstLine) || firstLine != k_IndexTitle)
+		if (!std::getline(index, firstLine) || firstLine != indexTitle)
 			return;
 		index.close();
 
@@ -367,7 +367,7 @@ void DocGenerator::Generate(const std::filesystem::path& outputDirectory)
 	{
 		// index.md, not Home.md - MkDocs' convention for a section's landing page.
 		std::ofstream file(outputDir / "index.md");
-		file << k_IndexTitle << "\n\n";
+		file << indexTitle << "\n\n";
 		file << "- [Globals](Globals.md)\n";
 		for (auto& [component, componentEntries] : byComponent)
 		{

@@ -57,8 +57,8 @@ struct TilemapComponent
 	Orientation orientation = Orientation::orthogonal;
 
 	bool isTrigger = false;
-	uint16_t layer = CollisionLayers::DefaultLayer;
-	uint16_t mask = CollisionLayers::Everything;
+	uint16_t layer = CollisionLayers::s_DefaultLayer;
+	uint16_t mask = CollisionLayers::s_Everything;
 
 	Ref<Mesh> mesh;
 

@@ -116,7 +116,7 @@ struct Renderer2DData
 	const uint32_t maxIndices = maxQuads * 6;
 	uint32_t targetSamples = 1;
 	// Max simultaneous font atlases per text batch (see fontAtlasSlots below).
-	static const size_t maxTexturesSlots = TEXTURE_SLOT_COUNT;
+	static const size_t s_MaxTextureSlots = TEXTURE_SLOT_COUNT;
 
 	const uint32_t maxLines = 10000;
 	const uint32_t maxLineVertices = maxLines * 4;
@@ -198,14 +198,14 @@ struct Renderer2DData
 	std::vector<Ref<VertexBuffer>> textVertexBufferPool;
 	size_t textVertexBufferPoolIndex = 0;
 
-	std::array<Ref<Texture>, maxTexturesSlots> fontAtlasSlots;
+	std::array<Ref<Texture>, s_MaxTextureSlots> fontAtlasSlots;
 	uint32_t fontAtlasSlotIndex = 1;
 	std::vector<GlyphQuad> textGlyphs;
 
-	std::array<Ref<Texture>, maxTexturesSlots> quadTextureSlots;
+	std::array<Ref<Texture>, s_MaxTextureSlots> quadTextureSlots;
 	uint32_t quadTextureSlotIndex = 1;
 
-	std::array<Ref<Texture>, maxTexturesSlots> lineTextureSlots;
+	std::array<Ref<Texture>, s_MaxTextureSlots> lineTextureSlots;
 	uint32_t lineTextureSlotIndex = 1;
 
 	Vector3f quadVertexPositions[4];
@@ -868,7 +868,7 @@ float Renderer2D::AssignQuadTextureSlot(const Ref<Texture>& texture)
 			return (float)i;
 	}
 
-	if (s_Data.quadTextureSlotIndex >= Renderer2DData::maxTexturesSlots)
+	if (s_Data.quadTextureSlotIndex >= Renderer2DData::s_MaxTextureSlots)
 		NextQuadsBatch();
 
 	float index = (float)s_Data.quadTextureSlotIndex;
@@ -1220,7 +1220,7 @@ float Renderer2D::AssignLineTextureSlot(const Ref<Texture>& texture)
 			return (float)i;
 	}
 
-	if (s_Data.lineTextureSlotIndex >= Renderer2DData::maxTexturesSlots)
+	if (s_Data.lineTextureSlotIndex >= Renderer2DData::s_MaxTextureSlots)
 		NextLinesBatch();
 
 	float index = (float)s_Data.lineTextureSlotIndex;
@@ -1244,8 +1244,8 @@ void Renderer2D::AddLineSegment(const Vector3f& start, const Vector3f& end, cons
 
 	int flags = (widthInPixels ? LineWidthInPixels : 0) | (previous ? LineHasPrevious : 0) | (next ? LineHasNext : 0);
 
-	static const Vector2f corners[4] = { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } };
-	for (const Vector2f& corner : corners)
+	static const Vector2f s_QuadCorners[4] = { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } };
+	for (const Vector2f& corner : s_QuadCorners)
 	{
 		s_Data.lineVertexBufferPtr->start = start;
 		s_Data.lineVertexBufferPtr->end = end;
@@ -1446,7 +1446,7 @@ float Renderer2D::AssignFontAtlasSlot(const Ref<Texture>& fontAtlas)
 			return (float)i;
 	}
 
-	if (s_Data.fontAtlasSlotIndex >= Renderer2DData::maxTexturesSlots)
+	if (s_Data.fontAtlasSlotIndex >= Renderer2DData::s_MaxTextureSlots)
 		NextTextBatch();
 
 	s_Data.fontAtlasSlots[s_Data.fontAtlasSlotIndex] = fontAtlas;

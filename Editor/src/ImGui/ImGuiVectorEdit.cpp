@@ -13,8 +13,8 @@ namespace
 	// A drag per part, each reset by a right-click; mixed parts show "--" until they're active
 	bool VectorParts(const char* label, float* parts, const float* resets, int count, const bool* mixed, int& changedPart)
 	{
-		static const char* names[] = { "X", "Y", "Z" };
-		static const ImVec4 colours[] = { { 245, 0, 0, 255 }, { 0, 245, 0, 255 }, { 0, 0, 245, 255 } };
+		static const char* s_AxisNames[] = { "X", "Y", "Z" };
+		static const ImVec4 s_AxisColours[] = { { 245, 0, 0, 255 }, { 0, 245, 0, 255 }, { 0, 0, 245, 255 } };
 
 		bool edited = false;
 		const float width = ImGui::CalcItemWidth();
@@ -24,10 +24,10 @@ namespace
 		{
 			if (i > 0)
 				ImGui::SameLine();
-			ImGui::TextColored(colours[i], "%s", names[i]);
+			ImGui::TextColored(s_AxisColours[i], "%s", s_AxisNames[i]);
 			ImGui::SameLine();
 			ImGui::SetNextItemWidth(width / (float)count - 20);
-			const std::string id = "##" + std::string(label) + names[i];
+			const std::string id = "##" + std::string(label) + s_AxisNames[i];
 			const bool showMixed = mixed && mixed[i] && ImGui::GetActiveID() != ImGui::GetID(id.c_str());
 			if (ImGui::DragFloat(id.c_str(), &parts[i], 0.1f, 0.0f, 0.0f, showMixed ? "--" : "%.3f"))
 			{

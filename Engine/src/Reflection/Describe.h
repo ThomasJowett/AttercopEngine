@@ -89,7 +89,7 @@ namespace Reflection
 			if constexpr (std::is_same_v<A, Texture2D>)
 				return AssetManager::GetTexture(path);
 			else if constexpr (std::is_same_v<A, Material>)
-				return path == Material::DefaultFilepath ? Material::GetDefaultMaterial() : AssetManager::GetAsset<A>(path);
+				return path == Material::s_DefaultFilepath ? Material::GetDefaultMaterial() : AssetManager::GetAsset<A>(path);
 			else
 				return AssetManager::GetAsset<A>(path);
 		}

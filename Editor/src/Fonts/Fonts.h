@@ -6,8 +6,8 @@ class Fonts
 public:
 	static void LoadFonts(float fontSize = 16.0f);
 
-	static ImFont* DroidSans;
-	static ImFont* Consolas;
-	static ImFont* Icons;
-	static ImFont* MDIcons;
+	static ImFont* s_DroidSans;
+	static ImFont* s_Consolas;
+	static ImFont* s_Icons;
+	static ImFont* s_MDIcons;
 };

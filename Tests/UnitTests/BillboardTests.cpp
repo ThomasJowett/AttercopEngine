@@ -30,8 +30,8 @@ namespace BillboardTests
 		return entity;
 	}
 
-	const Matrix4x4 k_Orthographic = Matrix4x4::OrthographicRH(-10.0f, 10.0f, -10.0f, 10.0f, 0.1f, 100.0f);
-	const Matrix4x4 k_Perspective = Matrix4x4::PerspectiveRH(1.0f, 1.0f, 0.1f, 100.0f);
+	const Matrix4x4 orthographicProjection = Matrix4x4::OrthographicRH(-10.0f, 10.0f, -10.0f, 10.0f, 0.1f, 100.0f);
+	const Matrix4x4 perspectiveProjection = Matrix4x4::PerspectiveRH(1.0f, 1.0f, 0.1f, 100.0f);
 }
 
 using namespace BillboardTests;
@@ -44,7 +44,7 @@ TEST_CASE("Billboards off to the side of an orthographic camera face back along 
 
 	// Turned 30 degrees around Y, 10 units back
 	Matrix4x4 camera = Matrix4x4::Rotate(Quaternion(Vector3f(0.0f, 1.0f, 0.0f), 0.5235988f)) * Matrix4x4::Translate(Vector3f(0.0f, 0.0f, 10.0f));
-	scene.Render(camera, k_Orthographic);
+	scene.Render(camera, orthographicProjection);
 
 	Vector3f back(camera(0, 2), camera(1, 2), camera(2, 2));
 	CheckSameDirection(Facing(facingCamera), back.GetNormalized());
@@ -57,7 +57,7 @@ TEST_CASE("Billboards turn to point at a perspective camera")
 	Entity billboard = CreateBillboard(scene, Vector3f(6.0f, 0.0f, 0.0f), BillboardComponent::Orientation::Camera);
 
 	Matrix4x4 camera = Matrix4x4::Translate(Vector3f(0.0f, 0.0f, 10.0f));
-	scene.Render(camera, k_Perspective);
+	scene.Render(camera, perspectiveProjection);
 
 	CheckSameDirection(Facing(billboard), Vector3f(-6.0f, 0.0f, 10.0f).GetNormalized());
 }

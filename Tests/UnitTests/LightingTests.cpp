@@ -81,7 +81,7 @@ TEST_CASE("The light buffer's offsets match Lighting.slang's std140 layout")
 	CHECK(offsetof(Lighting::GpuLighting, lit) == 24);
 	CHECK(offsetof(Lighting::GpuLighting, lights) == 32);
 	CHECK(sizeof(Lighting::GpuLighting) == 32 + 64 * 16);
-	CHECK(Lighting::k_MaxLights == 16);
+	CHECK(Lighting::maxLights == 16);
 }
 
 TEST_CASE("Exposure, lumens to candela, the range window and the spot cosines match hand-worked values")

@@ -15,7 +15,7 @@
 
 namespace
 {
-	const std::vector<uint8_t> k_NotXml = { 'n', 'o', 't', ' ', '<', 'x', 'm', 'l' };
+	const std::vector<uint8_t> notXmlBytes = { 'n', 'o', 't', ' ', '<', 'x', 'm', 'l' };
 
 	// A mono 16-bit WAV with a few silent samples
 	std::vector<uint8_t> CreateWav()
@@ -55,13 +55,13 @@ TEST_CASE("An audio clip loaded from memory reports success")
 TEST_CASE("Assets loaded from data that isn't valid XML report failure")
 {
 	Material material;
-	CHECK_FALSE(material.Load("Materials/Broken.material", k_NotXml));
+	CHECK_FALSE(material.Load("Materials/Broken.material", notXmlBytes));
 
 	PhysicsMaterial physicsMaterial;
-	CHECK_FALSE(physicsMaterial.Load("Materials/Broken.physicsmaterial", k_NotXml));
+	CHECK_FALSE(physicsMaterial.Load("Materials/Broken.physicsmaterial", notXmlBytes));
 
 	Tileset tileset;
-	CHECK_FALSE(tileset.Load("Tilesets/Broken.tileset", k_NotXml));
+	CHECK_FALSE(tileset.Load("Tilesets/Broken.tileset", notXmlBytes));
 }
 
 TEST_CASE("An asset that failed to load becomes a placeholder that keeps its path")

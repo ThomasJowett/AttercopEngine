@@ -58,7 +58,7 @@ namespace Migration
 	{
 		static const StepList s_Steps = []()
 			{
-				StepList list{ k_SceneVersion, k_StateMachineVersion, SceneSteps(), k_ProjectVersion };
+				StepList list{ currentSceneVersion, currentStateMachineVersion, SceneSteps(), currentProjectVersion };
 				std::vector<Step> stateMachineSteps = StateMachineSteps();
 				list.steps.insert(list.steps.end(), stateMachineSteps.begin(), stateMachineSteps.end());
 				return list;

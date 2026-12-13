@@ -35,7 +35,7 @@ void ConsolePanel::OnImGuiRender()
 
 			ImGuiRenderHeader();
 			ImGui::Separator();
-			ImGui::PushFont(Fonts::Consolas);
+			ImGui::PushFont(Fonts::s_Consolas);
 			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 1.0f));
 			ImGuiRenderMessages();
 			ImGui::PopFont();

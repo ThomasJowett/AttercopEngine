@@ -39,6 +39,7 @@ This document provides foundational mandates and architectural guidance for work
 - **Variables**: camelCase (e.g., `float deltaTime`).
 - **Member Variables**: Prefix with `m_` (e.g., `m_IsRunning`).
 - **Static Variables**: Prefix with `s_` (e.g., `s_Instance`).
+- **Constants**: Named like any other variable: `s_` if declared `static` (e.g., `s_MaxLayers`), otherwise camelCase (e.g., `maxLights`). No `c_` or `k_` prefix.
 
 ### Logging
 Use the provided spdlog-based macros for all logging:

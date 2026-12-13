@@ -23,7 +23,7 @@ static constexpr size_t s_Megabyte = 1024 * 1024;
 
 size_t HistoryPanel::LoadBudget()
 {
-	Settings::SetDefaultInt(s_BudgetSection, s_BudgetKey, (int)(SceneHistory::DefaultBudget / s_Megabyte));
+	Settings::SetDefaultInt(s_BudgetSection, s_BudgetKey, (int)(SceneHistory::s_DefaultBudget / s_Megabyte));
 	return (size_t)std::clamp(Settings::GetInt(s_BudgetSection, s_BudgetKey), s_MinBudgetMB, s_MaxBudgetMB) * s_Megabyte;
 }
 

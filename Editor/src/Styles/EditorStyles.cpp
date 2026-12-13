@@ -7,7 +7,7 @@
 
 const std::vector<EditorStyles::Theme>& EditorStyles::GetThemes()
 {
-	static const std::vector<Theme> themes = {
+	static const std::vector<Theme> s_Themes = {
 		{ "Attercop", &EditorStyles::Attercop },
 		{ "Cobalt", &EditorStyles::Cobalt },
 		{ "Phthalo", &EditorStyles::Phthalo },
@@ -19,7 +19,7 @@ const std::vector<EditorStyles::Theme>& EditorStyles::GetThemes()
 		{ "Emerald", &EditorStyles::Emerald },
 		{ "Ochre", &EditorStyles::Ochre },
 	};
-	return themes;
+	return s_Themes;
 }
 
 bool EditorStyles::Apply(const std::string& name)

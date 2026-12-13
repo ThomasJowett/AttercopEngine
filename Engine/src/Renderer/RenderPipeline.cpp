@@ -21,7 +21,7 @@
 // without an entity-id target is incompatible with those. Raising this requires giving those
 // other passes their own dedicated pipelines first; the resolve mechanism itself (colour via
 // native resolveTarget on WebGPU, glBlitFramebuffer on OpenGL) is otherwise fully implemented.
-static constexpr uint32_t k_MSAASamples = 1;
+static constexpr uint32_t s_MSAASamples = 1;
 
 RenderPipeline::RenderPipeline()
 	:m_PostProcessStack()
@@ -29,12 +29,12 @@ RenderPipeline::RenderPipeline()
 	m_FullscreenQuad = GeometryGenerator::CreateFullScreenQuad();
 
 	FrameBufferSpecification sceneSpec = { m_WindowWidth, m_WindowHeight, { FrameBufferTextureFormat::RGBA8, FrameBufferTextureFormat::RED_INTEGER, FrameBufferTextureFormat::Depth } };
-	sceneSpec.samples = k_MSAASamples;
+	sceneSpec.samples = s_MSAASamples;
 	m_SceneFrameBuffer = FrameBuffer::Create(sceneSpec);
 
 	// With MSAA off, nothing ever writes into a second framebuffer - alias it directly to the
 	// (non-multisampled) scene framebuffer instead of creating one that would just sit empty.
-	if (k_MSAASamples > 1)
+	if (s_MSAASamples > 1)
 	{
 		FrameBufferSpecification resolvedSpec = { m_WindowWidth, m_WindowHeight, { FrameBufferTextureFormat::RGBA8, FrameBufferTextureFormat::RED_INTEGER, FrameBufferTextureFormat::Depth } };
 		m_ResolvedSceneFrameBuffer = FrameBuffer::Create(resolvedSpec);
@@ -44,8 +44,8 @@ RenderPipeline::RenderPipeline()
 		m_ResolvedSceneFrameBuffer = m_SceneFrameBuffer;
 	}
 
-	Renderer::SetTargetSamples(k_MSAASamples);
-	Renderer2D::SetTargetSamples(k_MSAASamples);
+	Renderer::SetTargetSamples(s_MSAASamples);
+	Renderer2D::SetTargetSamples(s_MSAASamples);
 
 	FrameBufferSpecification pingPongSpec = { m_WindowWidth, m_WindowHeight };
 	pingPongSpec.attachments = { FrameBufferTextureFormat::RGBA8 };

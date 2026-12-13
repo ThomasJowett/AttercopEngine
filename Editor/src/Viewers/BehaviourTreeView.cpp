@@ -52,35 +52,35 @@ using NodeType = BehaviourTreeView::NodeType;
 using NodeCategory = BehaviourTreeView::NodeCategory;
 
 // Selectors are blue and sequences green, with a lighter shade for the variants that resume
-const ImColor c_RootColour(230, 230, 230);
-const ImColor c_SelectorColour(80, 150, 255);
-const ImColor c_StatefulSelectorColour(150, 190, 255);
-const ImColor c_SequenceColour(70, 200, 110);
-const ImColor c_MemSequenceColour(150, 230, 150);
-const ImColor c_ParallelColour(240, 110, 150);
-const ImColor c_DecoratorColour(190, 120, 255);
-const ImColor c_TaskColour(255, 170, 60);
+const ImColor rootColour(230, 230, 230);
+const ImColor selectorColour(80, 150, 255);
+const ImColor statefulSelectorColour(150, 190, 255);
+const ImColor sequenceColour(70, 200, 110);
+const ImColor memSequenceColour(150, 230, 150);
+const ImColor parallelColour(240, 110, 150);
+const ImColor decoratorColour(190, 120, 255);
+const ImColor taskColour(255, 170, 60);
 
 const NodeTypeInfo s_NodeTypes[] = {
-	{ NodeType::Root, "Root", "Root", NodeCategory::Root, ICON_FA_PLAY, c_RootColour, "Entry point of the tree" },
-	{ NodeType::Selector, "Selector", "Selector", NodeCategory::Composite, ICON_FA_QUESTION, c_SelectorColour, "Runs children left to right until one succeeds or is running" },
-	{ NodeType::Sequence, "Sequence", "Sequence", NodeCategory::Composite, ICON_FA_ARROW_RIGHT, c_SequenceColour, "Runs children left to right until one fails or is running" },
-	{ NodeType::StatefulSelector, "Stateful Selector", "StatefulSelector", NodeCategory::Composite, ICON_FA_CIRCLE_QUESTION, c_StatefulSelectorColour, "Selector that resumes from the child it last ran" },
-	{ NodeType::MemSequence, "Mem Sequence", "MemSequence", NodeCategory::Composite, ICON_FA_FORWARD_STEP, c_MemSequenceColour, "Sequence that resumes from the child it last ran" },
-	{ NodeType::ParallelSequence, "Parallel Sequence", "ParallelSequence", NodeCategory::Composite, ICON_FA_GRIP_LINES_VERTICAL, c_ParallelColour, "Ticks every child each update" },
-	{ NodeType::BlackboardBool, "Blackboard Bool", "BlackboardBoolDecorator", NodeCategory::Decorator, ICON_FA_TOGGLE_ON, c_DecoratorColour, "Runs its child only if a blackboard bool matches" },
-	{ NodeType::BlackboardCompare, "Blackboard Compare", "BlackboardCompareDecorator", NodeCategory::Decorator, ICON_FA_EQUALS, c_DecoratorColour, "Runs its child only if two blackboard bools compare as expected" },
-	{ NodeType::Succeeder, "Succeeder", "SucceederDecorator", NodeCategory::Decorator, ICON_FA_CHECK, c_DecoratorColour, "Runs its child then always succeeds" },
-	{ NodeType::Failer, "Failer", "FailerDecorator", NodeCategory::Decorator, ICON_FA_XMARK, c_DecoratorColour, "Runs its child then always fails" },
-	{ NodeType::Inverter, "Inverter", "InverterDecorator", NodeCategory::Decorator, ICON_FA_EXCLAMATION, c_DecoratorColour, "Swaps its child's success and failure" },
-	{ NodeType::Repeater, "Repeater", "RepeaterDecorator", NodeCategory::Decorator, ICON_FA_REPEAT, c_DecoratorColour, "Repeats its child forever, or up to a limit" },
-	{ NodeType::UntilSuccess, "Until Success", "UntilSuccessDecorator", NodeCategory::Decorator, ICON_FA_ROTATE_RIGHT, c_DecoratorColour, "Repeats its child until it succeeds" },
-	{ NodeType::UntilFailure, "Until Failure", "UntilFailureDecorator", NodeCategory::Decorator, ICON_FA_ROTATE_LEFT, c_DecoratorColour, "Repeats its child until it fails" },
-	{ NodeType::Wait, "Wait", "Wait", NodeCategory::Task, ICON_FA_HOURGLASS_HALF, c_TaskColour, "Waits for a set time" },
-	{ NodeType::RandomWait, "Random Wait", "RandomWait", NodeCategory::Task, ICON_FA_DICE, c_TaskColour, "Waits for a random time between a min and max" },
-	{ NodeType::CustomTask, "Custom Task", "CustomTask", NodeCategory::Task, ICON_FA_CODE, c_TaskColour, "Runs a Lua script's OnStateEntry, OnStateUpdate and OnStateExit" },
-	{ NodeType::SetBlackboard, "Set Blackboard", "SetBlackboard", NodeCategory::Task, ICON_FA_PEN_TO_SQUARE, c_TaskColour, "Sets a blackboard key to a value" },
-	{ NodeType::EmitSignal, "Emit Signal", "EmitSignal", NodeCategory::Task, ICON_FA_TOWER_BROADCAST, c_TaskColour, "Emits a signal with this entity as the sender" },
+	{ NodeType::Root, "Root", "Root", NodeCategory::Root, ICON_FA_PLAY, rootColour, "Entry point of the tree" },
+	{ NodeType::Selector, "Selector", "Selector", NodeCategory::Composite, ICON_FA_QUESTION, selectorColour, "Runs children left to right until one succeeds or is running" },
+	{ NodeType::Sequence, "Sequence", "Sequence", NodeCategory::Composite, ICON_FA_ARROW_RIGHT, sequenceColour, "Runs children left to right until one fails or is running" },
+	{ NodeType::StatefulSelector, "Stateful Selector", "StatefulSelector", NodeCategory::Composite, ICON_FA_CIRCLE_QUESTION, statefulSelectorColour, "Selector that resumes from the child it last ran" },
+	{ NodeType::MemSequence, "Mem Sequence", "MemSequence", NodeCategory::Composite, ICON_FA_FORWARD_STEP, memSequenceColour, "Sequence that resumes from the child it last ran" },
+	{ NodeType::ParallelSequence, "Parallel Sequence", "ParallelSequence", NodeCategory::Composite, ICON_FA_GRIP_LINES_VERTICAL, parallelColour, "Ticks every child each update" },
+	{ NodeType::BlackboardBool, "Blackboard Bool", "BlackboardBoolDecorator", NodeCategory::Decorator, ICON_FA_TOGGLE_ON, decoratorColour, "Runs its child only if a blackboard bool matches" },
+	{ NodeType::BlackboardCompare, "Blackboard Compare", "BlackboardCompareDecorator", NodeCategory::Decorator, ICON_FA_EQUALS, decoratorColour, "Runs its child only if two blackboard bools compare as expected" },
+	{ NodeType::Succeeder, "Succeeder", "SucceederDecorator", NodeCategory::Decorator, ICON_FA_CHECK, decoratorColour, "Runs its child then always succeeds" },
+	{ NodeType::Failer, "Failer", "FailerDecorator", NodeCategory::Decorator, ICON_FA_XMARK, decoratorColour, "Runs its child then always fails" },
+	{ NodeType::Inverter, "Inverter", "InverterDecorator", NodeCategory::Decorator, ICON_FA_EXCLAMATION, decoratorColour, "Swaps its child's success and failure" },
+	{ NodeType::Repeater, "Repeater", "RepeaterDecorator", NodeCategory::Decorator, ICON_FA_REPEAT, decoratorColour, "Repeats its child forever, or up to a limit" },
+	{ NodeType::UntilSuccess, "Until Success", "UntilSuccessDecorator", NodeCategory::Decorator, ICON_FA_ROTATE_RIGHT, decoratorColour, "Repeats its child until it succeeds" },
+	{ NodeType::UntilFailure, "Until Failure", "UntilFailureDecorator", NodeCategory::Decorator, ICON_FA_ROTATE_LEFT, decoratorColour, "Repeats its child until it fails" },
+	{ NodeType::Wait, "Wait", "Wait", NodeCategory::Task, ICON_FA_HOURGLASS_HALF, taskColour, "Waits for a set time" },
+	{ NodeType::RandomWait, "Random Wait", "RandomWait", NodeCategory::Task, ICON_FA_DICE, taskColour, "Waits for a random time between a min and max" },
+	{ NodeType::CustomTask, "Custom Task", "CustomTask", NodeCategory::Task, ICON_FA_CODE, taskColour, "Runs a Lua script's OnStateEntry, OnStateUpdate and OnStateExit" },
+	{ NodeType::SetBlackboard, "Set Blackboard", "SetBlackboard", NodeCategory::Task, ICON_FA_PEN_TO_SQUARE, taskColour, "Sets a blackboard key to a value" },
+	{ NodeType::EmitSignal, "Emit Signal", "EmitSignal", NodeCategory::Task, ICON_FA_TOWER_BROADCAST, taskColour, "Emits a signal with this entity as the sender" },
 };
 
 const NodeTypeInfo& GetInfo(NodeType type)
@@ -108,18 +108,18 @@ std::string GetLabel(const NodeTypeInfo& info)
 	return std::string(info.icon) + " " + info.name;
 }
 
-constexpr float c_NodeWidth = 160.0f;
+constexpr float treeNodeWidth = 160.0f;
 
 // Width of a node's contents, not counting the node editor's padding
 float CalcNodeContentWidth(const std::string& title, const std::string& order, const std::string& summary)
 {
-	float width = std::max(c_NodeWidth, ImGui::CalcTextSize(title.c_str()).x + ImGui::CalcTextSize(order.c_str()).x + 16.0f);
+	float width = std::max(treeNodeWidth, ImGui::CalcTextSize(title.c_str()).x + ImGui::CalcTextSize(order.c_str()).x + 16.0f);
 	return std::max(width, ImGui::CalcTextSize(summary.c_str()).x);
 }
-constexpr float c_LayoutSpacingX = 200.0f;
-constexpr float c_LayoutSpacingY = 140.0f;
-constexpr float c_PropertiesWidth = 260.0f;
-constexpr const char* c_ClipboardTag = "BehaviourTreeClipboard";
+constexpr float treeSpacingX = 200.0f;
+constexpr float treeSpacingY = 140.0f;
+constexpr float treePropertiesWidth = 260.0f;
+constexpr const char* treeClipboardTag = "BehaviourTreeClipboard";
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
@@ -276,7 +276,7 @@ void BehaviourTreeView::OnImGuiRender()
 
 void BehaviourTreeView::DrawNodeEditor()
 {
-	ImVec2 canvasSize(std::max(ImGui::GetContentRegionAvail().x - c_PropertiesWidth, 100.0f), 0.0f);
+	ImVec2 canvasSize(std::max(ImGui::GetContentRegionAvail().x - treePropertiesWidth, 100.0f), 0.0f);
 	m_CanvasMin = ImGui::GetCursorScreenPos();
 	m_CanvasMax = m_CanvasMin + ImVec2(canvasSize.x, ImGui::GetContentRegionAvail().y);
 	bool mouseInCanvas = ImRect(m_CanvasMin, m_CanvasMax).Contains(ImGui::GetMousePos());
@@ -1123,7 +1123,7 @@ std::vector<int> BehaviourTreeView::GetSelectedLinkIds() const
 std::string BehaviourTreeView::SerializeNodes(const std::vector<int>& nodeIds)
 {
 	tinyxml2::XMLDocument doc;
-	tinyxml2::XMLElement* pRoot = doc.NewElement(c_ClipboardTag);
+	tinyxml2::XMLElement* pRoot = doc.NewElement(treeClipboardTag);
 	doc.InsertFirstChild(pRoot);
 
 	auto contains = [&](int id) { return std::find(nodeIds.begin(), nodeIds.end(), id) != nodeIds.end(); };
@@ -1183,7 +1183,7 @@ bool BehaviourTreeView::PasteNodes(const std::string& text, std::optional<ImVec2
 	if (doc.Parse(text.c_str(), text.size()) != tinyxml2::XML_SUCCESS)
 		return false;
 
-	tinyxml2::XMLElement* pRoot = doc.FirstChildElement(c_ClipboardTag);
+	tinyxml2::XMLElement* pRoot = doc.FirstChildElement(treeClipboardTag);
 	if (!pRoot)
 		return false;
 
@@ -1571,7 +1571,7 @@ void BehaviourTreeView::AutoLayout()
 			if (children.empty())
 			{
 				x = nextX;
-				nextX += c_LayoutSpacingX;
+				nextX += treeSpacingX;
 			}
 			else
 			{
@@ -1587,7 +1587,7 @@ void BehaviourTreeView::AutoLayout()
 
 			if (Node* node = FindNode(nodeId))
 			{
-				node->position = ImVec2(x, depth * c_LayoutSpacingY);
+				node->position = ImVec2(x, depth * treeSpacingY);
 				m_PendingPositions.push_back(nodeId);
 			}
 			return x;

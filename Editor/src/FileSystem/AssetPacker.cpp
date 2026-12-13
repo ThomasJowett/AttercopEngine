@@ -374,7 +374,7 @@ void AssetPacker::PackAssets()
 	if (std::filesystem::path inputMappingsPath = m_ProjectDirectory / InputMappings::FilePath; std::filesystem::exists(inputMappingsPath))
 		filesToPack.push_back(inputMappingsPath);
 
-	if (std::filesystem::path collisionLayersPath = m_ProjectDirectory / CollisionLayers::FilePath; std::filesystem::exists(collisionLayersPath))
+	if (std::filesystem::path collisionLayersPath = m_ProjectDirectory / CollisionLayers::s_FilePath; std::filesystem::exists(collisionLayersPath))
 		filesToPack.push_back(collisionLayersPath);
 
 	const size_t totalFiles = filesToPack.size();
@@ -407,7 +407,7 @@ void AssetPacker::PackAssets()
 		{
 			ENGINE_WARN("Project icon not found, exporting without it: {0}", m_Data.icon);
 		}
-		else if (!mz_zip_writer_add_file(&zip, AssetManager::BundledIconPath, iconPath.string().c_str(), nullptr, 0, MZ_BEST_SPEED))
+		else if (!mz_zip_writer_add_file(&zip, AssetManager::s_BundledIconPath, iconPath.string().c_str(), nullptr, 0, MZ_BEST_SPEED))
 		{
 			ENGINE_ERROR("Failed to add the project icon to zip: {0}", mz_zip_get_error_string(mz_zip_get_last_error(&zip)));
 		}

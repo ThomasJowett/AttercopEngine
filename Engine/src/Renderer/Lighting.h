@@ -33,7 +33,7 @@ struct LightingSettings
 
 namespace Lighting
 {
-	constexpr size_t k_MaxLights = 16;
+	constexpr size_t maxLights = 16;
 
 	enum class LightType : int { Directional = 0, Point = 1, Spot = 2 };
 
@@ -72,7 +72,7 @@ namespace Lighting
 		// 0 draws unlit: the Unlit shading mode, or a scene with no lights
 		int lit;
 		float padding;
-		GpuLight lights[k_MaxLights];
+		GpuLight lights[maxLights];
 	}GpuLighting;
 
 	static_assert(sizeof(GpuLight) == 64, "Must match Light in Engine/shaders/Common/Lighting.slang");
@@ -80,7 +80,7 @@ namespace Lighting
 	static_assert(offsetof(GpuLighting, lightCount) == 20, "Must match Lighting in Engine/shaders/Common/Lighting.slang");
 	static_assert(offsetof(GpuLighting, lit) == 24, "Must match Lighting in Engine/shaders/Common/Lighting.slang");
 	static_assert(offsetof(GpuLighting, lights) == 32, "Must match Lighting in Engine/shaders/Common/Lighting.slang");
-	static_assert(sizeof(GpuLighting) == 32 + 64 * k_MaxLights, "Must match Lighting in Engine/shaders/Common/Lighting.slang");
+	static_assert(sizeof(GpuLighting) == 32 + 64 * maxLights, "Must match Lighting in Engine/shaders/Common/Lighting.slang");
 
 	// 1 / (1.2 x 2^EV100), the saturation-based exposure
 	float ExposureFromEV100(float ev100);
@@ -105,7 +105,7 @@ namespace Lighting
 	};
 
 	// Every directional light in order, then the point and spot lights whose range touches the frustum, nearest first,
-	// up to k_MaxLights; none when Unlit
+	// up to maxLights; none when Unlit
 	Choice Choose(const std::vector<SceneLight>& lights, const Frustum& frustum, const Vector3f& eye,
 		ViewportShadingMode shading = ViewportShadingMode::Lit);
 

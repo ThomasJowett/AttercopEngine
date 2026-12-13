@@ -19,22 +19,22 @@
 bool ImGui::FileEdit(const char* label, std::filesystem::path& filepath, const std::vector<DialogFilterItem>& filters)
 {
 	bool edited = false;
-	static char inputBuffer[1024] = "";
+	static char s_InputBuffer[1024] = "";
 
-	memset(inputBuffer, 0, sizeof(inputBuffer));
+	memset(s_InputBuffer, 0, sizeof(s_InputBuffer));
 	for (size_t i = 0; i < filepath.string().length(); i++)
 	{
-		inputBuffer[i] = filepath.string()[i];
+		s_InputBuffer[i] = filepath.string()[i];
 	}
 
 	ImGui::BeginGroup();
 	ImGui::TextUnformatted(label);
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 32);
-	if (ImGui::InputText(("##Filepath" + std::string(label)).c_str(), inputBuffer, sizeof(inputBuffer),
+	if (ImGui::InputText(("##Filepath" + std::string(label)).c_str(), s_InputBuffer, sizeof(s_InputBuffer),
 		ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue))
 	{
-		filepath = inputBuffer;
+		filepath = s_InputBuffer;
 		edited = true;
 	}
 	ImGui::SameLine();

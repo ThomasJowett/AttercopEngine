@@ -19,7 +19,7 @@
 
 namespace
 {
-const char* const c_ComparisonNames[] = { "Equal", "NotEqual", "Less", "LessOrEqual", "Greater", "GreaterOrEqual" };
+const char* const comparisonNames[] = { "Equal", "NotEqual", "Less", "LessOrEqual", "Greater", "GreaterOrEqual" };
 
 void ReportLoadError(const std::filesystem::path& filepath, const tinyxml2::XMLElement* element, const std::string& message)
 {
@@ -30,14 +30,14 @@ void ReportLoadError(const std::filesystem::path& filepath, const tinyxml2::XMLE
 const char* StateMachineSerializer::ComparisonName(StateMachine::Condition::Comparison comparison)
 {
 	int index = (int)comparison;
-	return index >= 0 && index < (int)std::size(c_ComparisonNames) ? c_ComparisonNames[index] : c_ComparisonNames[0];
+	return index >= 0 && index < (int)std::size(comparisonNames) ? comparisonNames[index] : comparisonNames[0];
 }
 
 bool StateMachineSerializer::ComparisonFromName(const char* name, StateMachine::Condition::Comparison& comparison)
 {
-	for (int i = 0; name && i < (int)std::size(c_ComparisonNames); ++i)
+	for (int i = 0; name && i < (int)std::size(comparisonNames); ++i)
 	{
-		if (std::strcmp(name, c_ComparisonNames[i]) == 0)
+		if (std::strcmp(name, comparisonNames[i]) == 0)
 		{
 			comparison = (StateMachine::Condition::Comparison)i;
 			return true;
@@ -288,9 +288,9 @@ Ref<StateMachine> StateMachineSerializer::LoadXML(tinyxml2::XMLDocument& doc, co
 			ReportLoadError(displayPath, pState, "A state has no name, skipped");
 			continue;
 		}
-		if (std::strcmp(name, StateMachine::c_AnyState) == 0)
+		if (std::strcmp(name, StateMachine::s_AnyState) == 0)
 		{
-			ReportLoadError(displayPath, pState, std::string("'") + StateMachine::c_AnyState + "' is reserved for the Any State node and can't name a state, skipped");
+			ReportLoadError(displayPath, pState, std::string("'") + StateMachine::s_AnyState + "' is reserved for the Any State node and can't name a state, skipped");
 			continue;
 		}
 
@@ -311,7 +311,7 @@ Ref<StateMachine> StateMachineSerializer::LoadXML(tinyxml2::XMLDocument& doc, co
 			ReportLoadError(displayPath, pTransition, "A transition needs From and To, skipped");
 			continue;
 		}
-		if (std::strcmp(from, StateMachine::c_AnyState) != 0 && !stateMachine->GetState(from))
+		if (std::strcmp(from, StateMachine::s_AnyState) != 0 && !stateMachine->GetState(from))
 		{
 			ReportLoadError(displayPath, pTransition, std::string("A transition is from '") + from + "', which isn't a state, skipped");
 			continue;

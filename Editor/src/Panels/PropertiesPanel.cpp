@@ -91,9 +91,9 @@ void PropertiesPanel::RegisterOverrides()
 			tilemap.UpdateRebuild();
 			if (tilemap.tileset)
 			{
-				static std::filesystem::file_time_type tilesetWriteTime;
+				static std::filesystem::file_time_type s_TilesetWriteTime;
 				bool reloaded = false;
-				ReloadIfChanged(tilemap.tileset, tilesetWriteTime, reloaded);
+				ReloadIfChanged(tilemap.tileset, s_TilesetWriteTime, reloaded);
 				if (reloaded)
 					tilemap.Rebuild();
 			}
@@ -149,7 +149,7 @@ void PropertiesPanel::RegisterOverrides()
 				mixed = mixed || (script ? script->GetFilepath() : std::filesystem::path()) != (other ? other->GetFilepath() : std::filesystem::path());
 			}
 
-			const std::string scriptName = mixed ? ComponentInspector::MixedText : script ? script->GetFilepath().filename().string() : "";
+			const std::string scriptName = mixed ? ComponentInspector::s_MixedText : script ? script->GetFilepath().filename().string() : "";
 			if (ImGui::BeginAssetCombo("##luaScript", scriptName, mixed ? nullptr : script.get()))
 			{
 				for (std::filesystem::path& file : Directory::GetFilesRecursive(Application::GetOpenDocumentDirectory(), ViewerManager::GetExtensions(FileType::SCRIPT)))
@@ -196,9 +196,9 @@ void PropertiesPanel::RegisterOverrides()
 			AnimatedSpriteComponent& sprite = entity.GetComponent<AnimatedSpriteComponent>();
 			if (!sprite.spriteSheet)
 				return;
-			static std::filesystem::file_time_type spriteSheetWriteTime;
+			static std::filesystem::file_time_type s_SpriteSheetWriteTime;
 			bool reloaded = false;
-			ReloadIfChanged(sprite.spriteSheet, spriteSheetWriteTime, reloaded);
+			ReloadIfChanged(sprite.spriteSheet, s_SpriteSheetWriteTime, reloaded);
 
 			if (ImGui::Button(ICON_FA_EXPAND " Pixel Perfect"))
 			{

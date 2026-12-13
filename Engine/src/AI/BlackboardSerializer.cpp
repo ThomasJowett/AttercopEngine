@@ -15,7 +15,7 @@ namespace BlackboardSerializer
 {
 namespace
 {
-const char* const c_ValueTypeNames[] = { "Bool", "Int", "Float", "Double", "String", "Vec2", "Vec3" };
+const char* const valueTypeNames[] = { "Bool", "Int", "Float", "Double", "String", "Vec2", "Vec3" };
 
 // The map's keys, sorted
 template<typename T>
@@ -54,14 +54,14 @@ void DeserializeAll(const tinyxml2::XMLElement* element, const char* name, Read 
 const char* ValueTypeName(ValueType type)
 {
 	int index = (int)type;
-	return index >= 0 && index < (int)std::size(c_ValueTypeNames) ? c_ValueTypeNames[index] : c_ValueTypeNames[0];
+	return index >= 0 && index < (int)std::size(valueTypeNames) ? valueTypeNames[index] : valueTypeNames[0];
 }
 
 bool ValueTypeFromName(const char* name, ValueType& type)
 {
-	for (int i = 0; name && i < (int)std::size(c_ValueTypeNames); ++i)
+	for (int i = 0; name && i < (int)std::size(valueTypeNames); ++i)
 	{
-		if (std::strcmp(name, c_ValueTypeNames[i]) == 0)
+		if (std::strcmp(name, valueTypeNames[i]) == 0)
 		{
 			type = (ValueType)i;
 			return true;

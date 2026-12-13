@@ -32,7 +32,7 @@ void SpriteAtlasBuilder::EnsureUpToDate()
 		return;
 	}
 
-	if (Ref<SpriteAtlas> atlas = AssetManager::GetAsset<SpriteAtlas>(std::filesystem::path(kOutputDir) / kManifestName); atlas && !atlas->IsMissing())
+	if (Ref<SpriteAtlas> atlas = AssetManager::GetAsset<SpriteAtlas>(std::filesystem::path(s_OutputDir) / s_ManifestName); atlas && !atlas->IsMissing())
 		Renderer2D::SetSpriteAtlas(atlas);
 	else
 		DoBuild(sources);
@@ -89,7 +89,7 @@ std::vector<std::filesystem::path> SpriteAtlasBuilder::DiscoverSpriteTextures()
 
 bool SpriteAtlasBuilder::IsStale(const std::vector<std::filesystem::path>& currentSources)
 {
-	std::filesystem::path manifestPath = std::filesystem::path(kOutputDir) / kManifestName;
+	std::filesystem::path manifestPath = std::filesystem::path(s_OutputDir) / s_ManifestName;
 	std::filesystem::path absoluteManifestPath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / manifestPath);
 	if (!std::filesystem::exists(absoluteManifestPath))
 		return true;
@@ -132,7 +132,7 @@ void SpriteAtlasBuilder::DoBuild(const std::vector<std::filesystem::path>& sourc
 		return;
 	}
 
-	Ref<SpriteAtlas> atlas = SpriteAtlas::Build(sources, kOutputDir, GetConfiguredPageSize());
+	Ref<SpriteAtlas> atlas = SpriteAtlas::Build(sources, s_OutputDir, GetConfiguredPageSize());
 	if (!atlas)
 	{
 		ENGINE_ERROR("Sprite atlas rebuild failed");

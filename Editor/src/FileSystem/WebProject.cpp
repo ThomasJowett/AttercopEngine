@@ -96,12 +96,12 @@ void WebProject::Sync()
 void WebProject::Update(float deltaTime)
 {
 	constexpr float syncInterval = 2.0f;
-	static float timeSinceSync = 0.0f;
+	static float s_TimeSinceSync = 0.0f;
 
-	timeSinceSync += deltaTime;
-	if (timeSinceSync < syncInterval)
+	s_TimeSinceSync += deltaTime;
+	if (s_TimeSinceSync < syncInterval)
 		return;
-	timeSinceSync = 0.0f;
+	s_TimeSinceSync = 0.0f;
 
 	Settings::SaveSettings();
 	WebProject_Persist();

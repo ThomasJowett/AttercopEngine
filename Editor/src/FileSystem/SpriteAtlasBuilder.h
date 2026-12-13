@@ -9,7 +9,7 @@ class SpriteAtlasBuilder
 public:
 	static void EnsureUpToDate();
 	static void Rebuild();
-	static std::filesystem::path GetManifestPath() { return std::filesystem::path(kOutputDir) / kManifestName; }
+	static std::filesystem::path GetManifestPath() { return std::filesystem::path(s_OutputDir) / s_ManifestName; }
 
 private:
 	static std::vector<std::filesystem::path> DiscoverSpriteTextures();
@@ -17,6 +17,6 @@ private:
 	static void DoBuild(const std::vector<std::filesystem::path>& sources);
 	static uint32_t GetConfiguredPageSize();
 
-	static constexpr const char* kOutputDir = "Generated/SpriteAtlas";
-	static constexpr const char* kManifestName = "Manifest.atlas";
+	static constexpr const char* s_OutputDir = "Generated/SpriteAtlas";
+	static constexpr const char* s_ManifestName = "Manifest.atlas";
 };

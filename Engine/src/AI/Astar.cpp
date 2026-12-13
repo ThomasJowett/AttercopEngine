@@ -9,15 +9,15 @@ namespace Astar
 {
 namespace
 {
-	constexpr uint32_t c_StraightCost = 10;
-	constexpr uint32_t c_DiagonalCost = 14;
+	constexpr uint32_t straightCost = 10;
+	constexpr uint32_t diagonalCost = 14;
 
 	// Exact on an open grid for 4-way movement
 	uint32_t Manhattan(GridCoord source, GridCoord goal)
 	{
 		uint32_t dx = (uint32_t)std::abs(source.x - goal.x);
 		uint32_t dy = (uint32_t)std::abs(source.y - goal.y);
-		return c_StraightCost * (dx + dy);
+		return straightCost * (dx + dy);
 	}
 
 	// Exact on an open grid for 8-way movement
@@ -25,7 +25,7 @@ namespace
 	{
 		uint32_t dx = (uint32_t)std::abs(source.x - goal.x);
 		uint32_t dy = (uint32_t)std::abs(source.y - goal.y);
-		return c_StraightCost * std::max(dx, dy) + (c_DiagonalCost - c_StraightCost) * std::min(dx, dy);
+		return straightCost * std::max(dx, dy) + (diagonalCost - straightCost) * std::min(dx, dy);
 	}
 
 	// Exact on an open hex grid; offset coordinates converted to axial
@@ -35,20 +35,20 @@ namespace
 		int goalR = goal.y - (goal.x - (goal.x & 1)) / 2;
 		int dq = source.x - goal.x;
 		int dr = sourceR - goalR;
-		return c_StraightCost * (uint32_t)((std::abs(dq) + std::abs(dr) + std::abs(dq + dr)) / 2);
+		return straightCost * (uint32_t)((std::abs(dq) + std::abs(dr) + std::abs(dq + dr)) / 2);
 	}
 
 	// First 4 are orthogonal, last 4 diagonal
-	const GridCoord c_Directions[8] = {
+	const GridCoord gridDirections[8] = {
 		{ 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 },
 		{ -1, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }
 	};
 
 	// Hex neighbours depend on column parity
-	const GridCoord c_HexEvenColumnDirections[6] = {
+	const GridCoord hexEvenColumnDirections[6] = {
 		{ 1, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 }, { -1, -1 }, { 0, -1 }
 	};
-	const GridCoord c_HexOddColumnDirections[6] = {
+	const GridCoord hexOddColumnDirections[6] = {
 		{ 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { 0, -1 }
 	};
 
@@ -66,9 +66,9 @@ namespace
 	const GridCoord* Directions(GridCoord cell)
 	{
 		if constexpr (M == Movement::Hex)
-			return (cell.x & 1) ? c_HexOddColumnDirections : c_HexEvenColumnDirections;
+			return (cell.x & 1) ? hexOddColumnDirections : hexEvenColumnDirections;
 		else
-			return c_Directions;
+			return gridDirections;
 	}
 
 	template<Movement M>
@@ -206,7 +206,7 @@ static std::vector<GridCoord> FindPathImpl(const AstarGrid& grid, GridCoord sour
 			if (closed[neighbourIndex])
 				continue;
 
-			uint32_t tentativeG = gScore[currentIndex] + (isDiagonal ? c_DiagonalCost : c_StraightCost);
+			uint32_t tentativeG = gScore[currentIndex] + (isDiagonal ? diagonalCost : straightCost);
 			if (tentativeG < gScore[neighbourIndex])
 			{
 				gScore[neighbourIndex] = tentativeG;

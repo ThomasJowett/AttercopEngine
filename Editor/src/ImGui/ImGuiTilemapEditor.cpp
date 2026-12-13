@@ -165,14 +165,14 @@ void TilemapEditor::OnImGuiRender()
 
 			if (ImGui::IsItemHovered())
 			{
-				static float beginClickPosX;
-				static float beginClickPosY;
+				static float s_BeginClickPosX;
+				static float s_BeginClickPosY;
 				if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 				{
-					beginClickPosX = ImGui::GetMousePos().x - p.x;
-					beginClickPosY = ImGui::GetMousePos().y - p.y;
-					size_t cellX = (size_t)std::floor(beginClickPosX / spriteSize.x);
-					size_t cellY = (size_t)std::floor(beginClickPosY / spriteSize.y);
+					s_BeginClickPosX = ImGui::GetMousePos().x - p.x;
+					s_BeginClickPosY = ImGui::GetMousePos().y - p.y;
+					size_t cellX = (size_t)std::floor(s_BeginClickPosX / spriteSize.x);
+					size_t cellY = (size_t)std::floor(s_BeginClickPosY / spriteSize.y);
 					if (!ImGui::GetIO().KeyCtrl)
 					{
 						for (auto& row : m_SelectedTiles)
@@ -188,11 +188,11 @@ void TilemapEditor::OnImGuiRender()
 					float currentClickPosX = ImGui::GetMousePos().x - p.x;
 					float currentClickPosY = ImGui::GetMousePos().y - p.y;
 
-					size_t cellXMin = (size_t)std::floor(std::min(beginClickPosX, currentClickPosX) / spriteSize.x);
-					size_t cellYMin = (size_t)std::floor(std::min(beginClickPosY, currentClickPosY) / spriteSize.y);
+					size_t cellXMin = (size_t)std::floor(std::min(s_BeginClickPosX, currentClickPosX) / spriteSize.x);
+					size_t cellYMin = (size_t)std::floor(std::min(s_BeginClickPosY, currentClickPosY) / spriteSize.y);
 
-					size_t cellXMax = (size_t)std::ceil(std::max(beginClickPosX, currentClickPosX) / spriteSize.x);
-					size_t cellYMax = (size_t)std::ceil(std::max(beginClickPosY, currentClickPosY) / spriteSize.y);
+					size_t cellXMax = (size_t)std::ceil(std::max(s_BeginClickPosX, currentClickPosX) / spriteSize.x);
+					size_t cellYMax = (size_t)std::ceil(std::max(s_BeginClickPosY, currentClickPosY) / spriteSize.y);
 
 					if (!ImGui::GetIO().KeyCtrl)
 					{

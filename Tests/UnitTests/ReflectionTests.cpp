@@ -106,7 +106,7 @@ namespace ReflectionTests
 	{
 		using Shape = PrimitiveComponent::Shape;
 		return {
-			{ "ID.ID", std::string(ComponentFixture::k_RootId) },
+			{ "ID.ID", std::string(ComponentFixture::rootEntityId) },
 			{ "Name.Name", "Root" },
 			{ "Transform.Position", Vector3f(1.0f, 2.0f, 3.0f) },
 			{ "Transform.Rotation", Vector3f(0.25f, 0.5f, 0.75f) },
@@ -291,18 +291,18 @@ namespace ReflectionTests
 	std::vector<Expected> ChildValues()
 	{
 		return {
-			{ "ID.ID", std::string(ComponentFixture::k_ChildId) },
+			{ "ID.ID", std::string(ComponentFixture::childEntityId) },
 			{ "Name.Name", "Child" },
 			{ "Transform.Position", Vector3f(5.0f, 6.0f, 7.0f) },
 			{ "Transform.Rotation", Vector3f(0.0f, 0.0f, 0.0f) },
 			{ "Transform.Orientation", Quaternion() },
 			{ "Transform.Scale", Vector3f(1.0f, 1.0f, 1.0f) },
-			{ "WeldJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::k_RootId) } },
+			{ "WeldJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::rootEntityId) } },
 			{ "WeldJoint2D.Anchor", Vector2f(0.5f, -0.25f) },
 			{ "WeldJoint2D.CollideConnected", true },
 			{ "WeldJoint2D.Damping", 0.5f },
 			{ "WeldJoint2D.Stiffness", 4.0f },
-			{ "DistanceJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::k_RootId) } },
+			{ "DistanceJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::rootEntityId) } },
 			{ "DistanceJoint2D.Anchor", Vector2f(1.0f, 2.0f) },
 			{ "DistanceJoint2D.CollideConnected", true },
 			{ "DistanceJoint2D.ConnectedAnchor", Vector2f(-1.0f, 0.5f) },
@@ -311,7 +311,7 @@ namespace ReflectionTests
 			{ "DistanceJoint2D.MaxLength", 5.0f },
 			{ "DistanceJoint2D.Frequency", 2.0f },
 			{ "DistanceJoint2D.DampingRatio", 0.5f },
-			{ "RevoluteJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::k_RootId) } },
+			{ "RevoluteJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::rootEntityId) } },
 			{ "RevoluteJoint2D.Anchor", Vector2f(0.25f, 0.5f) },
 			{ "RevoluteJoint2D.CollideConnected", true },
 			{ "RevoluteJoint2D.EnableLimit", true },
@@ -320,7 +320,7 @@ namespace ReflectionTests
 			{ "RevoluteJoint2D.EnableMotor", true },
 			{ "RevoluteJoint2D.MotorSpeed", 1.5f },
 			{ "RevoluteJoint2D.MaxMotorTorque", 20.0f },
-			{ "PrismaticJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::k_RootId) } },
+			{ "PrismaticJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::rootEntityId) } },
 			{ "PrismaticJoint2D.Anchor", Vector2f(0.5f, 0.0f) },
 			{ "PrismaticJoint2D.CollideConnected", true },
 			{ "PrismaticJoint2D.Axis", Vector2f(0.0f, 1.0f) },
@@ -330,7 +330,7 @@ namespace ReflectionTests
 			{ "PrismaticJoint2D.EnableMotor", true },
 			{ "PrismaticJoint2D.MotorSpeed", 3.0f },
 			{ "PrismaticJoint2D.MaxMotorForce", 40.0f },
-			{ "WheelJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::k_RootId) } },
+			{ "WheelJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::rootEntityId) } },
 			{ "WheelJoint2D.Anchor", Vector2f(0.0f, -0.5f) },
 			{ "WheelJoint2D.CollideConnected", true },
 			{ "WheelJoint2D.Axis", Vector2f(0.0f, 1.0f) },
@@ -687,8 +687,8 @@ TEST_CASE("Capture then Restore onto a default component reproduces the fixture"
 	Entity sourceRoot = ComponentFixture::Create(source);
 
 	Scene target("");
-	Entity root = target.CreateEntity(*Uuid::Parse(ComponentFixture::k_RootId), "Root");
-	Entity child = target.CreateEntity(*Uuid::Parse(ComponentFixture::k_ChildId), "Child");
+	Entity root = target.CreateEntity(*Uuid::Parse(ComponentFixture::rootEntityId), "Root");
+	Entity child = target.CreateEntity(*Uuid::Parse(ComponentFixture::childEntityId), "Child");
 	root.AddChild(child);
 	// One restored onto a component that's already there, the rest added by Restore
 	root.AddComponent<SpriteComponent>();
@@ -834,7 +834,7 @@ TEST_CASE("Layer and mask names read back, and unknown names fall back with a wa
 	for (const char* unknown : { "Nope", "Layer 1", "Layer 16", "Layer x", "" })
 	{
 		INFO(unknown);
-		CHECK(LayerFromText(unknown, &known) == CollisionLayers::DefaultLayer);
+		CHECK(LayerFromText(unknown, &known) == CollisionLayers::s_DefaultLayer);
 		CHECK_FALSE(known);
 	}
 

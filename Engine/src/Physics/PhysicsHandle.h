@@ -6,12 +6,12 @@
 template<typename Tag>
 struct PhysicsHandle
 {
-	static constexpr uint32_t NullIndex = UINT32_MAX;
+	static constexpr uint32_t s_NullIndex = UINT32_MAX;
 
-	uint32_t index = NullIndex;
+	uint32_t index = s_NullIndex;
 	uint32_t generation = 0;
 
-	bool IsNull() const { return index == NullIndex; }
+	bool IsNull() const { return index == s_NullIndex; }
 	explicit operator bool() const { return !IsNull(); }
 
 	bool operator==(const PhysicsHandle& other) const { return index == other.index && generation == other.generation; }

@@ -60,8 +60,8 @@ public:
 	static float GetFixedUpdateFraction() { return (float)(Get().m_Accumulator / Get().m_FixedUpdateInterval); }
 
 	// Most fixed updates one frame runs; a longer frame drops the simulated time past this
-	static constexpr int k_MaxFixedStepsPerFrame = 10;
-	// Adds the frame time, capped at k_MaxFixedStepsPerFrame steps, to the accumulator and returns how many steps to run
+	static constexpr int s_MaxFixedStepsPerFrame = 10;
+	// Adds the frame time, capped at s_MaxFixedStepsPerFrame steps, to the accumulator and returns how many steps to run
 	static int TakeFixedSteps(double& accumulator, double frameTime, double interval);
 
 	// Sets the main document that the application has open, returns if successful
@@ -121,8 +121,8 @@ public:
 	static uint32_t GetGameViewportHeight();
 
 	// Viewport size reported when there is no window
-	static constexpr uint32_t HeadlessViewportWidth = 1920;
-	static constexpr uint32_t HeadlessViewportHeight = 1080;
+	static constexpr uint32_t s_HeadlessViewportWidth = 1920;
+	static constexpr uint32_t s_HeadlessViewportHeight = 1080;
 
 private:
 	inline Window* GetWindowImpl() { return m_Window.get(); }

@@ -3,7 +3,7 @@
 #include "TinyXml2/tinyxml2.h"
 #include "Logging/Logger.h"
 
-const char* CollisionLayers::FilePath = "Generated/CollisionLayers.layers";
+const char* CollisionLayers::s_FilePath = "Generated/CollisionLayers.layers";
 
 CollisionLayers::Names CollisionLayers::s_Names = CollisionLayers::DefaultNames();
 
@@ -29,7 +29,7 @@ static bool LoadXML(CollisionLayers::Names& names, tinyxml2::XMLDocument& doc)
 	{
 		int index = pLayer->IntAttribute("Index", -1);
 		const char* name = pLayer->Attribute("Name");
-		if (index <= 0 || index >= CollisionLayers::MaxLayers || !name)
+		if (index <= 0 || index >= CollisionLayers::s_MaxLayers || !name)
 			continue;
 		names[index] = name;
 	}
@@ -70,7 +70,7 @@ bool CollisionLayers::Save(const Names& names, const std::filesystem::path& file
 	tinyxml2::XMLElement* pRoot = doc.NewElement("CollisionLayers");
 	doc.InsertFirstChild(pRoot);
 
-	for (int i = 1; i < MaxLayers; ++i)
+	for (int i = 1; i < s_MaxLayers; ++i)
 	{
 		if (names[i].empty())
 			continue;
@@ -105,7 +105,7 @@ void CollisionLayers::LoadNamesFromData(const std::vector<uint8_t>& data)
 
 bool CollisionLayers::IsNamed(int index)
 {
-	return index >= 0 && index < MaxLayers && !s_Names[index].empty();
+	return index >= 0 && index < s_MaxLayers && !s_Names[index].empty();
 }
 
 std::string CollisionLayers::GetDisplayName(int index)
@@ -117,7 +117,7 @@ std::string CollisionLayers::GetDisplayName(int index)
 
 int CollisionLayers::GetIndex(const std::string& name)
 {
-	for (int i = 0; i < MaxLayers; ++i)
+	for (int i = 0; i < s_MaxLayers; ++i)
 	{
 		if (!s_Names[i].empty() && s_Names[i] == name)
 			return i;
@@ -127,7 +127,7 @@ int CollisionLayers::GetIndex(const std::string& name)
 
 int CollisionLayers::GetLayerIndex(uint16_t bits)
 {
-	for (int i = 0; i < MaxLayers; ++i)
+	for (int i = 0; i < s_MaxLayers; ++i)
 	{
 		if (bits & (1 << i))
 			return i;
@@ -144,7 +144,7 @@ std::string CollisionLayers::GetLayerName(uint16_t layer)
 std::vector<std::string> CollisionLayers::GetMaskNames(uint16_t mask)
 {
 	std::vector<std::string> names;
-	for (int i = 0; i < MaxLayers; ++i)
+	for (int i = 0; i < s_MaxLayers; ++i)
 	{
 		if ((mask & (1 << i)) && IsNamed(i))
 			names.push_back(s_Names[i]);

@@ -43,8 +43,8 @@ namespace
 		}
 	};
 
-	const char* k_Material = R"(<Material><Texture Filepath="Textures/Brick.png"/></Material>)";
-	const char* k_Scene = R"(<Scene>
+	const char* materialXml = R"(<Material><Texture Filepath="Textures/Brick.png"/></Material>)";
+	const char* sceneXml = R"(<Scene>
 	<Entity Name="Parent">
 		<Sprite><Texture Filepath="Textures/Grass.png"/></Sprite>
 		<Entity Name="Child">
@@ -57,8 +57,8 @@ namespace
 TEST_CASE("Every asset reference is visited, including in nested entities")
 {
 	TemporaryProject project;
-	project.Write("Materials/Wall.material", k_Material);
-	project.Write("Level.scene", k_Scene);
+	project.Write("Materials/Wall.material", materialXml);
+	project.Write("Level.scene", sceneXml);
 	project.Write("Notes.txt", R"(<Note Filepath="Textures/Ignored.png"/>)");
 
 	std::multiset<std::string> visited;
@@ -77,8 +77,8 @@ TEST_CASE("Every asset reference is visited, including in nested entities")
 TEST_CASE("Changes made while visiting references are saved")
 {
 	TemporaryProject project;
-	project.Write("Materials/Wall.material", k_Material);
-	project.Write("Level.scene", k_Scene);
+	project.Write("Materials/Wall.material", materialXml);
+	project.Write("Level.scene", sceneXml);
 
 	AssetReferenceUtils::ForEachReference(project.directory, [](const std::filesystem::path&, tinyxml2::XMLElement* element, const char* referencedPath)
 		{
@@ -96,8 +96,8 @@ TEST_CASE("Changes made while visiting references are saved")
 TEST_CASE("References inside a folder are found and renamed with the folder")
 {
 	TemporaryProject project;
-	project.Write("Materials/Wall.material", k_Material);
-	project.Write("Level.scene", k_Scene);
+	project.Write("Materials/Wall.material", materialXml);
+	project.Write("Level.scene", sceneXml);
 	project.Write("Materials/Old.material", R"(<Material><Texture Filepath="TexturesOld/Brick.png"/></Material>)");
 
 	std::vector<std::filesystem::path> references = AssetReferenceUtils::FindReferences("Textures", project.directory);
@@ -115,7 +115,7 @@ TEST_CASE("References inside a folder are found and renamed with the folder")
 TEST_CASE("Renaming a file only changes references to that file")
 {
 	TemporaryProject project;
-	project.Write("Level.scene", k_Scene);
+	project.Write("Level.scene", sceneXml);
 
 	AssetReferenceUtils::UpdateReferences("Textures/Brick.png", "Textures/Wall.png", project.directory);
 	CHECK(project.Read("Level.scene").find("Textures/Wall.png") != std::string::npos);

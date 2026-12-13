@@ -35,32 +35,32 @@
 
 namespace
 {
-const ImColor c_EntryColour(110, 210, 120);
-const ImColor c_AnyStateColour(235, 150, 70);
-const ImColor c_StateColour(70, 190, 210);
-const ImColor c_TransitionColour(200, 210, 220);
-const ImColor c_ManualTransitionColour(200, 210, 220, 90);
-const ImColor c_WarningColour(255, 200, 80);
-const ImColor c_ErrorColour(255, 90, 90);
+const ImColor entryColour(110, 210, 120);
+const ImColor anyStateColour(235, 150, 70);
+const ImColor stateColour(70, 190, 210);
+const ImColor transitionColour(200, 210, 220);
+const ImColor manualTransitionColour(200, 210, 220, 90);
+const ImColor stateWarningColour(255, 200, 80);
+const ImColor stateErrorColour(255, 90, 90);
 
 constexpr float stateWidth = 150.0f;
-constexpr float c_EntryWidth = 90.0f;
-constexpr float c_NodeRounding = 18.0f;
-constexpr float c_ArrowSize = 10.0f;
-constexpr float c_ParallelGap = 16.0f; // Gap between the arrows of two states that change to each other
-constexpr int c_TooltipTransitions = 8; // An arrow's tooltip lists this many of its transitions
+constexpr float entryWidth = 90.0f;
+constexpr float stateRounding = 18.0f;
+constexpr float arrowSize = 10.0f;
+constexpr float parallelGap = 16.0f; // Gap between the arrows of two states that change to each other
+constexpr int tooltipTransitions = 8; // An arrow's tooltip lists this many of its transitions
 constexpr float stateSpacingX = 240.0f;
 constexpr float stateSpacingY = 120.0f;
 constexpr float statePropertiesWidth = 260.0f;
 constexpr const char* stateClipboardTag = "StateMachineClipboard";
-constexpr const char* c_DefaultStateName = "State";
+constexpr const char* defaultStateName = "State";
 
 using Condition = StateMachine::Condition;
 using ValueType = BehaviourTree::SetBlackboard::ValueType;
 
-const char* const c_ConditionTypeNames[] = { "Compare", "Trigger", "Time in state" };
-const char* const c_ComparisonSymbols[] = { "==", "!=", "<", "<=", ">", ">=" };
-constexpr const char* c_ReservedName = StateMachine::c_AnyState;
+const char* const conditionTypeNames[] = { "Compare", "Trigger", "Time in state" };
+const char* const comparisonSymbols[] = { "==", "!=", "<", "<=", ">", ">=" };
+constexpr const char* reservedStateName = StateMachine::s_AnyState;
 
 std::string GetTitle(bool isEntry, bool isAnyState, const std::string& name)
 {
@@ -103,7 +103,7 @@ std::string GetChangeStateCall(const std::string& name)
 // Width of a node's contents, not counting the node editor's padding
 float CalcNodeContentWidth(bool isState, const std::string& title, const std::string& summary)
 {
-	float width = std::max(isState ? stateWidth : c_EntryWidth, ImGui::CalcTextSize(title.c_str()).x);
+	float width = std::max(isState ? stateWidth : entryWidth, ImGui::CalcTextSize(title.c_str()).x);
 	return std::max(width, ImGui::CalcTextSize(summary.c_str()).x);
 }
 
@@ -316,7 +316,7 @@ void StateMachineView::DrawNodeEditor()
 
 	// Zero strength makes every link a straight line between the nodes' edges
 	NodeEditor::PushStyleVar(NodeEditor::StyleVar_LinkStrength, 0.0f);
-	NodeEditor::PushStyleVar(NodeEditor::StyleVar_NodeRounding, c_NodeRounding);
+	NodeEditor::PushStyleVar(NodeEditor::StyleVar_NodeRounding, stateRounding);
 
 	for (const Node& node : m_State.nodes)
 		DrawNode(node);
@@ -330,7 +330,7 @@ void StateMachineView::DrawNodeEditor()
 			continue;
 		std::vector<const Link*> arrow = GetArrow(link);
 		bool automatic = std::any_of(arrow.begin(), arrow.end(), [](const Link* transition) { return !transition->conditions.empty(); });
-		ImColor colour = from->isEntry ? c_EntryColour : (automatic ? c_TransitionColour : c_ManualTransitionColour);
+		ImColor colour = from->isEntry ? entryColour : (automatic ? transitionColour : manualTransitionColour);
 		NodeEditor::Link(link.id, link.fromPinId, link.toPinId, colour, 2.0f);
 	}
 	DrawArrowMarks();
@@ -428,7 +428,7 @@ void StateMachineView::DrawNodeEditor()
 		if (ImGui::MenuItem(ICON_FA_PLUS" Add State"))
 		{
 			EditorState before = m_State;
-			Node* node = SpawnState(m_NewNodePosition, c_DefaultStateName);
+			Node* node = SpawnState(m_NewNodePosition, defaultStateName);
 			const ImVec4& padding = NodeEditor::GetStyle().NodePadding;
 			node->position.x = std::floor(node->position.x - (stateWidth + padding.x + padding.z) * 0.5f);
 			node->position.y = std::floor(node->position.y - ImGui::GetTextLineHeight());
@@ -480,10 +480,10 @@ void StateMachineView::DrawLinkTooltip()
 			else
 			{
 				ImGui::TextDisabled("%d transitions, checked in this order", (int)arrow.size());
-				for (size_t i = 0; i < arrow.size() && i < (size_t)c_TooltipTransitions; ++i)
+				for (size_t i = 0; i < arrow.size() && i < (size_t)tooltipTransitions; ++i)
 					ImGui::Text("%d. %s", (int)i + 1, GetTransitionSummary(*arrow[i]).c_str());
-				if (arrow.size() > (size_t)c_TooltipTransitions)
-					ImGui::TextDisabled("and %d more", (int)arrow.size() - c_TooltipTransitions);
+				if (arrow.size() > (size_t)tooltipTransitions)
+					ImGui::TextDisabled("and %d more", (int)arrow.size() - tooltipTransitions);
 			}
 		}
 		ImGui::EndTooltip();
@@ -507,7 +507,7 @@ std::string StateMachineView::GetNodeSummary(const Node& node) const
 void StateMachineView::DrawNode(const Node& node)
 {
 	const bool isState = !node.isEntry && !node.isAnyState;
-	const ImColor colour = node.isEntry ? c_EntryColour : (node.isAnyState ? c_AnyStateColour : c_StateColour);
+	const ImColor colour = node.isEntry ? entryColour : (node.isAnyState ? anyStateColour : stateColour);
 
 	std::string title = GetTitle(node.isEntry, node.isAnyState, node.name);
 	std::string summary = GetNodeSummary(node);
@@ -532,7 +532,7 @@ void StateMachineView::DrawNode(const Node& node)
 	if (!summary.empty())
 	{
 		if (isWarning)
-			ImGui::TextColored(c_WarningColour, ICON_FA_TRIANGLE_EXCLAMATION" %s", summary.c_str());
+			ImGui::TextColored(stateWarningColour, ICON_FA_TRIANGLE_EXCLAMATION" %s", summary.c_str());
 		else
 			ImGui::TextDisabled("%s", summary.c_str());
 	}
@@ -574,7 +574,7 @@ void StateMachineView::DrawNode(const Node& node)
 		ImColor bandColour = colour;
 		bandColour.Value.w = 0.35f;
 		background->AddRectFilled(ImVec2(nodeMin.x + 1.0f, nodeMin.y + 1.0f), ImVec2(nodeMax.x - 1.0f, titleRect.Max.y + padding), bandColour,
-			c_NodeRounding - 1.0f, ImDrawFlags_RoundCornersTop);
+			stateRounding - 1.0f, ImDrawFlags_RoundCornersTop);
 	}
 }
 
@@ -599,8 +599,8 @@ void StateMachineView::DrawLinkPins(const Node& node)
 		}
 		else
 		{
-			NodeEditor::PushStyleVar(NodeEditor::StyleVar_PinArrowSize, c_ArrowSize);
-			NodeEditor::PushStyleVar(NodeEditor::StyleVar_PinArrowWidth, c_ArrowSize);
+			NodeEditor::PushStyleVar(NodeEditor::StyleVar_PinArrowSize, arrowSize);
+			NodeEditor::PushStyleVar(NodeEditor::StyleVar_PinArrowWidth, arrowSize);
 			NodeEditor::BeginPin(link.toPinId, NodeEditor::PinKind::Input);
 			NodeEditor::PopStyleVar(2);
 		}
@@ -627,28 +627,28 @@ void StateMachineView::DrawArrowMarks()
 			continue;
 
 		// The same line the node editor draws: it ends where its arrowhead starts
-		ImLine line = ImRect_ClosestLine(fromPivot, toPivot, 0.0f, c_ArrowSize);
+		ImLine line = ImRect_ClosestLine(fromPivot, toPivot, 0.0f, arrowSize);
 		ImVec2 delta = line.B - line.A;
 		float length = ImSqrt(delta.x * delta.x + delta.y * delta.y);
-		if (length < c_ArrowSize * 2.0f)
+		if (length < arrowSize * 2.0f)
 			continue;
 		ImVec2 direction = delta / length;
 		ImVec2 normal(-direction.y, direction.x);
 
 		bool automatic = std::any_of(arrow.begin(), arrow.end(), [](const Link* transition) { return !transition->conditions.empty(); });
-		ImColor colour = automatic ? c_TransitionColour : c_ManualTransitionColour;
+		ImColor colour = automatic ? transitionColour : manualTransitionColour;
 
 		const float gap = 2.0f;
 		ImVec2 tip = line.B - direction * gap;
-		ImVec2 base = tip - direction * c_ArrowSize;
-		drawList->AddTriangleFilled(base + normal * (c_ArrowSize * 0.5f), base - normal * (c_ArrowSize * 0.5f), tip, colour);
+		ImVec2 base = tip - direction * arrowSize;
+		drawList->AddTriangleFilled(base + normal * (arrowSize * 0.5f), base - normal * (arrowSize * 0.5f), tip, colour);
 
 		if (arrow.size() > 2)
 		{
 			// On the outside of a pair of arrows between two states that change to each other
 			std::string count = std::to_string(arrow.size());
 			ImVec2 textSize = ImGui::CalcTextSize(count.c_str());
-			ImVec2 centre = base - normal * (c_ArrowSize + textSize.y * 0.5f);
+			ImVec2 centre = base - normal * (arrowSize + textSize.y * 0.5f);
 			ImVec2 textMin = centre - textSize * 0.5f;
 			ImVec2 padding(3.0f, 1.0f);
 			drawList->AddRectFilled(textMin - padding, textMin + textSize + padding, ImColor(30, 30, 35, 200), textSize.y * 0.5f);
@@ -725,7 +725,7 @@ void StateMachineView::HandleCreate()
 				{
 					EditorState before = m_State;
 					int fromId = node->id;
-					Node* newNode = SpawnState(ImGui::GetMousePos(), c_DefaultStateName);
+					Node* newNode = SpawnState(ImGui::GetMousePos(), defaultStateName);
 					int newId = newNode->id;
 					newNode->position.y = std::floor(newNode->position.y - ImGui::GetTextLineHeight());
 					AddLink(fromId, newId);
@@ -874,7 +874,7 @@ void StateMachineView::DrawStateProperties(Node& node)
 
 	if (node.isEntry)
 	{
-		ImGui::TextColored(c_EntryColour, "%s", GetTitle(true, false, "").c_str());
+		ImGui::TextColored(entryColour, "%s", GetTitle(true, false, "").c_str());
 		ImGui::TextWrapped("Where the state machine starts. Its arrow points at the initial state.");
 		ImGui::Separator();
 
@@ -901,13 +901,13 @@ void StateMachineView::DrawStateProperties(Node& node)
 			ImGui::EndCombo();
 		}
 		if (!initial)
-			ImGui::TextColored(c_WarningColour, ICON_FA_TRIANGLE_EXCLAMATION" Nothing runs until an initial state is set");
+			ImGui::TextColored(stateWarningColour, ICON_FA_TRIANGLE_EXCLAMATION" Nothing runs until an initial state is set");
 
 		FinishEdit(before, changed, finished);
 		return;
 	}
 
-	ImGui::TextColored(c_StateColour, "%s", GetTitle(false, false, node.name).c_str());
+	ImGui::TextColored(stateColour, "%s", GetTitle(false, false, node.name).c_str());
 	ImGui::TextWrapped("Runs its script's OnStateEntry when entered, OnStateUpdate every frame while active, and OnStateExit when left.");
 	ImGui::Separator();
 
@@ -935,11 +935,11 @@ void StateMachineView::DrawStateProperties(Node& node)
 	if (renaming && m_RenameBuffer != node.name)
 	{
 		if (m_RenameBuffer.empty())
-			ImGui::TextColored(c_ErrorColour, "Name can't be empty");
-		else if (m_RenameBuffer == c_ReservedName)
-			ImGui::TextColored(c_ErrorColour, "%s is reserved for the Any State node", c_ReservedName);
+			ImGui::TextColored(stateErrorColour, "Name can't be empty");
+		else if (m_RenameBuffer == reservedStateName)
+			ImGui::TextColored(stateErrorColour, "%s is reserved for the Any State node", reservedStateName);
 		else if (std::any_of(m_State.nodes.begin(), m_State.nodes.end(), [&](const Node& other) { return !other.isEntry && !other.isAnyState && other.name == m_RenameBuffer; }))
-			ImGui::TextColored(c_ErrorColour, "Name already used");
+			ImGui::TextColored(stateErrorColour, "Name already used");
 	}
 
 	// RenameState commits its own undo step
@@ -978,7 +978,7 @@ void StateMachineView::DrawStateProperties(Node& node)
 
 void StateMachineView::DrawAnyStateProperties(const Node& node)
 {
-	ImGui::TextColored(c_AnyStateColour, "%s", GetTitle(false, true, "").c_str());
+	ImGui::TextColored(anyStateColour, "%s", GetTitle(false, true, "").c_str());
 	ImGui::TextWrapped("Its transitions apply from every state, and are checked before the current state's own. They never change to the state that's already active.");
 	ImGui::Separator();
 	DrawChangesTo(node);
@@ -1043,13 +1043,13 @@ void StateMachineView::DrawTransitionProperties(Link& link)
 
 	if (from->isEntry)
 	{
-		ImGui::TextColored(c_EntryColour, ICON_FA_PLAY" Initial state");
+		ImGui::TextColored(entryColour, ICON_FA_PLAY" Initial state");
 		ImGui::TextWrapped("The state machine starts in %s.", to->name.c_str());
 		return;
 	}
 
 	const std::string fromName = from->isAnyState ? std::string("Any State") : from->name;
-	ImGui::TextColored(c_TransitionColour, ICON_FA_RIGHT_LONG" Transition");
+	ImGui::TextColored(transitionColour, ICON_FA_RIGHT_LONG" Transition");
 	ImGui::TextWrapped("%s to %s", fromName.c_str(), to->name.c_str());
 
 	// Its place among the transitions checked from the same node
@@ -1182,7 +1182,7 @@ void StateMachineView::DrawCondition(Condition& condition, bool& changed, bool& 
 	ImGui::PushItemWidth(-FLT_MIN);
 
 	int type = (int)condition.type;
-	if (ImGui::Combo("##ConditionType", &type, c_ConditionTypeNames, IM_ARRAYSIZE(c_ConditionTypeNames)) && type != (int)condition.type)
+	if (ImGui::Combo("##ConditionType", &type, conditionTypeNames, IM_ARRAYSIZE(conditionTypeNames)) && type != (int)condition.type)
 	{
 		Condition replacement;
 		replacement.type = (Condition::Type)type;
@@ -1220,14 +1220,14 @@ void StateMachineView::DrawCondition(Condition& condition, bool& changed, bool& 
 			condition.comparison = Condition::Comparison::Equal;
 
 		ImGui::TextUnformatted("Is");
-		if (ImGui::BeginCombo("##Comparison", c_ComparisonSymbols[(int)condition.comparison]))
+		if (ImGui::BeginCombo("##Comparison", comparisonSymbols[(int)condition.comparison]))
 		{
-			for (int i = 0; i < (int)std::size(c_ComparisonSymbols); ++i)
+			for (int i = 0; i < (int)std::size(comparisonSymbols); ++i)
 			{
 				Condition::Comparison comparison = (Condition::Comparison)i;
 				if (!StateMachine::IsComparisonAllowed(condition.value.type, comparison))
 					continue;
-				if (ImGui::Selectable(c_ComparisonSymbols[i], comparison == condition.comparison))
+				if (ImGui::Selectable(comparisonSymbols[i], comparison == condition.comparison))
 				{
 					condition.comparison = comparison;
 					changed = finished = true;
@@ -1282,7 +1282,7 @@ std::string StateMachineView::GetConditionSummary(const Condition& condition) co
 	switch (condition.type)
 	{
 	case Condition::Type::Compare:
-		return condition.key + " " + c_ComparisonSymbols[(int)condition.comparison] + " " + FormatBlackboardValue(ToEntry(condition.value)) + warning;
+		return condition.key + " " + comparisonSymbols[(int)condition.comparison] + " " + FormatBlackboardValue(ToEntry(condition.value)) + warning;
 	case Condition::Type::Trigger:
 		return condition.key + " is triggered" + warning;
 	case Condition::Type::TimeInState:
@@ -1423,7 +1423,7 @@ bool StateMachineView::GetArrowPivots(const Link& link, ImRect& fromPivot, ImRec
 		float length = ImSqrt(direction.x * direction.x + direction.y * direction.y);
 		if (length > 0.0f)
 		{
-			ImVec2 shift = ImVec2(-direction.y, direction.x) * ((forwards ? -0.5f : 0.5f) * c_ParallelGap / length);
+			ImVec2 shift = ImVec2(-direction.y, direction.x) * ((forwards ? -0.5f : 0.5f) * parallelGap / length);
 			fromPivot.Translate(shift);
 			toPivot.Translate(shift);
 		}
@@ -1470,10 +1470,10 @@ ImRect StateMachineView::GetNodeRect(const Node& node) const
 
 std::string StateMachineView::MakeUniqueName(const std::string& base) const
 {
-	std::string root = base.empty() ? c_DefaultStateName : base;
+	std::string root = base.empty() ? defaultStateName : base;
 	auto isUsed = [&](const std::string& name)
 		{
-			return name == c_ReservedName
+			return name == reservedStateName
 				|| std::any_of(m_State.nodes.begin(), m_State.nodes.end(), [&](const Node& node) { return !node.isEntry && !node.isAnyState && node.name == name; });
 		};
 
@@ -1557,7 +1557,7 @@ void StateMachineView::SetInitialState(int nodeId)
 void StateMachineView::RenameState(int nodeId, const std::string& newName)
 {
 	Node* node = FindNode(nodeId);
-	if (!node || node->isEntry || node->isAnyState || newName.empty() || newName == node->name || newName == c_ReservedName)
+	if (!node || node->isEntry || node->isAnyState || newName.empty() || newName == node->name || newName == reservedStateName)
 		return;
 	if (std::any_of(m_State.nodes.begin(), m_State.nodes.end(), [&](const Node& other) { return !other.isEntry && !other.isAnyState && other.name == newName; }))
 		return;
@@ -1894,7 +1894,7 @@ void StateMachineView::BuildGraph(Ref<StateMachine> stateMachine)
 	m_PendingPositions.push_back(anyState.id);
 
 	std::unordered_map<std::string, int> ids;
-	ids[StateMachine::c_AnyState] = anyState.id;
+	ids[StateMachine::s_AnyState] = anyState.id;
 	for (const Ref<State>& state : stateMachine->GetStates())
 	{
 		Vector2f position = state->GetEditorPosition();
@@ -1908,7 +1908,7 @@ void StateMachineView::BuildGraph(Ref<StateMachine> stateMachine)
 	{
 		auto from = ids.find(transition.from);
 		auto to = ids.find(transition.to);
-		if (from != ids.end() && to != ids.end() && from->second != to->second && transition.to != StateMachine::c_AnyState)
+		if (from != ids.end() && to != ids.end() && from->second != to->second && transition.to != StateMachine::s_AnyState)
 			AddLink(from->second, to->second).conditions = transition.conditions;
 	}
 
@@ -2020,7 +2020,7 @@ Ref<StateMachine> StateMachineView::BuildStateMachine() const
 		const Node* from = FindNode(link.fromId);
 		const Node* to = FindNode(link.toId);
 		if (from && to && !from->isEntry)
-			stateMachine->AddTransition({ from->isAnyState ? std::string(StateMachine::c_AnyState) : from->name, to->name, link.conditions });
+			stateMachine->AddTransition({ from->isAnyState ? std::string(StateMachine::s_AnyState) : from->name, to->name, link.conditions });
 	}
 
 	BehaviourTree::Blackboard& blackboard = *stateMachine->GetBlackboard();

@@ -13,17 +13,17 @@
 
 namespace
 {
-const char* const c_BlackboardTypeNames[] = { "Bool", "Int", "Float", "Double", "String", "Vec2", "Vec3" };
+const char* const blackboardTypeNames[] = { "Bool", "Int", "Float", "Double", "String", "Vec2", "Vec3" };
 
 static_assert((int)BehaviourTree::SetBlackboard::ValueType::Vec3 == (int)BlackboardType::Vec3, "Blackboard value types out of sync");
 
-const ImColor c_BlackboardWarningColour(255, 200, 80);
-const ImColor c_BlackboardErrorColour(255, 90, 90);
+const ImColor blackboardWarningColour(255, 200, 80);
+const ImColor blackboardErrorColour(255, 90, 90);
 }
 
 const char* GetBlackboardTypeName(BlackboardType type)
 {
-	return c_BlackboardTypeNames[(int)type];
+	return blackboardTypeNames[(int)type];
 }
 
 std::string FormatBlackboardValue(const BlackboardEntry& entry)
@@ -98,7 +98,7 @@ void BlackboardEditor::Draw(std::vector<BlackboardEntry>& entries, const char* d
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(typeWidth);
 		int type = (int)entry.type;
-		if (ImGui::Combo("##Type", &type, c_BlackboardTypeNames, IM_ARRAYSIZE(c_BlackboardTypeNames)))
+		if (ImGui::Combo("##Type", &type, blackboardTypeNames, IM_ARRAYSIZE(blackboardTypeNames)))
 		{
 			entry.type = (BlackboardType)type;
 			if (entry.type != BlackboardType::Bool)
@@ -116,9 +116,9 @@ void BlackboardEditor::Draw(std::vector<BlackboardEntry>& entries, const char* d
 		if (renaming && m_RenameBuffer != entry.key)
 		{
 			if (m_RenameBuffer.empty())
-				ImGui::TextColored(c_BlackboardErrorColour, "Key can't be empty");
+				ImGui::TextColored(blackboardErrorColour, "Key can't be empty");
 			else if (FindBlackboardEntry(entries, m_RenameBuffer))
-				ImGui::TextColored(c_BlackboardErrorColour, "Key already exists");
+				ImGui::TextColored(blackboardErrorColour, "Key already exists");
 		}
 
 		DrawValue(entry, changed, finished);
@@ -254,16 +254,16 @@ bool BlackboardEditor::KeyCombo(const char* label, std::string& key, BlackboardT
 	if (const BlackboardEntry* entry = FindBlackboardEntry(entries, key))
 	{
 		if (entry->type != type)
-			ImGui::TextColored(c_BlackboardErrorColour, ICON_FA_TRIANGLE_EXCLAMATION" '%s' is a %s, not a %s", key.c_str(), GetBlackboardTypeName(entry->type), GetBlackboardTypeName(type));
+			ImGui::TextColored(blackboardErrorColour, ICON_FA_TRIANGLE_EXCLAMATION" '%s' is a %s, not a %s", key.c_str(), GetBlackboardTypeName(entry->type), GetBlackboardTypeName(type));
 		else if (options.triggersOnly && !entry->trigger)
 		{
-			ImGui::TextColored(c_BlackboardWarningColour, ICON_FA_TRIANGLE_EXCLAMATION" '%s' isn't a trigger", key.c_str());
+			ImGui::TextColored(blackboardWarningColour, ICON_FA_TRIANGLE_EXCLAMATION" '%s' isn't a trigger", key.c_str());
 			ImGui::Tooltip("It's still cleared when this transition fires, but not at the end of a frame");
 		}
 	}
 	else if (!key.empty())
 	{
-		ImGui::TextColored(c_BlackboardWarningColour, ICON_FA_TRIANGLE_EXCLAMATION" Not in the blackboard");
+		ImGui::TextColored(blackboardWarningColour, ICON_FA_TRIANGLE_EXCLAMATION" Not in the blackboard");
 		ImGui::Tooltip(options.missingTooltip);
 		ImGui::SameLine();
 		if (ImGui::SmallButton((std::string(ICON_FA_PLUS" Add##") + label).c_str()))

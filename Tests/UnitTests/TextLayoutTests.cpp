@@ -14,8 +14,8 @@ namespace
 {
 	Ref<Font> LoadTestFont()
 	{
-		static Ref<Font> font = CreateRef<Font>(RepositoryPath("Editor/data/Fonts/Manrope-Medium.ttf"));
-		return font;
+		static Ref<Font> s_Font = CreateRef<Font>(RepositoryPath("Editor/data/Fonts/Manrope-Medium.ttf"));
+		return s_Font;
 	}
 
 	// Glyphs on one line sit within half a line of each other

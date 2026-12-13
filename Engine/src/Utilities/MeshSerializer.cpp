@@ -21,7 +21,7 @@
 #define MESH_BINARY_VERSION 1
 #define MESH_VERSION 2
 
-static const char* k_HeaderEnd = "</StaticMesh>";
+static const char* s_HeaderEnd = "</StaticMesh>";
 
 static const char* LayoutName(MeshLayout layout)
 {
@@ -46,7 +46,7 @@ static bool GetLayout(MeshLayout layoutType, BufferLayout& layout)
 
 static Ref<Material> LoadMaterial(const std::string& materialPath)
 {
-	if (materialPath.empty() || materialPath == Material::DefaultFilepath)
+	if (materialPath.empty() || materialPath == Material::s_DefaultFilepath)
 		return Material::GetDefaultMaterial();
 
 	// A material that fails to load is the checker placeholder, which keeps its path
@@ -132,11 +132,11 @@ bool MeshSerializer::SplitHeader(const std::vector<uint8_t>& data, std::string& 
 
 	const char* begin = reinterpret_cast<const char*>(data.data());
 	const char* end = begin + data.size();
-	const char* found = std::search(begin, end, k_HeaderEnd, k_HeaderEnd + std::strlen(k_HeaderEnd));
+	const char* found = std::search(begin, end, s_HeaderEnd, s_HeaderEnd + std::strlen(s_HeaderEnd));
 	if (found == end)
 		return false;
 
-	binaryStart = (found - begin) + std::strlen(k_HeaderEnd);
+	binaryStart = (found - begin) + std::strlen(s_HeaderEnd);
 	header.assign(begin, binaryStart);
 	if (binaryStart < data.size() && data[binaryStart] == '\n')
 		binaryStart++;

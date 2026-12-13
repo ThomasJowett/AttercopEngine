@@ -32,7 +32,7 @@ namespace MigrationTests
 	using Migration::FileType;
 	using Migration::Result;
 
-	const char* k_SceneVersion1 = R"xml(<Scene EngineVersion="1">
+	const char* sceneVersion1 = R"xml(<Scene EngineVersion="1">
     <Gravity X="0" Y="-9.8100004"/>
     <Entity Name="Player" ID="1001-1">
         <Transform>
@@ -45,7 +45,7 @@ namespace MigrationTests
 </Scene>
 )xml";
 
-	const char* k_SceneTooNew = R"xml(<Scene EngineVersion="900" FormatVersion="99">
+	const char* sceneTooNew = R"xml(<Scene EngineVersion="900" FormatVersion="99">
     <Gravity X="0" Y="-9.8100004"/>
     <Entity Name="Player" ID="1001-1">
         <FutureComponent Value="1"/>
@@ -53,7 +53,7 @@ namespace MigrationTests
 </Scene>
 )xml";
 
-	const char* k_StateMachineVersion1 = R"xml(<StateMachine EngineVersion="1" InitialState="Off">
+	const char* stateMachineVersion1 = R"xml(<StateMachine EngineVersion="1" InitialState="Off">
     <Entry x="0" y="0"/>
     <State Name="Off" Filepath="Scripts/Off.lua" x="200" y="0"/>
     <State Name="On" Filepath="Scripts/On.lua" x="200" y="100"/>
@@ -61,7 +61,7 @@ namespace MigrationTests
 </StateMachine>
 )xml";
 
-	const char* k_Project = R"xml(<Project EngineVersion="1">
+	const char* projectVersion1 = R"xml(<Project EngineVersion="1">
     <DefaultScene Filepath="Scenes/Good.scene"/>
     <Description>Migration test</Description>
     <SpriteAtlasPageSize>2048</SpriteAtlasPageSize>
@@ -134,9 +134,9 @@ namespace MigrationTests
 	}
 
 	// No steps: every type at format 1
-	const Migration::StepList k_NoSteps = { 1, 1, {} };
+	const Migration::StepList noSteps = { 1, 1, {} };
 
-	const Migration::StepList k_TestSteps = { 3, 2, {
+	const Migration::StepList testSteps = { 3, 2, {
 		{ FileType::Scene, 1, "Entities marked", &MarkEntities },
 		{ FileType::Scene, 2, "Marks counted", &CountMarks },
 		{ FileType::StateMachine, 1, "InitialState renamed", &RenameInitialState },
@@ -181,19 +181,19 @@ namespace MigrationTests
 		CHECK(Migration::CurrentVersion(FileType::Scene) == 2);
 		CHECK(Migration::CurrentVersion(FileType::StateMachine) == 2);
 		CHECK(Migration::CurrentVersion(FileType::Project) == 2);
-		CHECK(Migration::CurrentVersion(FileType::Project, k_NoSteps) == 1);
+		CHECK(Migration::CurrentVersion(FileType::Project, noSteps) == 1);
 		// The .proj's own format, whatever the others are
-		CHECK(Migration::CurrentVersion(FileType::Project, k_TestSteps) == 2);
+		CHECK(Migration::CurrentVersion(FileType::Project, testSteps) == 2);
 	}
 
 	TEST_CASE("A document at the current format is up to date and unchanged")
 	{
 		tinyxml2::XMLDocument document;
-		REQUIRE(document.Parse(k_SceneVersion1) == tinyxml2::XML_SUCCESS);
+		REQUIRE(document.Parse(sceneVersion1) == tinyxml2::XML_SUCCESS);
 		const std::string before = Print(document);
 
 		Migration::Report report;
-		CHECK(Migration::Upgrade(FileType::Scene, document, "Version1.scene", report, k_NoSteps) == Result::UpToDate);
+		CHECK(Migration::Upgrade(FileType::Scene, document, "Version1.scene", report, noSteps) == Result::UpToDate);
 		CHECK(Print(document) == before);
 		CHECK(report.steps.empty());
 		CHECK(report.errors.empty());
@@ -202,7 +202,7 @@ namespace MigrationTests
 	TEST_CASE("A document newer than the engine is too new and left alone")
 	{
 		tinyxml2::XMLDocument document;
-		REQUIRE(document.Parse(k_SceneTooNew) == tinyxml2::XML_SUCCESS);
+		REQUIRE(document.Parse(sceneTooNew) == tinyxml2::XML_SUCCESS);
 		const std::string before = Print(document);
 
 		Migration::Report report;
@@ -215,12 +215,12 @@ namespace MigrationTests
 	TEST_CASE("A missing FormatVersion means 1")
 	{
 		tinyxml2::XMLDocument withoutVersion;
-		REQUIRE(withoutVersion.Parse(k_SceneVersion1) == tinyxml2::XML_SUCCESS);
+		REQUIRE(withoutVersion.Parse(sceneVersion1) == tinyxml2::XML_SUCCESS);
 		CHECK(Migration::GetVersion(withoutVersion.RootElement()) == 1);
 
 		// So the chain starts from the first step
 		Migration::Report report;
-		CHECK(Migration::Upgrade(FileType::Scene, withoutVersion, "Version1.scene", report, k_TestSteps) == Result::Upgraded);
+		CHECK(Migration::Upgrade(FileType::Scene, withoutVersion, "Version1.scene", report, testSteps) == Result::Upgraded);
 		CHECK(report.steps == std::vector<std::string>{ "Entities marked", "Marks counted" });
 	}
 
@@ -229,11 +229,11 @@ namespace MigrationTests
 		SUBCASE("from version 1, replacing EngineVersion with FormatVersion")
 		{
 			tinyxml2::XMLDocument document;
-			REQUIRE(document.Parse(k_SceneVersion1) == tinyxml2::XML_SUCCESS);
+			REQUIRE(document.Parse(sceneVersion1) == tinyxml2::XML_SUCCESS);
 
 			Migration::Report report;
-			CHECK(Migration::Upgrade(FileType::Scene, document, "Version1.scene", report, k_TestSteps) == Result::Upgraded);
-			CHECK(Migration::CurrentVersion(FileType::Scene, k_TestSteps) == 3);
+			CHECK(Migration::Upgrade(FileType::Scene, document, "Version1.scene", report, testSteps) == Result::Upgraded);
+			CHECK(Migration::CurrentVersion(FileType::Scene, testSteps) == 3);
 			CHECK(report.warnings.size() == 1);
 
 			const tinyxml2::XMLElement* root = document.RootElement();
@@ -253,7 +253,7 @@ namespace MigrationTests
 			REQUIRE(document.Parse(R"xml(<Scene EngineVersion="3" FormatVersion="2"><Entity Name="A" ID="1" Marked="1"/></Scene>)xml") == tinyxml2::XML_SUCCESS);
 
 			Migration::Report report;
-			CHECK(Migration::Upgrade(FileType::Scene, document, "Version2.scene", report, k_TestSteps) == Result::Upgraded);
+			CHECK(Migration::Upgrade(FileType::Scene, document, "Version2.scene", report, testSteps) == Result::Upgraded);
 			CHECK(report.steps == std::vector<std::string>{ "Marks counted" });
 			CHECK(report.warnings.empty());
 			CHECK(Migration::GetVersion(document.RootElement()) == 3);
@@ -265,17 +265,17 @@ namespace MigrationTests
 			REQUIRE(document.Parse(R"xml(<Entity Name="A" ID="1"/>)xml") == tinyxml2::XML_SUCCESS);
 
 			Migration::Report report;
-			CHECK(Migration::Upgrade(FileType::Scene, document, "the pasted entity", report, k_TestSteps) == Result::Upgraded);
+			CHECK(Migration::Upgrade(FileType::Scene, document, "the pasted entity", report, testSteps) == Result::Upgraded);
 			CHECK(Print(document) == "<Entity Name=\"A\" ID=\"1\" Marked=\"1\" FormatVersion=\"3\" Counted=\"1\"/>\n");
 		}
 
 		SUBCASE("a state machine, with FormatVersion before its other attributes")
 		{
 			tinyxml2::XMLDocument document;
-			REQUIRE(document.Parse(k_StateMachineVersion1) == tinyxml2::XML_SUCCESS);
+			REQUIRE(document.Parse(stateMachineVersion1) == tinyxml2::XML_SUCCESS);
 
 			Migration::Report report;
-			CHECK(Migration::Upgrade(FileType::StateMachine, document, "Switch.statemachine", report, k_TestSteps) == Result::Upgraded);
+			CHECK(Migration::Upgrade(FileType::StateMachine, document, "Switch.statemachine", report, testSteps) == Result::Upgraded);
 			const tinyxml2::XMLAttribute* attribute = document.RootElement()->FirstAttribute();
 			CHECK(std::string(attribute->Name()) == "FormatVersion");
 			CHECK(attribute->IntValue() == 2);
@@ -286,10 +286,10 @@ namespace MigrationTests
 		SUBCASE("a project, leaving EngineVersion as it was")
 		{
 			tinyxml2::XMLDocument document;
-			REQUIRE(document.Parse(k_Project) == tinyxml2::XML_SUCCESS);
+			REQUIRE(document.Parse(projectVersion1) == tinyxml2::XML_SUCCESS);
 
 			Migration::Report report;
-			CHECK(Migration::Upgrade(FileType::Project, document, "Project.proj", report, k_TestSteps) == Result::Upgraded);
+			CHECK(Migration::Upgrade(FileType::Project, document, "Project.proj", report, testSteps) == Result::Upgraded);
 			const tinyxml2::XMLAttribute* attribute = document.RootElement()->FirstAttribute();
 			CHECK(std::string(attribute->Name()) == "EngineVersion");
 			CHECK(attribute->IntValue() == 1);
@@ -304,7 +304,7 @@ namespace MigrationTests
 		const Migration::StepList steps = { 3, 1, { { FileType::Scene, 2, "Entities marked", &MarkEntities } } };
 
 		tinyxml2::XMLDocument document;
-		REQUIRE(document.Parse(k_SceneVersion1) == tinyxml2::XML_SUCCESS);
+		REQUIRE(document.Parse(sceneVersion1) == tinyxml2::XML_SUCCESS);
 
 		Migration::Report report;
 		CHECK(Migration::Upgrade(FileType::Scene, document, "Version1.scene", report, steps) == Result::Upgraded);
@@ -320,7 +320,7 @@ namespace MigrationTests
 		const Migration::StepList steps = { 2, 1, {} };
 
 		tinyxml2::XMLDocument document;
-		REQUIRE(document.Parse(k_SceneVersion1) == tinyxml2::XML_SUCCESS);
+		REQUIRE(document.Parse(sceneVersion1) == tinyxml2::XML_SUCCESS);
 
 		Migration::Report report;
 		CHECK(Migration::Upgrade(FileType::Scene, document, "Version1.scene", report, steps) == Result::Failed);
@@ -330,14 +330,14 @@ namespace MigrationTests
 	TEST_CASE("Upgrading an upgraded document changes nothing")
 	{
 		tinyxml2::XMLDocument document;
-		REQUIRE(document.Parse(k_SceneVersion1) == tinyxml2::XML_SUCCESS);
+		REQUIRE(document.Parse(sceneVersion1) == tinyxml2::XML_SUCCESS);
 
 		Migration::Report first;
-		REQUIRE(Migration::Upgrade(FileType::Scene, document, "Version1.scene", first, k_TestSteps) == Result::Upgraded);
+		REQUIRE(Migration::Upgrade(FileType::Scene, document, "Version1.scene", first, testSteps) == Result::Upgraded);
 		const std::string upgraded = Print(document);
 
 		Migration::Report second;
-		CHECK(Migration::Upgrade(FileType::Scene, document, "Version1.scene", second, k_TestSteps) == Result::UpToDate);
+		CHECK(Migration::Upgrade(FileType::Scene, document, "Version1.scene", second, testSteps) == Result::UpToDate);
 		CHECK(Print(document) == upgraded);
 		CHECK(second.steps.empty());
 	}
@@ -347,7 +347,7 @@ namespace MigrationTests
 		const Migration::StepList steps = { 2, 1, { { FileType::Scene, 1, "Breaks", &AlwaysFails } } };
 
 		tinyxml2::XMLDocument document;
-		REQUIRE(document.Parse(k_SceneVersion1) == tinyxml2::XML_SUCCESS);
+		REQUIRE(document.Parse(sceneVersion1) == tinyxml2::XML_SUCCESS);
 
 		Migration::Report report;
 		CHECK(Migration::Upgrade(FileType::Scene, document, "Version1.scene", report, steps) == Result::Failed);
@@ -377,17 +377,17 @@ namespace MigrationTests
 
 		// Last upgraded by 0.0.1
 		REQUIRE(VERSION > 1);
-		WriteFile(projectFile, k_Project);
-		WriteFile(directory / "Scenes/Good.scene", k_SceneVersion1);
+		WriteFile(projectFile, projectVersion1);
+		WriteFile(directory / "Scenes/Good.scene", sceneVersion1);
 		WriteFile(directory / "Scenes/Current.scene", R"xml(<Scene EngineVersion="3" FormatVersion="3"/>)xml");
 		WriteFile(directory / "Scenes/Broken.scene", "<Scene EngineVersion=\"1\"><Entity></Scene>");
-		WriteFile(directory / "StateMachines/Switch.statemachine", k_StateMachineVersion1);
-		WriteFile(directory / ".hidden/Ignored.scene", k_SceneVersion1);
+		WriteFile(directory / "StateMachines/Switch.statemachine", stateMachineVersion1);
+		WriteFile(directory / ".hidden/Ignored.scene", sceneVersion1);
 
 		const std::string brokenBefore = ReadFile(directory / "Scenes/Broken.scene");
 		const std::string currentBefore = ReadFile(directory / "Scenes/Current.scene");
 
-		Migration::ProjectReport first = Migration::UpgradeProject(projectFile, k_TestSteps);
+		Migration::ProjectReport first = Migration::UpgradeProject(projectFile, testSteps);
 		CHECK(first.filesChecked);
 
 		REQUIRE(first.failed.size() == 1);
@@ -399,25 +399,25 @@ namespace MigrationTests
 		CHECK(first.upgraded[0].steps == std::vector<std::string>{ "Entities marked", "Marks counted" });
 		CHECK(first.upgraded[1].path == std::filesystem::path("StateMachines/Switch.statemachine"));
 		CHECK(ReadFile(directory / "Scenes/Current.scene") == currentBefore);
-		CHECK(ReadFile(directory / ".hidden/Ignored.scene") == k_SceneVersion1);
+		CHECK(ReadFile(directory / ".hidden/Ignored.scene") == sceneVersion1);
 
 		// A file failed, so the .proj is left as it was
 		CHECK_FALSE(first.projectRaised);
-		CHECK(ReadFile(projectFile) == k_Project);
+		CHECK(ReadFile(projectFile) == projectVersion1);
 
 		// Again: the broken file is tried again, the upgraded ones are left as they are
 		const std::string good = ReadFile(directory / "Scenes/Good.scene");
 		const std::string switchMachine = ReadFile(directory / "StateMachines/Switch.statemachine");
-		Migration::ProjectReport second = Migration::UpgradeProject(projectFile, k_TestSteps);
+		Migration::ProjectReport second = Migration::UpgradeProject(projectFile, testSteps);
 		CHECK(second.failed.size() == 1);
 		CHECK(second.upgraded.empty());
 		CHECK(ReadFile(directory / "Scenes/Good.scene") == good);
 		CHECK(ReadFile(directory / "StateMachines/Switch.statemachine") == switchMachine);
-		CHECK(ReadFile(projectFile) == k_Project);
+		CHECK(ReadFile(projectFile) == projectVersion1);
 
 		// Once it's fixed, the .proj is marked as upgraded by this engine, and gets its own current format
 		std::filesystem::remove(directory / "Scenes/Broken.scene");
-		Migration::ProjectReport third = Migration::UpgradeProject(projectFile, k_TestSteps);
+		Migration::ProjectReport third = Migration::UpgradeProject(projectFile, testSteps);
 		CHECK(third.Succeeded());
 		CHECK(third.upgraded.empty());
 		CHECK(third.projectRaised);
@@ -430,7 +430,7 @@ namespace MigrationTests
 		// And then the files aren't read at all
 		const std::string raised = ReadFile(projectFile);
 		WriteFile(directory / "Scenes/Broken.scene", brokenBefore);
-		Migration::ProjectReport fourth = Migration::UpgradeProject(projectFile, k_TestSteps);
+		Migration::ProjectReport fourth = Migration::UpgradeProject(projectFile, testSteps);
 		CHECK(fourth.Succeeded());
 		CHECK_FALSE(fourth.filesChecked);
 		CHECK_FALSE(fourth.projectRaised);
@@ -442,9 +442,9 @@ namespace MigrationTests
 		TemporaryProject project;
 		const std::filesystem::path projectFile = project.directory / "Test.proj";
 		WriteFile(projectFile, "<Project FormatVersion=\"2\"/>");
-		WriteFile(project.directory / "Scenes/Good.scene", k_SceneVersion1);
+		WriteFile(project.directory / "Scenes/Good.scene", sceneVersion1);
 
-		Migration::ProjectReport report = Migration::UpgradeProject(projectFile, k_TestSteps);
+		Migration::ProjectReport report = Migration::UpgradeProject(projectFile, testSteps);
 		CHECK(report.filesChecked);
 		CHECK(report.Succeeded());
 		CHECK(report.upgraded.size() == 1);
@@ -458,15 +458,15 @@ namespace MigrationTests
 		const std::filesystem::path projectFile = project.directory / "Test.proj";
 		const std::string proj = ProjectWithEngineVersion(VERSION);
 		WriteFile(projectFile, proj);
-		WriteFile(project.directory / "Scenes/Old.scene", k_SceneVersion1);
+		WriteFile(project.directory / "Scenes/Old.scene", sceneVersion1);
 		WriteFile(project.directory / "Scenes/Broken.scene", "<Scene><Entity></Scene>");
 
-		Migration::ProjectReport report = Migration::UpgradeProject(projectFile, k_TestSteps);
+		Migration::ProjectReport report = Migration::UpgradeProject(projectFile, testSteps);
 		CHECK_FALSE(report.filesChecked);
 		CHECK(report.Succeeded());
 		CHECK(report.upgraded.empty());
 		CHECK_FALSE(report.projectRaised);
-		CHECK(ReadFile(project.directory / "Scenes/Old.scene") == k_SceneVersion1);
+		CHECK(ReadFile(project.directory / "Scenes/Old.scene") == sceneVersion1);
 		CHECK(ReadFile(projectFile) == proj);
 	}
 
@@ -476,14 +476,14 @@ namespace MigrationTests
 		const std::filesystem::path projectFile = project.directory / "Test.proj";
 		const std::string proj = ProjectWithEngineVersion(VERSION + 1);
 		WriteFile(projectFile, proj);
-		WriteFile(project.directory / "Scenes/Old.scene", k_SceneVersion1);
+		WriteFile(project.directory / "Scenes/Old.scene", sceneVersion1);
 
 		WarningCapture warnings;
-		Migration::ProjectReport report = Migration::UpgradeProject(projectFile, k_TestSteps);
+		Migration::ProjectReport report = Migration::UpgradeProject(projectFile, testSteps);
 		CHECK_FALSE(report.filesChecked);
 		CHECK(report.Succeeded());
 		CHECK_FALSE(report.projectRaised);
-		CHECK(ReadFile(project.directory / "Scenes/Old.scene") == k_SceneVersion1);
+		CHECK(ReadFile(project.directory / "Scenes/Old.scene") == sceneVersion1);
 		CHECK(ReadFile(projectFile) == proj);
 		CHECK(warnings.Text().find("last upgraded by a newer version of Attercop") != std::string::npos);
 	}
@@ -496,9 +496,9 @@ namespace MigrationTests
 			TemporaryProject project;
 			const std::filesystem::path projectFile = project.directory / "Test.proj";
 			WriteFile(projectFile, ProjectWithEngineVersion(engineVersion));
-			WriteFile(project.directory / "Scenes/Old.scene", k_SceneVersion1);
+			WriteFile(project.directory / "Scenes/Old.scene", sceneVersion1);
 
-			Migration::ProjectReport report = Migration::UpgradeProject(projectFile, k_TestSteps, Migration::Sweep::Always);
+			Migration::ProjectReport report = Migration::UpgradeProject(projectFile, testSteps, Migration::Sweep::Always);
 			CHECK(report.filesChecked);
 			CHECK(report.Succeeded());
 			CHECK(report.upgraded.size() == 1);
@@ -513,7 +513,7 @@ namespace MigrationTests
 		const std::filesystem::path projectFile = project.directory / "Test.proj";
 		std::filesystem::create_directories(project.directory);
 
-		for (const std::string& before : { std::string(k_Project), ProjectWithEngineVersion(VERSION + 1), std::string("<Project FormatVersion=\"1\"><Description>Old</Description></Project>") })
+		for (const std::string& before : { std::string(projectVersion1), ProjectWithEngineVersion(VERSION + 1), std::string("<Project FormatVersion=\"1\"><Description>Old</Description></Project>") })
 		{
 			CAPTURE(before);
 			WriteFile(projectFile, before);
@@ -541,12 +541,12 @@ namespace MigrationTests
 	{
 		TemporaryProject project;
 		const std::filesystem::path path = project.directory / "TooNew.scene";
-		WriteFile(path, k_SceneTooNew);
+		WriteFile(path, sceneTooNew);
 
 		Scene scene(path);
 		REQUIRE(scene.Load());
 		scene.Save();
-		CHECK(ReadFile(path) == k_SceneTooNew);
+		CHECK(ReadFile(path) == sceneTooNew);
 
 		// Saving it somewhere else is allowed, in this engine's format
 		const std::filesystem::path copy = project.directory / "Copy.scene";
@@ -593,7 +593,7 @@ namespace MigrationTests
 			REQUIRE_FALSE(counterpart.empty());
 
 			// The project's layer names, as SceneTest --upgrade-project loads them
-			CollisionLayers::LoadNames(counterpart.parent_path().parent_path() / CollisionLayers::FilePath);
+			CollisionLayers::LoadNames(counterpart.parent_path().parent_path() / CollisionLayers::s_FilePath);
 
 			tinyxml2::XMLDocument old, current;
 			REQUIRE(old.LoadFile(path.string().c_str()) == tinyxml2::XML_SUCCESS);
@@ -785,8 +785,8 @@ namespace MigrationTests
 <BoxCollider2D Layer="Nope" Mask="Default, Gone"/>
 </Entity>)");
 		REQUIRE(entity.HasComponent<BoxCollider2DComponent>());
-		CHECK(entity.GetComponent<BoxCollider2DComponent>().layer == CollisionLayers::DefaultLayer);
-		CHECK(entity.GetComponent<BoxCollider2DComponent>().mask == CollisionLayers::DefaultLayer);
+		CHECK(entity.GetComponent<BoxCollider2DComponent>().layer == CollisionLayers::s_DefaultLayer);
+		CHECK(entity.GetComponent<BoxCollider2DComponent>().mask == CollisionLayers::s_DefaultLayer);
 
 		const std::string text = warnings.Text();
 		CHECK(text.find("Unknown collision layer \"Nope\" (the pasted entity, line 2), using Default") != std::string::npos);
@@ -834,7 +834,7 @@ namespace MigrationTests
 		return Print(document);
 	}
 
-	const char* k_ChainVersion1 = R"xml(<StateMachine EngineVersion="3" InitialState="A">
+	const char* chainVersion1 = R"xml(<StateMachine EngineVersion="3" InitialState="A">
     <Entry x="10" y="-30"/>
     <State Name="A" x="200" y="0"/>
     <State Name="B" x="440" y="0"/>
@@ -846,7 +846,7 @@ namespace MigrationTests
 
 	TEST_CASE("The state machine step from format 1 adds a blackboard and Any State, keeping every arrow")
 	{
-		CHECK(UpgradeStateMachine(k_StateMachineVersion1) == Printed(R"xml(<StateMachine FormatVersion="2" InitialState="Off">
+		CHECK(UpgradeStateMachine(stateMachineVersion1) == Printed(R"xml(<StateMachine FormatVersion="2" InitialState="Off">
     <Blackboard/>
     <Entry x="0" y="0"/>
     <AnyState x="0" y="120"/>
@@ -857,7 +857,7 @@ namespace MigrationTests
 )xml"));
 
 		// Any State goes below wherever Entry is
-		CHECK(UpgradeStateMachine(k_ChainVersion1) == Printed(R"xml(<StateMachine FormatVersion="2" InitialState="A">
+		CHECK(UpgradeStateMachine(chainVersion1) == Printed(R"xml(<StateMachine FormatVersion="2" InitialState="A">
     <Blackboard/>
     <Entry x="10" y="-30"/>
     <AnyState x="10" y="90"/>
@@ -876,7 +876,7 @@ namespace MigrationTests
 
 	TEST_CASE("After the state machine step, ChangeState follows the existing arrows and nothing else")
 	{
-		const std::string text = k_ChainVersion1;
+		const std::string text = chainVersion1;
 		Ref<StateMachine> stateMachine = StateMachineSerializer::Deserialize("Chain.statemachine", std::vector<uint8_t>(text.begin(), text.end()));
 		REQUIRE(stateMachine);
 		REQUIRE(stateMachine->GetTransitions().size() == 2);

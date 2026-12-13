@@ -164,7 +164,7 @@ Ref<Material> Material::GetDefaultMaterial()
 	{
 		s_DefaultMaterial = CreateRef<Material>();
 
-		s_DefaultMaterial->m_Filepath = DefaultFilepath;
+		s_DefaultMaterial->m_Filepath = s_DefaultFilepath;
 
 		const uint32_t textureSize = 8;
 		uint32_t textureData[textureSize][textureSize];

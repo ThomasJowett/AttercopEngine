@@ -13,7 +13,7 @@ public:
 		bool (*apply)();
 	};
 
-	static constexpr const char* DefaultTheme = "Attercop";
+	static constexpr const char* s_DefaultTheme = "Attercop";
 
 	static const std::vector<Theme>& GetThemes();
 

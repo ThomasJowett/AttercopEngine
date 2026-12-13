@@ -312,9 +312,9 @@ void MainDockSpace::OnImGuiRender()
 	if (m_ShowImGuiDemo) ImGui::ShowDemoWindow(&m_ShowImGuiDemo);
 #endif // DEBUG
 
-	static bool opt_fullscreen_persistant = true;
-	bool opt_fullscreen = opt_fullscreen_persistant;
-	static ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;
+	static bool s_FullscreenPersistent = true;
+	bool opt_fullscreen = s_FullscreenPersistent;
+	static ImGuiDockNodeFlags s_DockspaceFlags = ImGuiDockNodeFlags_None;
 
 	ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
 	if (opt_fullscreen)
@@ -329,7 +329,7 @@ void MainDockSpace::OnImGuiRender()
 		window_flags |= ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
 	}
 
-	if (dockspace_flags & ImGuiDockNodeFlags_PassthruCentralNode)
+	if (s_DockspaceFlags & ImGuiDockNodeFlags_PassthruCentralNode)
 		window_flags |= ImGuiWindowFlags_NoBackground;
 
 	// Important: note that we proceed even if Begin() returns false (aka window is collapsed).
@@ -364,7 +364,7 @@ void MainDockSpace::OnImGuiRender()
 			BuildDefaultLayout(dockspace_id);
 		}
 
-		ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), dockspace_flags);
+		ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), s_DockspaceFlags);
 	}
 	else
 	{
@@ -640,7 +640,7 @@ void MainDockSpace::BuildDefaultLayout(ImGuiID dockspaceId)
 	ImGuiID left = ImGui::DockBuilderSplitNode(centre, ImGuiDir_Left, 0.22f, nullptr, &centre);
 	ImGuiID bottomRight = ImGui::DockBuilderSplitNode(bottom, ImGuiDir_Right, 0.5f, nullptr, &bottom);
 
-	ImGui::DockBuilderDockWindow(ViewportPanel::k_WindowId, centre);
+	ImGui::DockBuilderDockWindow(ViewportPanel::s_WindowId, centre);
 	ImGui::DockBuilderDockWindow(ICON_FA_SITEMAP" Hierarchy", left);
 	ImGui::DockBuilderDockWindow(ICON_FA_SCREWDRIVER_WRENCH" Properties", right);
 	ImGui::DockBuilderDockWindow(ICON_FA_FOLDER_OPEN " Content Explorer", bottomRight);
@@ -691,7 +691,7 @@ void MainDockSpace::OpenProject(const std::filesystem::path& filename)
 	std::filesystem::path projectDirectory = filename;
 	projectDirectory.remove_filename();
 	InputActionSystem::LoadMappings(projectDirectory / InputMappings::FilePath);
-	CollisionLayers::LoadNames(projectDirectory / CollisionLayers::FilePath);
+	CollisionLayers::LoadNames(projectDirectory / CollisionLayers::s_FilePath);
 
 	// Files from an older Attercop are upgraded before anything else reads them
 	Migration::ProjectReport upgrade = Migration::UpgradeProject(filename);
