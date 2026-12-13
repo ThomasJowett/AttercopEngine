@@ -93,7 +93,7 @@ Vector2f TilemapComponent::WorldToHex(Vector2f v) const
 
 void TilemapComponent::Rebuild()
 {
-	InvalidatePathfindingGrid();
+	TilesChanged();
 
 	if (!tileset || !tileset->GetSubTexture())
 	{
@@ -488,7 +488,7 @@ namespace TilemapComponentReflection
 		REFLECT_LUA_FUNCTION_CUSTOM("SetTile", "Set the tile index at the given column/row, if within bounds", [](Self& c, uint32_t x, uint32_t y, uint32_t tileId) {
 			if (y < c.tiles.size() && x < c.tiles[y].size()) {
 				c.tiles[y][x] = tileId;
-				c.InvalidatePathfindingGrid();
+				c.TilesChanged();
 			}
 		});
 		REFLECT_LUA_FUNCTION_CUSTOM("GetTile", "Get the tile index at the given column/row, or 0 if out of bounds", [](Self& c, uint32_t x, uint32_t y) -> uint32_t {
@@ -504,7 +504,7 @@ namespace TilemapComponentReflection
 			for (auto& row : c.tiles) {
 				row.resize(width);
 			}
-			c.InvalidatePathfindingGrid();
+			c.TilesChanged();
 		});
 	REFLECT_LUA_END()
 }

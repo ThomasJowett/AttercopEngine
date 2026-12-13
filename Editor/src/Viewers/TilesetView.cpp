@@ -189,6 +189,7 @@ void TilesetView::OnImGuiRender()
 				if (m_AddingPolygon)
 				{
 					selectedTile.SetCollisionShape(Tile::CollisionShape::Polygon);
+					selectedTile.SetOneWay(false);
 					m_LocalTileset->SetHasCollision(true);
 					m_History.Changed();
 				}
@@ -227,6 +228,7 @@ void TilesetView::OnImGuiRender()
 			{
 				m_History.Changed();
 				selectedTile.SetCollisionShape(Tile::CollisionShape::None);
+				selectedTile.SetOneWay(false);
 				selectedTile.SetVertices(std::vector<Vector2f>());
 				m_AddingPolygon = false;
 
@@ -243,6 +245,17 @@ void TilesetView::OnImGuiRender()
 			}
 			ImGui::Tooltip("Remove Collider");
 
+			if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Rect)
+			{
+				bool oneWay = selectedTile.IsOneWay();
+				if (ImGui::Checkbox("One Way", &oneWay))
+				{
+					m_History.Changed();
+					selectedTile.SetOneWay(oneWay);
+				}
+				ImGui::Tooltip("Bodies pass up through the tile and land on its top edge");
+			}
+
 			float ratio = ImGui::GetContentRegionAvail().x / tileSize[0];
 			const ImVec2 previewPos = ImGui::GetCursorScreenPos();
 
@@ -257,6 +270,9 @@ void TilesetView::OnImGuiRender()
 				ImVec2 bottomRight(previewSize.x + previewPos.x, previewSize.y + previewPos.y);
 
 				ImGui::GetWindowDrawList()->AddRectFilled(previewPos, bottomRight, ImColor(ImVec4(0.3f, 0.3f, 0.5f, 0.5f)));
+				// A one-way tile's solid top edge
+				if (selectedTile.IsOneWay())
+					ImGui::GetWindowDrawList()->AddLine(topLeft, ImVec2(bottomRight.x, topLeft.y), ImColor(ImVec4(0.0f, 1.0f, 0.0f, 1.0f)), 4.0f);
 			}
 			else if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Polygon)
 			{

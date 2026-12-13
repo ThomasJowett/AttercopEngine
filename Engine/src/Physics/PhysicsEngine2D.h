@@ -7,14 +7,17 @@
 #include "math/Vector2f.h"
 
 #include <cstdint>
+#include <unordered_set>
 #include <vector>
 
 class Entity;
 struct Joint2D;
 struct RigidBody2DComponent;
+struct TilemapComponent;
 struct TransformComponent;
 class Scene;
 class b2Body;
+class b2Contact;
 class b2ContactListener;
 class b2Draw;
 class b2DestructionListener;
@@ -167,6 +170,12 @@ private:
 	void RemoveShapes(const std::vector<uint32_t>& ids);
 
 	void InitializeBody(Entity entity);
+	// Solid tiles as outlines, one-way tiles as chains along their tops, polygon tiles as triangles, and every tile
+	// filled on a trigger tilemap
+	void CreateTilemapShapes(Entity entity, TilemapComponent& tilemapComp, b2Body* body, bool reportsContacts);
+	bool IsOneWay(const b2Fixture* fixture) const;
+	// Whether the contact is with a one-way tile the other body is below or moving up through
+	bool PassesThroughOneWay(b2Contact* contact);
 	// Makes each joint the entity's components ask for that it doesn't have yet
 	void CreateJoints(Entity entity);
 	// Joins to the connected entity's body, or the parent's, or the world; warns and makes none if the connected entity
@@ -185,6 +194,10 @@ private:
 	ContactMap2D m_Contacts;
 	std::vector<ContactShape> m_Shapes;
 	std::vector<uint32_t> m_FreeShapes;
+	// By shape id, the shapes along one-way tiles' tops
+	std::vector<bool> m_OneWayShapes;
+	// Contacts with one-way tiles that the other body is passing through
+	std::unordered_set<b2Contact*> m_PassingThrough;
 
 	Scope<b2World> m_Box2DWorld;
 	Scope<b2Draw> m_Box2DDraw;

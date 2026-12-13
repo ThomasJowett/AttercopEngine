@@ -129,6 +129,8 @@ void Tileset::SaveXML(tinyxml2::XMLDocument& doc) const
 			pTile->SetAttribute("Id", (int64_t)i);
 			pTile->SetAttribute("Probability", m_Tiles[i].GetProbability());
 			pTile->SetAttribute("Shape", (int)m_Tiles[i].GetCollisionShape());
+			if (m_Tiles[i].IsOneWay())
+				pTile->SetAttribute("OneWay", true);
 
 			if (m_Tiles[i].GetCollisionShape() == Tile::CollisionShape::Polygon)
 			{
@@ -274,6 +276,7 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc)
 		if (shape)
 		{
 			m_Tiles[tileId].SetCollisionShape((Tile::CollisionShape)atoi(shape));
+			m_Tiles[tileId].SetOneWay(pTile->BoolAttribute("OneWay"));
 			m_HasCollision = true;
 
 			if (m_Tiles[tileId].GetCollisionShape() == Tile::CollisionShape::Polygon)

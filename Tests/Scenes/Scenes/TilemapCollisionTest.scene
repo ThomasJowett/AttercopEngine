@@ -1,0 +1,105 @@
+<Scene FormatVersion="2">
+    <Gravity X="0" Y="-9.8"/>
+    <Entity Name="Camera" ID="7400-7401">
+        <Transform>
+            <Position X="0" Y="3" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Camera Primary="true" FixedAspectRatio="false" Projection="Orthographic" OrthoSize="20" OrthoNear="-1" OrthoFar="1" PerspectiveNear="0.0099999998" PerspectiveFar="1000" Fov="45"/>
+    </Entity>
+    <Entity Name="Title" ID="7402-7403">
+        <Transform>
+            <Position X="-17" Y="10" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Text MaxWidth="45">Tilemap collision: a box slides over the tile seams, a box jumps up through a one-way platform and lands on it, another rests on it, and a tile set from Lua catches a falling box. Details in the console.<Colour R="1" G="1" B="1" A="1"/></Text>
+    </Entity>
+    <Entity Name="Controller" ID="7404-7405">
+        <Transform>
+            <Position X="0" Y="-50" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <LuaScript Filepath="Scripts/Physics/TilemapCollision.lua"/>
+    </Entity>
+    <Entity Name="Floor" ID="7406-7407">
+        <Transform>
+            <Position X="-16" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Tilemap Filepath="Tilesets/Orthogonal.tileset" TilesWide="32" TilesHigh="1" TileWidth="16" TileHeight="16" Orientation="Orthogonal" IsTrigger="false">
+2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2
+<Tint R="1" G="1" B="1" A="1"/></Tilemap>
+    </Entity>
+    <Entity Name="Platform" ID="7408-7409">
+        <Transform>
+            <Position X="-14" Y="4" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Tilemap Filepath="Tilesets/OneWay.tileset" TilesWide="8" TilesHigh="1" TileWidth="16" TileHeight="16" Orientation="Orthogonal" IsTrigger="false">
+2,2,2,2,2,2,2,2
+<Tint R="1" G="1" B="1" A="1"/></Tilemap>
+    </Entity>
+    <Entity Name="Bridge" ID="7410-7411">
+        <Transform>
+            <Position X="-4" Y="3" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Tilemap Filepath="Tilesets/Orthogonal.tileset" TilesWide="3" TilesHigh="1" TileWidth="16" TileHeight="16" Orientation="Orthogonal" IsTrigger="false">
+2,0,2
+<Tint R="1" G="1" B="1" A="1"/></Tilemap>
+    </Entity>
+    <Entity Name="Slider" ID="7412-7413">
+        <Transform>
+            <Position X="2" Y="0.5" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="0.3" G="0.6" B="1" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+    </Entity>
+    <Entity Name="Jumper" ID="7414-7415">
+        <Transform>
+            <Position X="-12" Y="0.5" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="1" G="0.6" B="0.2" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+    </Entity>
+    <Entity Name="Rester" ID="7416-7417">
+        <Transform>
+            <Position X="-8" Y="4.5" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="0.6" G="0.9" B="0.4" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+    </Entity>
+    <Entity Name="Faller" ID="7418-7419">
+        <Transform>
+            <Position X="-2.5" Y="6" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="0.5" Y="0.5" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="1" G="0.3" B="0.3" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+    </Entity>
+</Scene>

@@ -35,9 +35,14 @@ public:
 
 	const std::vector<Vector2f>& GetVertices() const { return m_Vertices; }
 	void SetVertices(const std::vector<Vector2f>& vertices) { m_Vertices = vertices; }
+
+	// A Rect tile that bodies can pass up through and land on
+	bool IsOneWay() const { return m_OneWay; }
+	void SetOneWay(bool oneWay) { m_OneWay = oneWay; }
 private:
 	double m_Probability = 1.0;
 	CollisionShape m_CollisionShape = CollisionShape::None;
+	bool m_OneWay = false;
 	std::vector<Vector2f> m_Vertices;
 };
 

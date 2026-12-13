@@ -64,6 +64,8 @@ struct TilemapComponent
 
 	// The body in the scene's physics world, while the scene runs with collision
 	OwnedPhysicsHandle<PhysicsBodyHandle> runtimeBody;
+	// The tiles changed since the body was made, so it's rebuilt before the next physics step
+	bool collisionChanged = false;
 
 	Ref<RebuildState> rebuildState;
 
@@ -159,7 +161,8 @@ struct TilemapComponent
 	Vector2f CellToLocal(Astar::GridCoord cell) const;
 
 	bool SupportsPathfinding() const { return orientation != Orientation::staggered; }
-	void InvalidatePathfindingGrid() { m_PathfindingGrid.reset(); }
+	// Call after changing the tiles, so pathfinding and collision are made again from them
+	void TilesChanged() { m_PathfindingGrid.reset(); collisionChanged = true; }
 
 	static void Describe(Reflection::Builder<TilemapComponent>& c);
 

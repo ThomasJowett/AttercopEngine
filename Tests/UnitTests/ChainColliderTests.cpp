@@ -1,12 +1,18 @@
 #include "vendor/doctest.h"
 #include "TestHelpers.h"
 
+#include "Asset/Texture.h"
+#include "Asset/Tileset.h"
+#include "Core/core.h"
 #include "Physics/PhysicsEngine2D.h"
 #include "Physics/PhysicsHandle.h"
+#include "Platform/Null/NullTexture.h"
+#include "Renderer/SubTexture2D.h"
 #include "Scene/Components.h"
 #include "Scene/Components/BoxCollider2DComponent.h"
 #include "Scene/Components/EdgeCollider2DComponent.h"
 #include "Scene/Components/RigidBody2DComponent.h"
+#include "Scene/Components/TilemapComponent.h"
 #include "Scene/Components/TransformComponent.h"
 #include "Scene/Entity.h"
 #include "Scene/Scene.h"
@@ -16,6 +22,7 @@
 
 #include "box2d/box2d.h"
 
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -50,6 +57,46 @@ namespace ChainColliderTests
 	}
 
 	float Height(Entity entity) { return entity.GetComponent<TransformComponent>().GetPosition().y; }
+
+	// Tile 1 is empty and tile 2 is a solid Rect, or a one-way one
+	Ref<Tileset> TwoTiles(bool oneWay = false)
+	{
+		Ref<Tileset> tileset = CreateRef<Tileset>();
+		tileset->SetSubTexture(CreateRef<SubTexture2D>(CreateRef<NullTexture2D>(32, 16, Texture::Format::RGBA), 16, 16));
+		Tile& tile = tileset->GetTile(1, 0);
+		tile.SetCollisionShape(Tile::CollisionShape::Rect);
+		tile.SetOneWay(oneWay);
+		tileset->SetHasCollision(true);
+		return tileset;
+	}
+
+	Entity Tilemap(Scene& scene, Ref<Tileset> tileset, std::vector<std::vector<uint32_t>> tiles)
+	{
+		Entity entity = scene.CreateEntity("Tilemap");
+		entity.AddComponent<TransformComponent>();
+		TilemapComponent& tilemapComp = entity.AddComponent<TilemapComponent>();
+		tilemapComp.tileset = tileset;
+		tilemapComp.tilesHigh = static_cast<uint32_t>(tiles.size());
+		tilemapComp.tilesWide = static_cast<uint32_t>(tiles.front().size());
+		tilemapComp.tiles = std::move(tiles);
+		return entity;
+	}
+
+	// The vertex count of each chain on the tilemap's body, and -1 for each other shape
+	std::vector<int> Shapes(Scene& scene, Entity tilemap)
+	{
+		std::vector<int> shapes;
+		b2Body* body = World(scene).GetBody(tilemap.GetComponent<TilemapComponent>().runtimeBody);
+		REQUIRE(body);
+		for (b2Fixture* fixture = body->GetFixtureList(); fixture; fixture = fixture->GetNext())
+		{
+			if (fixture->GetType() == b2Shape::e_chain)
+				shapes.push_back(static_cast<const b2ChainShape*>(fixture->GetShape())->m_count);
+			else
+				shapes.push_back(-1);
+		}
+		return shapes;
+	}
 }
 
 using namespace ChainColliderTests;
@@ -92,4 +139,70 @@ TEST_CASE("An anticlockwise edge loop keeps a body inside it, and an edge with t
 	CHECK(warnings.Text().find("needs at least 3 points") != std::string::npos);
 	CHECK(World(scene).GetBody(tooFew.GetComponent<EdgeCollider2DComponent>().runtimeBody)->GetFixtureList() == nullptr);
 	scene.OnRuntimeStop();
+}
+
+TEST_CASE("Solid tiles become one outline per shape, with holes and one-way tops kept apart")
+{
+	Scene scene("");
+	SUBCASE("A block of tiles is one four-cornered loop")
+	{
+		Entity tilemap = Tilemap(scene, TwoTiles(), { { 2, 2, 2 }, { 2, 2, 2 } });
+		scene.OnRuntimeStart(false);
+		// A loop repeats its first point
+		CHECK(Shapes(scene, tilemap) == std::vector<int>{ 5 });
+	}
+	SUBCASE("A ring is an outline and a hole")
+	{
+		Entity tilemap = Tilemap(scene, TwoTiles(), { { 2, 2, 2 }, { 2, 1, 2 }, { 2, 2, 2 } });
+		scene.OnRuntimeStart(false);
+		CHECK(Shapes(scene, tilemap) == std::vector<int>{ 5, 5 });
+	}
+	SUBCASE("A one-way row is one open chain along its top, with a ghost point at each end")
+	{
+		Entity tilemap = Tilemap(scene, TwoTiles(true), { { 2, 2, 2 }, { 1, 2, 1 } });
+		scene.OnRuntimeStart(false);
+		CHECK(Shapes(scene, tilemap) == std::vector<int>{ 2, 2 });
+	}
+	SUBCASE("A trigger tilemap keeps one box per tile")
+	{
+		Entity tilemap = Tilemap(scene, TwoTiles(), { { 2, 2, 2 } });
+		tilemap.GetComponent<TilemapComponent>().isTrigger = true;
+		scene.OnRuntimeStart(false);
+		CHECK(Shapes(scene, tilemap) == std::vector<int>{ -1, -1, -1 });
+	}
+	SUBCASE("A staggered tilemap warns and has no collision")
+	{
+		Entity tilemap = Tilemap(scene, TwoTiles(), { { 2, 2, 2 } });
+		tilemap.GetComponent<TilemapComponent>().orientation = TilemapComponent::Orientation::staggered;
+		WarningCapture warnings;
+		scene.OnRuntimeStart(false);
+		CHECK(Shapes(scene, tilemap).empty());
+		CHECK(warnings.Text().find("staggered") != std::string::npos);
+	}
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("Changed tiles rebuild the tilemap's collision before the next step")
+{
+	Scene scene("");
+	Entity tilemap = Tilemap(scene, TwoTiles(), { { 2, 1, 2 } });
+	scene.OnRuntimeStart(false);
+	CHECK(Shapes(scene, tilemap) == std::vector<int>{ 5, 5 });
+
+	TilemapComponent& tilemapComp = tilemap.GetComponent<TilemapComponent>();
+	tilemapComp.tiles[0][1] = 2;
+	tilemapComp.TilesChanged();
+	CHECK(tilemapComp.collisionChanged);
+	Step(scene, 1);
+	CHECK_FALSE(tilemapComp.collisionChanged);
+	CHECK(Shapes(scene, tilemap) == std::vector<int>{ 5 });
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("A one-way tile is saved in the tileset")
+{
+	Ref<Tileset> tileset = TwoTiles(true);
+	CHECK(tileset->SaveToText().find(R"(Shape="1" OneWay="true")") != std::string::npos);
+	tileset->GetTile(1, 0).SetOneWay(false);
+	CHECK(tileset->SaveToText().find("OneWay") == std::string::npos);
 }

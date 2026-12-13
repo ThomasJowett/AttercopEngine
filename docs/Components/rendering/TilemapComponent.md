@@ -38,4 +38,22 @@ contain exactly `TilesWide × TilesHigh` numbers. Line breaks are only there for
 Put the tile indices first in the element, before `<Tint>`. Only the text before the first child
 element is read.
 
+## Collision
+
+Collision comes from each tile's collision shape in the tileset, which you set in the tileset
+viewer. Solid square, diamond and hexagon tiles that touch are merged into outlines, one around each
+group of tiles and one around each hole in it, so bodies slide across the seams between tiles
+without catching. The outlines are one-sided: a body that starts inside a solid group, or is pushed
+into one, isn't pushed back out. Tiles with a polygon shape keep their own shape, and on a trigger
+tilemap every tile is its own filled shape, so overlaps are reported tile by tile.
+
+A rectangle tile marked One Way in the tileset is a platform: bodies pass up through it from below
+and land on its top edge, and a body standing on it stays there. Next to each other in a row, one-way
+tiles make one platform. One Way is for orthogonal and hexagonal tilemaps; on an isometric tilemap a
+one-way tile is solid, and the console says so.
+
+Changing tiles while the game is running, with `SetTile` or `Resize` from a script, rebuilds the
+collision before the next physics step. Staggered tilemaps have no collision yet, and the console
+warns when one is used.
+
 --8<-- "LuaAPI/_fragments/TilemapComponent.md"
