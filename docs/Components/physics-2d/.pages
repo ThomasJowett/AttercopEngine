@@ -6,3 +6,7 @@ nav:
   - CapsuleCollider2DComponent.md
   - PolygonCollider2DComponent.md
   - WeldJoint2DComponent.md
+  - DistanceJoint2DComponent.md
+  - RevoluteJoint2DComponent.md
+  - PrismaticJoint2DComponent.md
+  - WheelJoint2DComponent.md
