@@ -63,6 +63,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <iterator>
+#include <vector>
 
 ViewportPanel::ViewportPanel(bool* show, Ref<HierarchyPanel> hierarchyPanel, Ref<EntitySelection> selection, Ref<TilemapEditor> tilemapEditor, Ref<SceneHistory> history)
 	:Layer("Viewport"), m_Show(show), m_Operation(OperationMode::Select), m_Translation(TranslationMode::Local),
@@ -1342,6 +1343,39 @@ void ViewportPanel::DrawColliderOutlines(Entity entity)
 		{
 			Matrix4x4 circleTransform = transform * Matrix4x4::Scale(Vector3f(scaledradius, scaledradius, 1.0f));
 			Renderer2D::DrawHairLineCircle(circleTransform, 60U, Colours::LIME_GREEN, entity);
+		}
+	}
+
+	if (entity.HasComponent<EdgeCollider2DComponent>())
+	{
+		EdgeCollider2DComponent& edgeComp = entity.GetComponent<EdgeCollider2DComponent>();
+		const Vector3f& scale = transformComp.GetScale();
+		const Matrix4x4 transform = transformComp.GetParentMatrix()
+			* Matrix4x4::Translate(transformComp.GetPosition())
+			* Matrix4x4::RotateZ(transformComp.GetAngle2D());
+
+		std::vector<Vector3f> points;
+		points.reserve(edgeComp.points.size());
+		for (const Vector2f& point : edgeComp.points)
+			points.push_back(transform * Vector3f(edgeComp.offset.x + point.x * scale.x, edgeComp.offset.y + point.y * scale.y, 0.001f));
+
+		// A tick on the side bodies collide from, the left of each edge unless the entity is mirrored
+		const float side = scale.x * scale.y < 0.0f ? -1.0f : 1.0f;
+		const size_t edgeCount = edgeComp.loop && points.size() > 2 ? points.size() : (points.empty() ? 0 : points.size() - 1);
+		for (size_t i = 0; i < edgeCount; ++i)
+		{
+			const Vector3f& start = points[i];
+			const Vector3f& end = points[(i + 1) % points.size()];
+			Renderer2D::DrawHairLine(start, end, Colours::LIME_GREEN, entity);
+
+			const Vector3f along = end - start;
+			const float length = std::sqrt(along.x * along.x + along.y * along.y);
+			if (length <= 0.0f)
+				continue;
+			const float tickLength = std::min(0.25f, 0.2f * length);
+			const Vector3f middle = start + along * 0.5f;
+			const Vector3f normal(-along.y / length * side, along.x / length * side, 0.0f);
+			Renderer2D::DrawHairLine(middle, middle + normal * tickLength, Colours::LIME_GREEN, entity);
 		}
 	}
 }

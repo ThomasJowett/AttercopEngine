@@ -8,6 +8,7 @@
 #include "Scene/Components/CircleCollider2DComponent.h"
 #include "Scene/Components/PolygonCollider2DComponent.h"
 #include "Scene/Components/CapsuleCollider2DComponent.h"
+#include "Scene/Components/EdgeCollider2DComponent.h"
 #include "Scene/Components/TilemapComponent.h"
 #include "Scene/Components/LuaScriptComponent.h"
 #include "Scene/Components/HierarchyComponent.h"
@@ -39,6 +40,7 @@ BoxCollider2DComponent,		\
 CircleCollider2DComponent,	\
 PolygonCollider2DComponent,	\
 CapsuleCollider2DComponent,	\
+EdgeCollider2DComponent,	\
 TilemapComponent			\
 
 uint32_t GetRigidBodyBox2DType(RigidBody2DComponent::BodyType type)
@@ -93,6 +95,8 @@ static PhysicsBodyHandle FindBodyHandle(entt::registry& registry, entt::entity e
 		return comp->runtimeBody;
 	if (CapsuleCollider2DComponent* comp = registry.try_get<CapsuleCollider2DComponent>(entity); comp && comp->runtimeBody)
 		return comp->runtimeBody;
+	if (EdgeCollider2DComponent* comp = registry.try_get<EdgeCollider2DComponent>(entity); comp && comp->runtimeBody)
+		return comp->runtimeBody;
 	if (TilemapComponent* comp = registry.try_get<TilemapComponent>(entity); comp && comp->runtimeBody)
 		return comp->runtimeBody;
 	return PhysicsBodyHandle();
@@ -136,10 +140,11 @@ static void ClearBodyPointers(entt::registry& registry, entt::entity entity)
 	if (CircleCollider2DComponent* comp = registry.try_get<CircleCollider2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
 	if (PolygonCollider2DComponent* comp = registry.try_get<PolygonCollider2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
 	if (CapsuleCollider2DComponent* comp = registry.try_get<CapsuleCollider2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
+	if (EdgeCollider2DComponent* comp = registry.try_get<EdgeCollider2DComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
 	if (TilemapComponent* comp = registry.try_get<TilemapComponent>(entity)) comp->runtimeBody = PhysicsBodyHandle();
 }
 
-#define PHYSICS_BODY_COMPONENTS RigidBody2DComponent, BoxCollider2DComponent, CircleCollider2DComponent, PolygonCollider2DComponent, CapsuleCollider2DComponent, TilemapComponent
+#define PHYSICS_BODY_COMPONENTS RigidBody2DComponent, BoxCollider2DComponent, CircleCollider2DComponent, PolygonCollider2DComponent, CapsuleCollider2DComponent, EdgeCollider2DComponent, TilemapComponent
 
 template<typename... Component>
 static void ConnectRemoval(entt::registry& registry, PhysicsEngine2D& engine)
@@ -830,6 +835,51 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		}
 	}
 
+	if (EdgeCollider2DComponent* edgeColliderComp = entity.TryGetComponent<EdgeCollider2DComponent>())
+	{
+		edgeColliderComp->runtimeBody = bodyHandle;
+		const Vector3f& scale = transformComp.GetScale();
+		std::vector<b2Vec2> points;
+		for (const Vector2f& point : edgeColliderComp->points)
+		{
+			const b2Vec2 scaled(point.x * scale.x + edgeColliderComp->offset.x, point.y * scale.y + edgeColliderComp->offset.y);
+			// Box2D asserts on points closer than this
+			if (points.empty() || b2DistanceSquared(points.back(), scaled) > b2_linearSlop * b2_linearSlop)
+				points.push_back(scaled);
+		}
+		if (edgeColliderComp->loop && points.size() > 1 && b2DistanceSquared(points.back(), points.front()) <= b2_linearSlop * b2_linearSlop)
+			points.pop_back();
+
+		const size_t needed = edgeColliderComp->loop ? 3 : 2;
+		if (points.size() < needed)
+		{
+			ENGINE_WARN("{0}'s Edge Collider 2D needs at least {1} points apart from each other, so it has no edges", entity.GetName(), needed);
+		}
+		else
+		{
+			// Box2D's chains collide from the right; a mirrored entity's points already run the other way
+			if (scale.x * scale.y >= 0.0f)
+				std::reverse(points.begin(), points.end());
+
+			b2ChainShape chainShape;
+			if (edgeColliderComp->loop)
+				chainShape.CreateLoop(points.data(), (int32)points.size());
+			else
+			{
+				const b2Vec2 previous = points.front() + (points.front() - points[1]);
+				const b2Vec2 next = points.back() + (points.back() - points[points.size() - 2]);
+				chainShape.CreateChain(points.data(), (int32)points.size(), previous, next);
+			}
+
+			b2FixtureDef fixtureDef;
+			fixtureDef.shape = &chainShape;
+			fixtureDef.isSensor = edgeColliderComp->isTrigger;
+			SetCollisionFilter(fixtureDef, edgeColliderComp->layer, edgeColliderComp->mask);
+			SetPhysicsMaterial(fixtureDef, edgeColliderComp->physicsMaterial);
+			createFixture(fixtureDef);
+		}
+	}
+
 	if (TilemapComponent* tilemapComp = entity.TryGetComponent<TilemapComponent>();
 		tilemapComp && tilemapComp->tileset && tilemapComp->tileset->HasCollision())
 	{
@@ -962,6 +1012,7 @@ namespace
 	const char* JointName(const RevoluteJoint2DComponent&) { return "Revolute Joint 2D"; }
 	const char* JointName(const PrismaticJoint2DComponent&) { return "Prismatic Joint 2D"; }
 	const char* JointName(const WheelJoint2DComponent&) { return "Wheel Joint 2D"; }
+	const char* JointName(const TargetJoint2DComponent&) { return "Target Joint 2D"; }
 
 	// Lower first; a mirrored joint's range is turned the other way
 	std::pair<float, float> Range(float lower, float upper, bool mirrored = false)
@@ -1038,6 +1089,18 @@ namespace
 		wheel.SetMaxMotorTorque(jointComp.maxMotorTorque);
 		wheel.EnableMotor(jointComp.enableMotor);
 	}
+
+	void ApplySettings(b2Joint& joint, const TargetJoint2DComponent& jointComp)
+	{
+		b2MouseJoint& mouse = static_cast<b2MouseJoint&>(joint);
+		mouse.SetTarget(b2Vec2(jointComp.target.x, jointComp.target.y));
+		mouse.SetMaxForce(jointComp.maxForce);
+		float stiffness = 0.0f;
+		float damping = 0.0f;
+		b2LinearStiffness(stiffness, damping, jointComp.frequency, jointComp.dampingRatio, joint.GetBodyA(), joint.GetBodyB());
+		mouse.SetStiffness(stiffness);
+		mouse.SetDamping(damping);
+	}
 }
 
 // Where a joint goes, once both its bodies are known. Body A is the connected body and B this entity's, so
@@ -1046,6 +1109,8 @@ struct PhysicsEngine2D::JointPlacement
 {
 	b2Body* body = nullptr;
 	b2Body* connected = nullptr;
+	// The static body for joints to the world
+	b2Body* world = nullptr;
 	// The anchor in the world
 	b2Vec2 anchor;
 	Vector2f scale = Vector2f(1.0f, 1.0f);
@@ -1109,6 +1174,19 @@ namespace
 		b2WheelJointDef jointDef;
 		jointDef.Initialize(placement.connected, placement.body, placement.anchor, placement.WorldAxis(jointComp.axis));
 		jointDef.collideConnected = jointComp.collideConnected;
+		return world.CreateJoint(&jointDef);
+	}
+
+	// Against the world's body, whatever the parent; Box2D holds the body where the target is when it's made
+	b2Joint* MakeJoint(b2World& world, TargetJoint2DComponent& jointComp, const JointPlacement& placement)
+	{
+		b2MouseJointDef jointDef;
+		jointDef.bodyA = placement.world;
+		jointDef.bodyB = placement.body;
+		jointDef.target = placement.anchor;
+		if (jointComp.startAtAnchor && !jointComp.targetStarted)
+			jointComp.target = Vector2f(placement.anchor.x, placement.anchor.y);
+		jointComp.targetStarted = true;
 		return world.CreateJoint(&jointDef);
 	}
 }
@@ -1184,6 +1262,7 @@ bool PhysicsEngine2D::PlaceJoint(Entity entity, Joint2D& jointComp, const char* 
 		jointComp.connectedBody = m_WorldBodyHandle;
 
 	// Bodies keep scale in their fixtures, so anchors and axes are scaled here
+	placement.world = m_WorldBody;
 	placement.body = GetBody(jointComp.body);
 	placement.connected = GetBody(jointComp.connectedBody);
 	const Vector3f& scale = entity.GetComponent<TransformComponent>().GetScale();
@@ -1225,6 +1304,7 @@ INSTANTIATE_JOINT(DistanceJoint2DComponent)
 INSTANTIATE_JOINT(RevoluteJoint2DComponent)
 INSTANTIATE_JOINT(PrismaticJoint2DComponent)
 INSTANTIATE_JOINT(WheelJoint2DComponent)
+INSTANTIATE_JOINT(TargetJoint2DComponent)
 #undef INSTANTIATE_JOINT
 
 std::vector<entt::entity> PhysicsEngine2D::GetJointOwners(b2Body* body) const

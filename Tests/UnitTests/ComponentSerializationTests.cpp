@@ -78,6 +78,13 @@ namespace
         <PhysicsMaterial Filepath="Materials/Bouncy.physicsmaterial"/>
         <Offset X="1" Y="2"/>
     </CapsuleCollider2D>
+    <EdgeCollider2D Loop="true" IsTrigger="true" Layer="Layer 1" Mask="Default, Layer 1">
+        <PhysicsMaterial Filepath="Materials/Bouncy.physicsmaterial"/>
+        <Offset X="0.5" Y="1"/>
+        <Point X="0" Y="0"/>
+        <Point X="1" Y="0.5"/>
+        <Point X="2" Y="0"/>
+    </EdgeCollider2D>
     <CircleRenderer Radius="2.5" Thickness="0.25" Fade="0.125">
         <Colour R="1" G="0.5" B="0.25" A="0.75"/>
     </CircleRenderer>
@@ -148,14 +155,18 @@ namespace
             <Anchor X="0" Y="-0.5"/>
             <Axis X="0" Y="1"/>
         </WheelJoint2D>
+        <TargetJoint2D StartAtAnchor="false" MaxForce="500" Frequency="3" DampingRatio="0.5">
+            <Anchor X="0.25" Y="0.5"/>
+            <Target X="3" Y="4"/>
+        </TargetJoint2D>
     </Entity>
 </Entity>)xml";
 
 	// Every component element with nothing set; a primitive needs the element for its shape
 	const char* emptyElements = R"xml(<Entity Name="Defaults" ID="5005-6006">
     <Transform/><Camera/><Sprite/><AnimatedSprite/><StaticMesh/><Primitive><Cube/></Primitive><Tilemap/><Text/><RigidBody2D/>
-    <BoxCollider2D/><CircleCollider2D/><PolygonCollider2D/><CapsuleCollider2D/><WeldJoint2D/><DistanceJoint2D/><RevoluteJoint2D/>
-    <PrismaticJoint2D/><WheelJoint2D/><CircleRenderer/>
+    <BoxCollider2D/><CircleCollider2D/><PolygonCollider2D/><CapsuleCollider2D/><EdgeCollider2D/><WeldJoint2D/><DistanceJoint2D/><RevoluteJoint2D/>
+    <PrismaticJoint2D/><WheelJoint2D/><TargetJoint2D/><CircleRenderer/>
     <BehaviourTree/><StateMachine/><LuaScript/><DirectionalLight/><PointLight/><SpotLight/><Billboard/><Canvas/><Widget/><Button/><StackLayout/>
     <GridLayout/><ScrollBox/><Hidden/><AudioSource/><AudioListener/>
 </Entity>)xml";
@@ -437,11 +448,13 @@ TEST_CASE("A component saved with nothing set loads with its defaults")
 	CheckDefault<CircleCollider2DComponent>(entity, "CircleCollider2D");
 	CheckDefault<PolygonCollider2DComponent>(entity, "PolygonCollider2D");
 	CheckDefault<CapsuleCollider2DComponent>(entity, "CapsuleCollider2D");
+	CheckDefault<EdgeCollider2DComponent>(entity, "EdgeCollider2D");
 	CheckDefault<WeldJoint2DComponent>(entity, "WeldJoint2D");
 	CheckDefault<DistanceJoint2DComponent>(entity, "DistanceJoint2D");
 	CheckDefault<RevoluteJoint2DComponent>(entity, "RevoluteJoint2D");
 	CheckDefault<PrismaticJoint2DComponent>(entity, "PrismaticJoint2D");
 	CheckDefault<WheelJoint2DComponent>(entity, "WheelJoint2D");
+	CheckDefault<TargetJoint2DComponent>(entity, "TargetJoint2D");
 	CheckDefault<CircleRendererComponent>(entity, "CircleRenderer");
 	CheckDefault<BehaviourTreeComponent>(entity, "BehaviourTree");
 	CheckDefault<StateMachineComponent>(entity, "StateMachine");

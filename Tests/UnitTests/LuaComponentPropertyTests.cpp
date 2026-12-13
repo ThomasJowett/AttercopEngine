@@ -35,6 +35,7 @@ namespace
 		{ "CircleCollider2DComponent", "IsTrigger:boolean Layer:string Mask:table of string Offset:Vec2 PhysicsMaterial:PhysicsMaterial Radius:number" },
 		{ "CircleRendererComponent", "Colour:Colour Fade:number Radius:number Thickness:number" },
 		{ "DirectionalLightComponent", "CastShadows:boolean Colour:Colour Intensity:number" },
+		{ "EdgeCollider2DComponent", "IsTrigger:boolean Layer:string Loop:boolean Mask:table of string Offset:Vec2 PhysicsMaterial:PhysicsMaterial Points:table of Vec2" },
 		{ "GridLayoutComponent", "CellSpacing:Vec2 Columns:integer FixedRowHeight:number PaddingBottom:number PaddingLeft:number PaddingRight:number PaddingTop:number UniformCellSize:boolean" },
 		{ "HiddenComponent", "Hidden:boolean" },
 		{ "LuaScriptComponent", "Script:LuaScript" },
@@ -56,6 +57,7 @@ namespace
 		{ "RevoluteJoint2DComponent", "Anchor:Vec2 CollideConnected:boolean ConnectedEntity:Entity EnableLimit:boolean EnableMotor:boolean LowerAngle:number MaxMotorTorque:number MotorSpeed:number UpperAngle:number" },
 		{ "PrismaticJoint2DComponent", "Anchor:Vec2 Axis:Vec2 CollideConnected:boolean ConnectedEntity:Entity EnableLimit:boolean EnableMotor:boolean LowerTranslation:number MaxMotorForce:number MotorSpeed:number UpperTranslation:number" },
 		{ "WheelJoint2DComponent", "Anchor:Vec2 Axis:Vec2 CollideConnected:boolean ConnectedEntity:Entity DampingRatio:number EnableLimit:boolean EnableMotor:boolean Frequency:number LowerTranslation:number MaxMotorTorque:number MotorSpeed:number UpperTranslation:number" },
+		{ "TargetJoint2DComponent", "Anchor:Vec2 DampingRatio:number Frequency:number MaxForce:number StartAtAnchor:boolean Target:Vec2" },
 		{ "WidgetComponent", "AnchorBottom:number AnchorLeft:number AnchorRight:number AnchorTop:number Disabled:boolean FixedHeight:boolean FixedWidth:boolean MarginBottom:number MarginLeft:number MarginRight:number MarginTop:number Position:Vec2 Rotation:number Size:Vec2" },
 	};
 

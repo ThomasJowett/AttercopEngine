@@ -38,11 +38,13 @@ An entity is just an ID and a name. Everything else it does comes from the compo
 | [Circle Collider 2D](physics-2d/CircleCollider2DComponent.md) | `<CircleCollider2D>` | A circular collision shape. |
 | [Capsule Collider 2D](physics-2d/CapsuleCollider2DComponent.md) | `<CapsuleCollider2D>` | A pill-shaped collision shape, made from two circles and a box. |
 | [Polygon Collider 2D](physics-2d/PolygonCollider2DComponent.md) | `<PolygonCollider2D>` | A collision shape with any outline you like. |
+| [Edge Collider 2D](physics-2d/EdgeCollider2DComponent.md) | `<EdgeCollider2D>` | A line of connected one-sided edges, such as the outline of terrain. |
 | [Weld Joint 2D](physics-2d/WeldJoint2DComponent.md) | `<WeldJoint2D>` | Holds this entity's physics body fixed to another body, its parent's or the world. |
 | [Distance Joint 2D](physics-2d/DistanceJoint2DComponent.md) | `<DistanceJoint2D>` | Keeps a point on this entity's body a set distance from a point on another body, as a rod, spring or rope. |
 | [Revolute Joint 2D](physics-2d/RevoluteJoint2DComponent.md) | `<RevoluteJoint2D>` | Pins this entity's body to another at a point, free to turn, with optional limits and a motor. |
 | [Prismatic Joint 2D](physics-2d/PrismaticJoint2DComponent.md) | `<PrismaticJoint2D>` | Lets this entity's body slide along a line on another body, with optional limits and a motor. |
 | [Wheel Joint 2D](physics-2d/WheelJoint2DComponent.md) | `<WheelJoint2D>` | Makes this entity's body a wheel on another body, with sprung suspension and an optional motor. |
+| [Target Joint 2D](physics-2d/TargetJoint2DComponent.md) | `<TargetJoint2D>` | Pulls this entity's body towards a point in the world with a spring, like dragging it with the mouse. |
 
 ## Scripting & AI
 

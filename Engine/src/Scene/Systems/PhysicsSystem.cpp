@@ -9,6 +9,7 @@
 #include "Scene/Components/BoxCollider2DComponent.h"
 #include "Scene/Components/CapsuleCollider2DComponent.h"
 #include "Scene/Components/CircleCollider2DComponent.h"
+#include "Scene/Components/EdgeCollider2DComponent.h"
 #include "Scene/Components/LuaScriptComponent.h"
 #include "Scene/Components/PolygonCollider2DComponent.h"
 #include "Scene/Components/RigidBody2DComponent.h"
@@ -41,7 +42,7 @@ namespace
 	bool UsesPhysics(entt::registry& registry)
 	{
 		if (AnyOf<RigidBody2DComponent, BoxCollider2DComponent, CircleCollider2DComponent, PolygonCollider2DComponent,
-			CapsuleCollider2DComponent, JOINT_COMPONENTS>(registry))
+			CapsuleCollider2DComponent, EdgeCollider2DComponent, JOINT_COMPONENTS>(registry))
 			return true;
 		for (auto [entity, tilemap] : registry.view<TilemapComponent>().each())
 		{
@@ -119,6 +120,7 @@ void PhysicsSystem::ConnectAdded(bool connect)
 	connectOne(ComponentTag<CircleCollider2DComponent>{});
 	connectOne(ComponentTag<PolygonCollider2DComponent>{});
 	connectOne(ComponentTag<CapsuleCollider2DComponent>{});
+	connectOne(ComponentTag<EdgeCollider2DComponent>{});
 	connectOne(ComponentTag<TilemapComponent>{});
 	ConnectJointsAdded<JOINT_COMPONENTS>(connect);
 }
