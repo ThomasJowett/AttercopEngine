@@ -1,4 +1,5 @@
 #include "ViewportPanel.h"
+#include "JointGizmos.h"
 
 #include "MainDockSpace.h"
 
@@ -1479,6 +1480,7 @@ void ViewportPanel::DrawSelectionOutlines(Scene& scene)
 		}
 
 		DrawColliderOutlines(entity);
+		DrawJointGizmos(entity);
 	}
 }
 
