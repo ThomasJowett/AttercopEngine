@@ -63,13 +63,18 @@ jobs:
           case "${{ matrix.platform }}" in
             Windows)
               cp -r build/Editor/Release "dist/$name"
+              cp Resources/Desktop/README.txt "dist/$name/"
               (cd dist && 7z a "$name.zip" "$name" > /dev/null)
               ;;
             macOS)
-              ditto -c -k --keepParent build/Editor/Attercop.app "dist/$name.zip"
+              mkdir -p "dist/$name"
+              ditto build/Editor/Attercop.app "dist/$name/Attercop.app"
+              cp Resources/Desktop/README.txt "dist/$name/"
+              ditto -c -k --keepParent "dist/$name" "dist/$name.zip"
               ;;
             Linux)
               cp -r build/Editor/Release "dist/$name"
+              cp Resources/Desktop/README.txt "dist/$name/"
               (cd dist && zip -qry "$name.zip" "$name")
               ;;
           esac
