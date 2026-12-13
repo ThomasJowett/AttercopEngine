@@ -43,16 +43,16 @@ const ImColor c_ManualTransitionColour(200, 210, 220, 90);
 const ImColor c_WarningColour(255, 200, 80);
 const ImColor c_ErrorColour(255, 90, 90);
 
-constexpr float c_NodeWidth = 150.0f;
+constexpr float stateWidth = 150.0f;
 constexpr float c_EntryWidth = 90.0f;
 constexpr float c_NodeRounding = 18.0f;
 constexpr float c_ArrowSize = 10.0f;
 constexpr float c_ParallelGap = 16.0f; // Gap between the arrows of two states that change to each other
 constexpr int c_TooltipTransitions = 8; // An arrow's tooltip lists this many of its transitions
-constexpr float c_LayoutSpacingX = 240.0f;
-constexpr float c_LayoutSpacingY = 120.0f;
-constexpr float c_PropertiesWidth = 260.0f;
-constexpr const char* c_ClipboardTag = "StateMachineClipboard";
+constexpr float stateSpacingX = 240.0f;
+constexpr float stateSpacingY = 120.0f;
+constexpr float statePropertiesWidth = 260.0f;
+constexpr const char* stateClipboardTag = "StateMachineClipboard";
 constexpr const char* c_DefaultStateName = "State";
 
 using Condition = StateMachine::Condition;
@@ -103,7 +103,7 @@ std::string GetChangeStateCall(const std::string& name)
 // Width of a node's contents, not counting the node editor's padding
 float CalcNodeContentWidth(bool isState, const std::string& title, const std::string& summary)
 {
-	float width = std::max(isState ? c_NodeWidth : c_EntryWidth, ImGui::CalcTextSize(title.c_str()).x);
+	float width = std::max(isState ? stateWidth : c_EntryWidth, ImGui::CalcTextSize(title.c_str()).x);
 	return std::max(width, ImGui::CalcTextSize(summary.c_str()).x);
 }
 
@@ -284,7 +284,7 @@ void StateMachineView::OnImGuiRender()
 
 void StateMachineView::DrawNodeEditor()
 {
-	ImVec2 canvasSize(std::max(ImGui::GetContentRegionAvail().x - c_PropertiesWidth, 100.0f), 0.0f);
+	ImVec2 canvasSize(std::max(ImGui::GetContentRegionAvail().x - statePropertiesWidth, 100.0f), 0.0f);
 	m_CanvasMin = ImGui::GetCursorScreenPos();
 	m_CanvasMax = m_CanvasMin + ImVec2(canvasSize.x, ImGui::GetContentRegionAvail().y);
 	bool mouseInCanvas = ImRect(m_CanvasMin, m_CanvasMax).Contains(ImGui::GetMousePos());
@@ -430,7 +430,7 @@ void StateMachineView::DrawNodeEditor()
 			EditorState before = m_State;
 			Node* node = SpawnState(m_NewNodePosition, c_DefaultStateName);
 			const ImVec4& padding = NodeEditor::GetStyle().NodePadding;
-			node->position.x = std::floor(node->position.x - (c_NodeWidth + padding.x + padding.z) * 0.5f);
+			node->position.x = std::floor(node->position.x - (stateWidth + padding.x + padding.z) * 0.5f);
 			node->position.y = std::floor(node->position.y - ImGui::GetTextLineHeight());
 			m_PendingSelection = { node->id };
 			Commit(before);
@@ -1628,7 +1628,7 @@ std::vector<int> StateMachineView::GetSelectedLinkIds() const
 std::string StateMachineView::SerializeNodes(const std::vector<int>& nodeIds)
 {
 	tinyxml2::XMLDocument doc;
-	tinyxml2::XMLElement* pRoot = doc.NewElement(c_ClipboardTag);
+	tinyxml2::XMLElement* pRoot = doc.NewElement(stateClipboardTag);
 	doc.InsertFirstChild(pRoot);
 
 	auto contains = [&](int id) { return std::find(nodeIds.begin(), nodeIds.end(), id) != nodeIds.end(); };
@@ -1667,7 +1667,7 @@ bool StateMachineView::PasteNodes(const std::string& text, std::optional<ImVec2>
 	if (doc.Parse(text.c_str(), text.size()) != tinyxml2::XML_SUCCESS)
 		return false;
 
-	tinyxml2::XMLElement* pRoot = doc.FirstChildElement(c_ClipboardTag);
+	tinyxml2::XMLElement* pRoot = doc.FirstChildElement(stateClipboardTag);
 	if (!pRoot)
 		return false;
 
@@ -1986,7 +1986,7 @@ void StateMachineView::AutoLayout()
 		auto found = depths.find(node.id);
 		int depth = found != depths.end() ? found->second : maxDepth + 1;
 		int row = rows[depth]++;
-		node.position = ImVec2(depth * c_LayoutSpacingX, row * c_LayoutSpacingY);
+		node.position = ImVec2(depth * stateSpacingX, row * stateSpacingY);
 		m_PendingPositions.push_back(node.id);
 	}
 
