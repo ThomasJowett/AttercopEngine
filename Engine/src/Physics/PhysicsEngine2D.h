@@ -96,6 +96,15 @@ public:
 	// Leaves position and angle as they are, and returns false, without a body
 	bool GetBodyTransform(const PhysicsBodyHandle& handle, Vector2f& position, float& angle) const;
 
+	// The dynamic body with a shape over the point, or null
+	PhysicsBodyHandle FindDynamicBody(Vector2f point) const;
+	// A joint owned by no entity that pulls the point on the dynamic body towards a target, for dragging it;
+	// null for any other body
+	PhysicsJointHandle CreateDragJoint(const PhysicsBodyHandle& handle, Vector2f point);
+	// Each does nothing for a null or stale handle, or a joint that isn't a drag joint
+	void SetDragTarget(const PhysicsJointHandle& handle, Vector2f target);
+	void DestroyDragJoint(const PhysicsJointHandle& handle);
+
 	// The force the joint applied to its entity's body in the last step
 	Vector2f GetJointReactionForce(const PhysicsJointHandle& handle) const;
 	// A revolute joint's angle, in radians

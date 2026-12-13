@@ -17,6 +17,7 @@
 #include "Scene/Entity.h"
 #include "math/Matrix.h"
 #include "math/Vector2f.h"
+#include "Physics/PhysicsHandle.h"
 #include "Scene/Scene.h"
 
 #include <cstdint>
@@ -26,6 +27,7 @@
 class Event;
 class HierarchyPanel;
 class Mesh;
+class PhysicsEngine2D;
 class Scene;
 class SceneHistory;
 class TilemapEditor;
@@ -97,6 +99,12 @@ private:
 	void DrawGizmo(Scene& scene, const Matrix4x4& view, const Matrix4x4& projection);
 	// The pivot matrix and, in Select mode, the selection's bounds around it
 	void BuildGizmoPivot(Scene& scene, const std::vector<GizmoTransform::Item>& targets);
+	// The running physics, in Simulate or while it is paused
+	PhysicsEngine2D* SimulationEngine() const;
+	// The mouse on the z = 0 plane
+	Vector2f MouseWorldPoint() const;
+	void EndMouseDrag();
+	void EndGizmoDrags();
 	// What frustum culling tests: one box per submesh for static meshes, otherwise one per entity
 	void DrawBoundingBoxes();
 	// Hair lines in each selected light's colour: the range sphere and the spot cone
@@ -170,6 +178,20 @@ private:
 	bool m_SelectPressCtrl = false;
 	// Escape puts this back
 	SelectionState m_SelectionBeforeBox;
+
+	// In Simulate, a press on a dynamic body drags it with a joint once the mouse moves
+	PhysicsBodyHandle m_DragBody;
+	Vector2f m_DragGrabPoint;
+	PhysicsJointHandle m_DragJoint;
+
+	// In Simulate, the gizmo pulls each dynamic body it moves with a joint
+	struct GizmoDrag
+	{
+		Uuid id;
+		PhysicsJointHandle joint;
+		Vector2f target;
+	};
+	std::vector<GizmoDrag> m_GizmoDrags;
 
 	Ref<Mesh> m_GridMesh;
 

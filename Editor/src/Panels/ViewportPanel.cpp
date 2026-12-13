@@ -54,6 +54,8 @@
 #include "ImGui/ImGuiTilemapEditor.h"
 #include "Events/Event.h"
 #include "Renderer/Mesh.h"
+#include "Physics/PhysicsEngine2D.h"
+#include "Scene/Systems/PhysicsSystem.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1554,6 +1556,11 @@ std::vector<Uuid> ViewportPanel::BoxSelectHits(Scene& scene, const Vector2f& cor
 void ViewportPanel::HandleSelectionMouse(Scene& scene, const ImVec2& windowPos)
 {
 	const SceneState sceneState = SceneManager::GetSceneState();
+	if (sceneState != SceneState::Simulate)
+	{
+		EndMouseDrag();
+		EndGizmoDrags();
+	}
 	if (sceneState != SceneState::Edit && sceneState != SceneState::Simulate && sceneState != SceneState::SimulatePause)
 	{
 		m_SelectPressed = m_BoxSelecting = false;
@@ -1570,6 +1577,14 @@ void ViewportPanel::HandleSelectionMouse(Scene& scene, const ImVec2& windowPos)
 		m_SelectPressShift = ImGui::GetIO().KeyShift;
 		m_SelectPressCtrl = ImGui::GetIO().KeyCtrl;
 		m_BoxSelecting = false;
+
+		m_DragBody = PhysicsBodyHandle();
+		PhysicsEngine2D* engine = SimulationEngine();
+		if (m_SelectPressed && engine && sceneState == SceneState::Simulate)
+		{
+			m_DragGrabPoint = MouseWorldPoint();
+			m_DragBody = engine->FindDynamicBody(m_DragGrabPoint);
+		}
 	}
 
 	// A right-click on an unselected entity selects it for the context menu; on a selected one it keeps the selection
@@ -1582,13 +1597,32 @@ void ViewportPanel::HandleSelectionMouse(Scene& scene, const ImVec2& windowPos)
 	if (!m_SelectPressed)
 		return;
 
-	// Moving further than this turns the press into a box select
+	// Moving further than this turns the press into a body drag or a box select
 	const float dragThreshold = 4.0f;
-	if (!m_BoxSelecting && ImGui::IsMouseDown(ImGuiMouseButton_Left)
+	if (!m_BoxSelecting && !m_DragJoint && ImGui::IsMouseDown(ImGuiMouseButton_Left)
 		&& (m_RelativeMousePosition - m_SelectPressPosition).SqrMagnitude() > dragThreshold * dragThreshold)
 	{
-		m_BoxSelecting = true;
-		m_SelectionBeforeBox = m_Selection->Capture();
+		PhysicsEngine2D* engine = SimulationEngine();
+		if (engine && m_DragBody)
+			m_DragJoint = engine->CreateDragJoint(m_DragBody, m_DragGrabPoint);
+		if (!m_DragJoint)
+		{
+			m_BoxSelecting = true;
+			m_SelectionBeforeBox = m_Selection->Capture();
+		}
+	}
+
+	if (m_DragJoint)
+	{
+		PhysicsEngine2D* engine = SimulationEngine();
+		if (engine && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+			engine->SetDragTarget(m_DragJoint, MouseWorldPoint());
+		else
+		{
+			EndMouseDrag();
+			m_SelectPressed = false;
+		}
+		return;
 	}
 
 	if (m_BoxSelecting)
@@ -1725,6 +1759,7 @@ void ViewportPanel::DrawGizmo(Scene& scene, const Matrix4x4& view, const Matrix4
 	if (targets.empty())
 	{
 		m_GizmoInteraction = 0;
+		EndGizmoDrags();
 		return;
 	}
 	m_GizmoDrawn = true;
@@ -1770,6 +1805,7 @@ void ViewportPanel::DrawGizmo(Scene& scene, const Matrix4x4& view, const Matrix4
 	if (!ImGuizmo::IsUsing())
 	{
 		m_GizmoInteraction = 0;
+		EndGizmoDrags();
 		return;
 	}
 	if (m_GizmoInteraction == 0)
@@ -1792,8 +1828,31 @@ void ViewportPanel::DrawGizmo(Scene& scene, const Matrix4x4& view, const Matrix4
 		const GizmoTransform::Transform moved = GizmoTransform::Apply(m_GizmoPivot, pivot, items[i], scalePositions);
 		CORE_ASSERT(!std::isnan(moved.position.x), "Translation is not a number!");
 
-		// In Simulate, bodies are moved through physics, one by one
 		RigidBody2DComponent* rigidBody2DComp = target.TryGetComponent<RigidBody2DComponent>();
+
+		// A running dynamic body is pulled by a joint, so it pushes others instead of passing through them
+		PhysicsEngine2D* engine = SimulationEngine();
+		if (engine && sceneState == SceneState::Simulate && rigidBody2DComp && rigidBody2DComp->type == RigidBody2DComponent::BodyType::DYNAMIC
+			&& moved.rotation == transformComp.GetRotation() && moved.scale == transformComp.GetScale())
+		{
+			const Vector3f current = transformComp.GetPosition();
+			auto drag = std::find_if(m_GizmoDrags.begin(), m_GizmoDrags.end(), [&](const GizmoDrag& d) { return d.id == target.GetID(); });
+			if (drag == m_GizmoDrags.end())
+			{
+				const Vector2f centre(current.x, current.y);
+				const PhysicsJointHandle joint = engine->CreateDragJoint(rigidBody2DComp->runtimeBody, centre);
+				if (joint)
+					drag = m_GizmoDrags.insert(m_GizmoDrags.end(), GizmoDrag{ target.GetID(), joint, centre });
+			}
+			if (drag != m_GizmoDrags.end())
+			{
+				drag->target += Vector2f(moved.position.x - current.x, moved.position.y - current.y);
+				engine->SetDragTarget(drag->joint, drag->target);
+				continue;
+			}
+		}
+
+		// Otherwise in Simulate, bodies are moved through physics, one by one
 		if (sceneState != SceneState::Edit && rigidBody2DComp)
 		{
 			transformComp.SetRotation(moved.rotation);
@@ -1832,6 +1891,41 @@ void ViewportPanel::DrawGizmo(Scene& scene, const Matrix4x4& view, const Matrix4
 	if (changed)
 		scene.MakeDirty();
 	m_GizmoPivot = pivot;
+}
+
+PhysicsEngine2D* ViewportPanel::SimulationEngine() const
+{
+	const SceneState sceneState = SceneManager::GetSceneState();
+	Scene* scene = SceneManager::CurrentScene();
+	if (!scene || (sceneState != SceneState::Simulate && sceneState != SceneState::SimulatePause))
+		return nullptr;
+	return scene->GetSystem<PhysicsSystem>().GetEngine();
+}
+
+Vector2f ViewportPanel::MouseWorldPoint() const
+{
+	const Matrix4x4 cameraViewMat = Matrix4x4::Inverse(m_CameraController.GetTransformMatrix());
+	const Matrix4x4 cameraProjectionMat = m_CameraController.GetCamera()->GetProjectionMatrix();
+	const Vector3f point = MathUtils::ScreenToWorldPoint(cameraViewMat, cameraProjectionMat, m_RelativeMousePosition, Vector2f(m_ViewportSize.x, m_ViewportSize.y));
+	return Vector2f(point.x, point.y);
+}
+
+void ViewportPanel::EndMouseDrag()
+{
+	if (PhysicsEngine2D* engine = SimulationEngine())
+		engine->DestroyDragJoint(m_DragJoint);
+	m_DragJoint = PhysicsJointHandle();
+	m_DragBody = PhysicsBodyHandle();
+}
+
+void ViewportPanel::EndGizmoDrags()
+{
+	if (PhysicsEngine2D* engine = SimulationEngine())
+	{
+		for (const GizmoDrag& drag : m_GizmoDrags)
+			engine->DestroyDragJoint(drag.joint);
+	}
+	m_GizmoDrags.clear();
 }
 
 void ViewportPanel::FrameSelectedEntities()

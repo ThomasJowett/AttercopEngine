@@ -377,3 +377,33 @@ TEST_CASE("A target joint holds its body where it starts, pulls it to a target s
 	CHECK(Position(held).y == doctest::Approx(4.0f).epsilon(0.01));
 	scene.OnRuntimeStop();
 }
+
+TEST_CASE("A drag joint finds a dynamic body at a point, pulls it, and only drag joints can be moved or destroyed with it")
+{
+	Scene scene("");
+	Entity ground = Body(scene, "Ground", Vector3f(0.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::STATIC);
+	Entity crate = Body(scene, "Crate", Vector3f(5.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	WeldJoint2DComponent& weld = Join<WeldJoint2DComponent>(Body(scene, "Welded", Vector3f(-5.0f, 0.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC), Entity());
+	scene.OnRuntimeStart(false);
+	PhysicsEngine2D& world = World(scene);
+
+	CHECK_FALSE(world.FindDynamicBody(Vector2f(0.0f, 0.0f)));
+	CHECK_FALSE(world.FindDynamicBody(Vector2f(2.5f, 0.0f)));
+	REQUIRE(world.FindDynamicBody(Vector2f(5.25f, 0.25f)) == BodyOf(crate));
+	CHECK_FALSE(world.CreateDragJoint(BodyOf(ground), Vector2f(0.0f, 0.0f)));
+
+	const PhysicsJointHandle drag = world.CreateDragJoint(BodyOf(crate), Vector2f(5.0f, 0.0f));
+	REQUIRE(drag);
+	CHECK(world.GetJointCount() == 2);
+	world.SetDragTarget(drag, Vector2f(8.0f, 3.0f));
+	Step(scene, 120);
+	CHECK(Position(crate).x == doctest::Approx(8.0f).epsilon(0.02));
+	CHECK(Position(crate).y == doctest::Approx(3.0f).epsilon(0.02));
+
+	world.DestroyDragJoint(weld.joint);
+	CHECK(world.IsValid(weld.joint.Get()));
+	world.DestroyDragJoint(drag);
+	CHECK_FALSE(world.IsValid(drag));
+	CHECK(world.GetJointCount() == 1);
+	scene.OnRuntimeStop();
+}
