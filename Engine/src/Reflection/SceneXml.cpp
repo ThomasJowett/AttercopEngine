@@ -223,7 +223,7 @@ namespace Reflection
 					{
 						// Unset, the component's default, as the default font, or the default material
 						if (!asset->IsSet() || (!defaultAsset.empty() && asset->path == defaultAsset)
-							|| asset->path == Material::DefaultFilepath)
+							|| asset->path == Material::s_DefaultFilepath)
 							return;
 						if (field.Has(FieldFlags::MainAsset))
 						{
@@ -691,12 +691,12 @@ namespace Reflection
 					name.remove_prefix(1);
 				while (!name.empty() && std::isspace((unsigned char)name.back()))
 					name.remove_suffix(1);
-				for (int i = 0; i < CollisionLayers::MaxLayers; ++i)
+				for (int i = 0; i < CollisionLayers::s_MaxLayers; ++i)
 				{
 					if (!names[i].empty() && names[i] == name)
 						return i;
 				}
-				for (int i = 0; i < CollisionLayers::MaxLayers; ++i)
+				for (int i = 0; i < CollisionLayers::s_MaxLayers; ++i)
 				{
 					if (names[i].empty() && name == "Layer " + std::to_string(i))
 						return i;

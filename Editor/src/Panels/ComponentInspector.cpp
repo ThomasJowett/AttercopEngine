@@ -138,7 +138,7 @@ namespace
 	// A number's format, or a dash while it's mixed and not being edited
 	const char* NumberFormat(const char* label, bool mixed, const char* format)
 	{
-		return mixed && ImGui::GetActiveID() != ImGui::GetID(label) ? ComponentInspector::MixedText : format;
+		return mixed && ImGui::GetActiveID() != ImGui::GetID(label) ? ComponentInspector::s_MixedText : format;
 	}
 
 	// After a pause, so passing over fields doesn't flash them
@@ -156,9 +156,9 @@ namespace
 	bool LayerEdit(const char* label, uint16_t& layer, bool mixed)
 	{
 		bool changed = false;
-		if (ImGui::BeginCombo(label, mixed ? ComponentInspector::MixedText : CollisionLayers::GetLayerName(layer).c_str()))
+		if (ImGui::BeginCombo(label, mixed ? ComponentInspector::s_MixedText : CollisionLayers::GetLayerName(layer).c_str()))
 		{
-			for (int i = 0; i < CollisionLayers::MaxLayers; ++i)
+			for (int i = 0; i < CollisionLayers::s_MaxLayers; ++i)
 			{
 				if (!CollisionLayers::IsNamed(i))
 					continue;
@@ -177,7 +177,7 @@ namespace
 	bool MaskEdit(const char* label, uint16_t& mask, bool mixed)
 	{
 		uint16_t namedBits = 0;
-		for (int i = 0; i < CollisionLayers::MaxLayers; ++i)
+		for (int i = 0; i < CollisionLayers::s_MaxLayers; ++i)
 		{
 			if (CollisionLayers::IsNamed(i))
 				namedBits |= (uint16_t)(1 << i);
@@ -185,7 +185,7 @@ namespace
 
 		std::string preview;
 		if (mixed)
-			preview = ComponentInspector::MixedText;
+			preview = ComponentInspector::s_MixedText;
 		else if ((mask & namedBits) == namedBits)
 			preview = "Everything";
 		else if ((mask & namedBits) == 0)
@@ -201,7 +201,7 @@ namespace
 		{
 			if (ImGui::Button("Everything"))
 			{
-				mask = CollisionLayers::Everything;
+				mask = CollisionLayers::s_Everything;
 				changed = true;
 			}
 			ImGui::SameLine();
@@ -210,7 +210,7 @@ namespace
 				mask = 0;
 				changed = true;
 			}
-			for (int i = 0; i < CollisionLayers::MaxLayers; ++i)
+			for (int i = 0; i < CollisionLayers::s_MaxLayers; ++i)
 			{
 				if (!CollisionLayers::IsNamed(i))
 					continue;
@@ -234,7 +234,7 @@ namespace
 		const bool isDefault = !asset.IsSet() || (defaultAsset && asset.path == defaultAsset->GetFilepath());
 
 		ImGui::TextUnformatted(label);
-		std::string preview = mixed ? ComponentInspector::MixedText
+		std::string preview = mixed ? ComponentInspector::s_MixedText
 			: isDefault ? (defaultAsset ? "Default" : "None") : asset.path.filename().string();
 		// A path held without a loaded asset is missing when its file is
 		std::filesystem::path missingPath;
@@ -603,7 +603,7 @@ std::optional<ComponentInspector::Edit> ComponentInspector::DrawWidget(const Fie
 		if (field.choices)
 		{
 			std::optional<Edit> chosen;
-			if (ImGui::BeginCombo(label, mixed ? MixedText : text.c_str()))
+			if (ImGui::BeginCombo(label, mixed ? s_MixedText : text.c_str()))
 			{
 				for (const std::string& choice : field.choices(component))
 				{
@@ -614,7 +614,7 @@ std::optional<ComponentInspector::Edit> ComponentInspector::DrawWidget(const Fie
 			}
 			return chosen;
 		}
-		if (InputString(label, text, field.Has(FieldFlags::AsText), mixed ? MixedText : nullptr))
+		if (InputString(label, text, field.Has(FieldFlags::AsText), mixed ? s_MixedText : nullptr))
 			return Edit{ text };
 		return std::nullopt;
 	}
@@ -706,7 +706,7 @@ std::optional<ComponentInspector::Edit> ComponentInspector::DrawWidget(const Fie
 	{
 		const EnumValue current = value.As<EnumValue>();
 		const char* currentName = current.type->NameOf(current.value);
-		const std::string preview = mixed ? MixedText : currentName ? SplitWords(currentName) : "";
+		const std::string preview = mixed ? s_MixedText : currentName ? SplitWords(currentName) : "";
 		std::optional<Edit> chosen;
 		if (ImGui::BeginCombo(label, preview.c_str()))
 		{
@@ -766,7 +766,7 @@ std::optional<ComponentInspector::Edit> ComponentInspector::DrawWidget(const Fie
 		if (mixed)
 		{
 			ImGui::SameLine();
-			ImGui::TextDisabled("%s", MixedText);
+			ImGui::TextDisabled("%s", s_MixedText);
 			ImGui::Tooltip("Differs between the entities; editing it sets this list, the active entity's, on all of them");
 		}
 		if (open)
@@ -820,7 +820,7 @@ std::optional<ComponentInspector::Edit> ComponentInspector::DrawEntityPicker(con
 	std::optional<Edit> edit;
 	Entity target = reference.Resolve(scene);
 	const bool missing = !mixed && reference.IsSet() && !target;
-	const std::string preview = mixed ? MixedText : !reference.IsSet() ? "None" : target ? target.GetName() : "Missing";
+	const std::string preview = mixed ? s_MixedText : !reference.IsSet() ? "None" : target ? target.GetName() : "Missing";
 
 	ImGui::TextUnformatted(field.label.c_str());
 	const ImGuiStyle& style = ImGui::GetStyle();

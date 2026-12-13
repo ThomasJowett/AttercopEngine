@@ -25,8 +25,8 @@ public:
 
 	static SignalBus& GetSignalBus() { return s_SignalBus; }
 
-	// While running, a script that takes longer than WatchdogSeconds is stopped with a Lua error
-	static constexpr int WatchdogSeconds = 5;
+	// While running, a script that takes longer than s_WatchdogSeconds is stopped with a Lua error
+	static constexpr int s_WatchdogSeconds = 5;
 	static void StartWatchdog();
 	static void StopWatchdog();
 

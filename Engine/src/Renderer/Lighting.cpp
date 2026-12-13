@@ -79,8 +79,8 @@ namespace Lighting
 			choice.drawn.push_back(index);
 
 		choice.inView = choice.drawn.size();
-		if (choice.drawn.size() > k_MaxLights)
-			choice.drawn.resize(k_MaxLights);
+		if (choice.drawn.size() > maxLights)
+			choice.drawn.resize(maxLights);
 		return choice;
 	}
 
@@ -103,7 +103,7 @@ namespace Lighting
 
 		for (size_t index : chosen)
 		{
-			if ((size_t)buffer.lightCount >= k_MaxLights)
+			if ((size_t)buffer.lightCount >= maxLights)
 				break;
 			const SceneLight& light = lights[index];
 			GpuLight& gpu = buffer.lights[buffer.lightCount++];

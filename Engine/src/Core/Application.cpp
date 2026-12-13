@@ -293,7 +293,7 @@ Window* Application::CreateDesktopWindowImpl(const WindowProps& props)
 }
 
 int Application::TakeFixedSteps(double& accumulator, double frameTime, double interval) {
-	accumulator += std::min(frameTime, interval * k_MaxFixedStepsPerFrame);
+	accumulator += std::min(frameTime, interval * s_MaxFixedStepsPerFrame);
 	int steps = 0;
 	while (accumulator >= interval)
 	{
@@ -619,7 +619,7 @@ uint32_t Application::GetGameViewportWidth()
 	Application& app = Get();
 	if (app.m_HasGameViewportOverride)
 		return app.m_GameViewportWidth;
-	return app.m_Window ? app.m_Window->GetWidth() : HeadlessViewportWidth;
+	return app.m_Window ? app.m_Window->GetWidth() : s_HeadlessViewportWidth;
 }
 
 uint32_t Application::GetGameViewportHeight()
@@ -627,7 +627,7 @@ uint32_t Application::GetGameViewportHeight()
 	Application& app = Get();
 	if (app.m_HasGameViewportOverride)
 		return app.m_GameViewportHeight;
-	return app.m_Window ? app.m_Window->GetHeight() : HeadlessViewportHeight;
+	return app.m_Window ? app.m_Window->GetHeight() : s_HeadlessViewportHeight;
 }
 
 /* ------------------------------------------------------------------------------------------------------------------ */

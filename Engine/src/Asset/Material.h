@@ -68,7 +68,7 @@ public:
 
 	static Ref<Material> GetDefaultMaterial();
 	// The default material's path in scenes and meshes; it has no file
-	static constexpr const char* DefaultFilepath = "DefaultMaterial";
+	static constexpr const char* s_DefaultFilepath = "DefaultMaterial";
 
 	// The missing-texture checker, for placeholders such as a mesh that failed to load
 	static Ref<Material> GetMissingMaterial();

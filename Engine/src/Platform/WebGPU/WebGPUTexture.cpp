@@ -395,12 +395,12 @@ int WebGPUTexture2D::ReadPixel(uint32_t x, uint32_t y)
 	auto device = m_WebGPUContext->GetWebGPUDevice();
 	auto queue = m_WebGPUContext->GetQueue();
 
-	static constexpr uint32_t bufferSize = 256; // WebGPU requires bytesPerRow to be a multiple of 256 bytes
+	static constexpr uint32_t s_BufferSize = 256; // WebGPU requires bytesPerRow to be a multiple of 256 bytes
 
 	if (!m_ReadbackBufferCreated)
 	{
 		wgpu::BufferDescriptor bufferDesc = {};
-		bufferDesc.size = bufferSize;
+		bufferDesc.size = s_BufferSize;
 		bufferDesc.usage = wgpu::BufferUsage::CopyDst | wgpu::BufferUsage::MapRead;
 		m_ReadbackBuffer = device.createBuffer(bufferDesc);
 		m_ReadbackBufferCreated = true;
@@ -412,7 +412,7 @@ int WebGPUTexture2D::ReadPixel(uint32_t x, uint32_t y)
 
 	wgpu::ImageCopyBuffer dst{};
 	dst.buffer = m_ReadbackBuffer;
-	dst.layout.bytesPerRow = bufferSize;
+	dst.layout.bytesPerRow = s_BufferSize;
 	dst.layout.rowsPerImage = 1;
 
 	wgpu::Extent3D size{ 1, 1, 1 };
@@ -433,7 +433,7 @@ int WebGPUTexture2D::ReadPixel(uint32_t x, uint32_t y)
 	// The returned handle must outlive the async operation - mapAsync's C callback fires through a raw
 	// pointer into it, so discarding the return value here leaves that pointer dangling (this was the
 	// cause of the crash-on-click: the callback closure was destroyed before wgpu ever invoked it).
-	m_ReadPixelCallbackHandle = m_ReadbackBuffer.mapAsync(wgpu::MapMode::Read, 0, bufferSize,
+	m_ReadPixelCallbackHandle = m_ReadbackBuffer.mapAsync(wgpu::MapMode::Read, 0, s_BufferSize,
 		[weakSelf](wgpu::BufferMapAsyncStatus status)
 		{
 			Ref<WebGPUTexture2D> self = weakSelf.lock();
@@ -442,7 +442,7 @@ int WebGPUTexture2D::ReadPixel(uint32_t x, uint32_t y)
 
 			if (status == wgpu::BufferMapAsyncStatus::Success)
 			{
-				const uint8_t* data = static_cast<const uint8_t*>(self->m_ReadbackBuffer.getConstMappedRange(0, bufferSize));
+				const uint8_t* data = static_cast<const uint8_t*>(self->m_ReadbackBuffer.getConstMappedRange(0, s_BufferSize));
 				if (data)
 					self->m_LastReadPixelValue = *reinterpret_cast<const int32_t*>(data);
 				self->m_ReadbackBuffer.unmap();

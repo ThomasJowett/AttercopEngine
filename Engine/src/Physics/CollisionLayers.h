@@ -10,13 +10,13 @@
 class CollisionLayers
 {
 public:
-	static constexpr int MaxLayers = 16;
-	static constexpr uint16_t DefaultLayer = 0x0001;
-	static constexpr uint16_t Everything = 0xFFFF;
+	static constexpr int s_MaxLayers = 16;
+	static constexpr uint16_t s_DefaultLayer = 0x0001;
+	static constexpr uint16_t s_Everything = 0xFFFF;
 
-	using Names = std::array<std::string, MaxLayers>;
+	using Names = std::array<std::string, s_MaxLayers>;
 
-	static const char* FilePath;
+	static const char* s_FilePath;
 
 	static Names DefaultNames();
 

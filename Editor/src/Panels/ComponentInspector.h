@@ -35,7 +35,7 @@ public:
 	enum class Support { OneEntity, ManyEntities };
 
 	// Shown for a value that differs between the entities
-	static constexpr const char* MixedText = "--";
+	static constexpr const char* s_MixedText = "--";
 
 	explicit ComponentInspector(SceneHistory* history);
 

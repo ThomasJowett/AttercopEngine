@@ -31,13 +31,13 @@ static void WatchdogHook(lua_State* L, lua_Debug*)
 	if (!s_WatchdogActive || std::chrono::steady_clock::now() < s_WatchdogDeadline)
 		return;
 	// Fresh budget for the scripts still to run this update
-	s_WatchdogDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(LuaManager::WatchdogSeconds);
-	luaL_error(L, "script ran for more than %d seconds and was stopped (infinite loop?)", LuaManager::WatchdogSeconds);
+	s_WatchdogDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(LuaManager::s_WatchdogSeconds);
+	luaL_error(L, "script ran for more than %d seconds and was stopped (infinite loop?)", LuaManager::s_WatchdogSeconds);
 }
 
 void LuaManager::StartWatchdog()
 {
-	s_WatchdogDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(WatchdogSeconds);
+	s_WatchdogDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(s_WatchdogSeconds);
 	s_WatchdogActive = true;
 }
 
@@ -51,9 +51,9 @@ std::vector<LuaApiEntry> LuaManager::s_Identifiers = {
 	{ "CurrentScene", "The currently loaded Scene", LuaApiEntry::Kind::Global, "", "Scene" }
 };
 
-static constexpr int k_ModuleNotFound = -1;
+static constexpr int s_ModuleNotFound = -1;
 
-// Pushes the module's chunk, or an error or "not found" message; returns the load status or k_ModuleNotFound
+// Pushes the module's chunk, or an error or "not found" message; returns the load status or s_ModuleNotFound
 static int LoadModule(lua_State* L)
 {
 	PROFILE_FUNCTION();
@@ -89,7 +89,7 @@ static int LoadModule(lua_State* L)
 	}
 
 	sol::stack::push(L, "\n\tno file '" + name + "' in the project folder or asset bundle");
-	return k_ModuleNotFound;
+	return s_ModuleNotFound;
 }
 
 // package.searchers entry for require("Scripts/Module"), from the project folder or the asset bundle
@@ -97,7 +97,7 @@ int LoadFileRequire(lua_State* L)
 {
 	// No C++ objects here: lua_error longjmps past this frame
 	int status = LoadModule(L);
-	if (status == LUA_OK || status == k_ModuleNotFound)
+	if (status == LUA_OK || status == s_ModuleNotFound)
 		return 1;
 	return lua_error(L);
 }

@@ -281,13 +281,13 @@ bool ContentExplorerPanel::Rename()
 	{
 		m_RenameInputBuffer[i] = nameToEdit[i];
 	}
-	static bool hasFocus = false;
-	static bool once = false;
+	static bool s_HasFocus = false;
+	static bool s_FocusedOnce = false;
 
-	if (!hasFocus)
+	if (!s_HasFocus)
 	{
 		ImGui::SetKeyboardFocusHere();
-		hasFocus = true;
+		s_HasFocus = true;
 	}
 
 	bool confirmed = ImGui::InputText("##RenameBox", m_RenameInputBuffer, sizeof(m_RenameInputBuffer),
@@ -312,22 +312,22 @@ bool ContentExplorerPanel::Rename()
 
 		ImGui::CloseCurrentPopup();
 		m_Renaming = false;
-		hasFocus = false;
-		once = false;
+		s_HasFocus = false;
+		s_FocusedOnce = false;
 		return true;
 	}
 
 	if (!inputActive)
 	{
-		if (once)
+		if (s_FocusedOnce)
 		{
 			ImGui::CloseCurrentPopup();
 			m_Renaming = false;
-			hasFocus = false;
-			once = false;
+			s_HasFocus = false;
+			s_FocusedOnce = false;
 			return false;
 		}
-		once = true;
+		s_FocusedOnce = true;
 	}
 	return false;
 }
@@ -976,13 +976,13 @@ void ContentExplorerPanel::OnImGuiRender()
 	}
 
 	static std::string filter(m_TextFilter->InputBuf);
-	static FileType typeFilter = m_TypeFilter;
+	static FileType s_TypeFilter = m_TypeFilter;
 
-	if (filter != m_TextFilter->InputBuf || typeFilter != m_TypeFilter)
+	if (filter != m_TextFilter->InputBuf || s_TypeFilter != m_TypeFilter)
 	{
 		m_ForceRescan = true;
 		filter = m_TextFilter->InputBuf;
-		typeFilter = m_TypeFilter;
+		s_TypeFilter = m_TypeFilter;
 	}
 
 	if (m_ForceRescan)
@@ -1212,11 +1212,11 @@ void ContentExplorerPanel::OnImGuiRender()
 		if (ImGui::IsItemActive())
 			editLocationButtonDown = true;
 
-		static bool editLocationShouldHaveFocus = false;
-		if (m_EditLocationCheckButtonPressed != editLocationShouldHaveFocus)
+		static bool s_EditLocationShouldHaveFocus = false;
+		if (m_EditLocationCheckButtonPressed != s_EditLocationShouldHaveFocus)
 		{
-			editLocationShouldHaveFocus = !editLocationShouldHaveFocus;
-			if (editLocationShouldHaveFocus)
+			s_EditLocationShouldHaveFocus = !s_EditLocationShouldHaveFocus;
+			if (s_EditLocationShouldHaveFocus)
 				ImGui::SetKeyboardFocusHere();
 		}
 
@@ -1230,16 +1230,16 @@ void ContentExplorerPanel::OnImGuiRender()
 			editlocationInputTextReturnPressed = ImGui::InputText("##EditLocationInputText", m_CurrentPathInputBuffer, sizeof(m_CurrentPathInputBuffer),
 				ImGuiInputTextFlags_AutoSelectAll | ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CharsNoBlank);
 
-			static bool once = false;
-			if (!ImGui::IsItemActive() && editLocationShouldHaveFocus)
+			static bool s_EditLocationOnce = false;
+			if (!ImGui::IsItemActive() && s_EditLocationShouldHaveFocus)
 			{
-				editlocationInputTextReturnPressed = once;
-				once = true;
+				editlocationInputTextReturnPressed = s_EditLocationOnce;
+				s_EditLocationOnce = true;
 			}
 
 			if (editlocationInputTextReturnPressed)
 			{
-				once = false;
+				s_EditLocationOnce = false;
 				try
 				{
 					if (std::filesystem::exists(m_CurrentPathInputBuffer))
@@ -1397,8 +1397,8 @@ void ContentExplorerPanel::OnImGuiRender()
 		{
 			m_TotalNumBrowsingEntries = (uint32_t)(m_Dirs.size() + m_Files.size());
 
-			static int id;
-			ImGui::PushID(&id);
+			static int s_NextId;
+			ImGui::PushID(&s_NextId);
 
 			switch (m_ZoomLevel)
 			{
@@ -1604,7 +1604,7 @@ void ContentExplorerPanel::OnImGuiRender()
 
 						std::string buttonId = ICON_FA_FOLDER_OPEN "##dir" + std::to_string(i);
 
-						ImGui::PushFont(Fonts::Icons);
+						ImGui::PushFont(Fonts::s_Icons);
 						if (ImGui::Button(buttonId.c_str(), {thumbnailSize, thumbnailSize}))
 						{
 							if (!ImGui::GetIO().KeyCtrl)
@@ -1649,7 +1649,7 @@ void ContentExplorerPanel::OnImGuiRender()
 
 						ImGui::BeginGroup();
 						ImGui::PushID((int)i);
-						ImGui::PushFont(Fonts::Icons);
+						ImGui::PushFont(Fonts::s_Icons);
 
 						// only request thumbnails for images that are on screen, show the file icon until loaded
 						const ThumbnailCache::Thumbnail* thumbnail = nullptr;

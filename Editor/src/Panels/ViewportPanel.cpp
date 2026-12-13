@@ -510,7 +510,7 @@ std::string ViewportPanel::GetWindowName()
 	const std::filesystem::path& scenePath = SceneManager::CurrentScene()->GetFilepath();
 	if (!scenePath.empty())
 		name += " | " + scenePath.stem().string();
-	return name + k_WindowId;
+	return name + s_WindowId;
 }
 
 void ViewportPanel::KeepOldLayoutPlace()
@@ -520,7 +520,7 @@ void ViewportPanel::KeepOldLayoutPlace()
 	m_CheckedOldLayout = true;
 
 	// Takes the dock that a saved layout gives the old title, when the new ID has no settings yet
-	if (ImGui::FindWindowByID(ImHashStr(k_WindowId)) || ImGui::FindWindowSettingsByID(ImHashStr(k_WindowId)))
+	if (ImGui::FindWindowByID(ImHashStr(s_WindowId)) || ImGui::FindWindowSettingsByID(ImHashStr(s_WindowId)))
 		return;
 	ImGuiWindowSettings* oldSettings = ImGui::FindWindowSettingsByID(ImHashStr(ICON_FA_BORDER_ALL" Viewport"));
 	if (oldSettings && oldSettings->DockId)

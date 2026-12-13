@@ -26,8 +26,8 @@ struct CapsuleCollider2DComponent
 	float height = 2.0f;
 
 	bool isTrigger = false;
-	uint16_t layer = CollisionLayers::DefaultLayer;
-	uint16_t mask = CollisionLayers::Everything;
+	uint16_t layer = CollisionLayers::s_DefaultLayer;
+	uint16_t mask = CollisionLayers::s_Everything;
 
 	Ref<PhysicsMaterial> physicsMaterial;
 

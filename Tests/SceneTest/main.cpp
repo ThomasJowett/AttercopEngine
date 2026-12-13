@@ -87,7 +87,7 @@ static int RunProjectUpgrade(const std::filesystem::path& project)
 	}
 
 	// As the Editor does before upgrading, so steps can read the layer names
-	CollisionLayers::LoadNames(Application::GetOpenDocumentDirectory() / CollisionLayers::FilePath);
+	CollisionLayers::LoadNames(Application::GetOpenDocumentDirectory() / CollisionLayers::s_FilePath);
 
 	// Whatever engine last upgraded it, so a format changed between releases is applied too
 	Migration::ProjectReport report = Migration::UpgradeProject(project, Migration::Steps(), Migration::Sweep::Always);
@@ -265,7 +265,7 @@ int main(int argc, char* argv[])
 
 	std::filesystem::path projectDirectory = Application::GetOpenDocumentDirectory();
 	InputActionSystem::LoadMappings(projectDirectory / InputMappings::FilePath);
-	CollisionLayers::LoadNames(projectDirectory / CollisionLayers::FilePath);
+	CollisionLayers::LoadNames(projectDirectory / CollisionLayers::s_FilePath);
 
 	// SceneTestLayer draws the scene itself
 	app->GetLayerStack().PushLayer(CreateRef<SceneLayer>());

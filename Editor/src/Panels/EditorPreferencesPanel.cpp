@@ -28,7 +28,7 @@ EditorPreferencesPanel::EditorPreferencesPanel(bool* show)
 {
 	m_VSnyc = Settings::GetBool("Display", "V-Sync");
 
-	Settings::SetDefaultValue("Editor", "Theme", EditorStyles::DefaultTheme);
+	Settings::SetDefaultValue("Editor", "Theme", EditorStyles::s_DefaultTheme);
 	Settings::SetDefaultBool("Editor", "Lock_Cursor_When_Looking", false);
 	Settings::SetDefaultBool("Editor", "Pause_On_Script_Error", true);
 
@@ -268,23 +268,23 @@ void EditorPreferencesPanel::ShowStyleEditor()
 
 		if (ImGui::BeginTabItem("Colours"))
 		{
-			static ImGuiTextFilter filter;
-			filter.Draw("Filter colours", ImGui::GetFontSize() * 16);
+			static ImGuiTextFilter s_StyleFilter;
+			s_StyleFilter.Draw("Filter colours", ImGui::GetFontSize() * 16);
 
-			static ImGuiColorEditFlags alpha_flags = 0;
-			if (ImGui::RadioButton("Opaque", alpha_flags == ImGuiColorEditFlags_None)) { alpha_flags = ImGuiColorEditFlags_None; } ImGui::SameLine();
-			if (ImGui::RadioButton("Alpha", alpha_flags == ImGuiColorEditFlags_AlphaPreview)) { alpha_flags = ImGuiColorEditFlags_AlphaPreview; } ImGui::SameLine();
-			if (ImGui::RadioButton("Both", alpha_flags == ImGuiColorEditFlags_AlphaPreviewHalf)) { alpha_flags = ImGuiColorEditFlags_AlphaPreviewHalf; }
+			static ImGuiColorEditFlags s_AlphaFlags = 0;
+			if (ImGui::RadioButton("Opaque", s_AlphaFlags == ImGuiColorEditFlags_None)) { s_AlphaFlags = ImGuiColorEditFlags_None; } ImGui::SameLine();
+			if (ImGui::RadioButton("Alpha", s_AlphaFlags == ImGuiColorEditFlags_AlphaPreview)) { s_AlphaFlags = ImGuiColorEditFlags_AlphaPreview; } ImGui::SameLine();
+			if (ImGui::RadioButton("Both", s_AlphaFlags == ImGuiColorEditFlags_AlphaPreviewHalf)) { s_AlphaFlags = ImGuiColorEditFlags_AlphaPreviewHalf; }
 
 			ImGui::BeginChild("##colours", ImVec2(0, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_AlwaysVerticalScrollbar | ImGuiWindowFlags_AlwaysHorizontalScrollbar);
 			ImGui::PushItemWidth(-160);
 			for (int i = 0; i < ImGuiCol_COUNT; i++)
 			{
 				const char* name = ImGui::GetStyleColorName(i);
-				if (!filter.PassFilter(name))
+				if (!s_StyleFilter.PassFilter(name))
 					continue;
 				ImGui::PushID(i);
-				ImGui::ColorEdit4("##colour", (float*)&style.Colors[i], ImGuiColorEditFlags_AlphaBar | alpha_flags);
+				ImGui::ColorEdit4("##colour", (float*)&style.Colors[i], ImGuiColorEditFlags_AlphaBar | s_AlphaFlags);
 				//if (memcmp(&style.Colors[i], &ref->Colours[i], sizeof(ImVec4)) != 0)
 				//{
 				//	// Tips: in a real user application, you may want to merge and use an icon font into the main font,
@@ -333,9 +333,9 @@ void EditorPreferencesPanel::ShowStyleEditor()
 			//    "However, the _correct_ way of scaling your UI is currently to reload your font at the designed size, "
 			//    "rebuild the font atlas, and call style.ScaleAllSizes() on a reference ImGuiStyle structure.\n"
 			//    "Using those settings here will give you poor quality results.");
-			static float window_scale = 1.0f;
-			if (ImGui::DragFloat("window scale", &window_scale, 0.005f, MIN_SCALE, MAX_SCALE, "%.2f"))       // Scale only this window
-				ImGui::SetWindowFontScale(std::max(window_scale, MIN_SCALE));
+			static float s_WindowScale = 1.0f;
+			if (ImGui::DragFloat("window scale", &s_WindowScale, 0.005f, MIN_SCALE, MAX_SCALE, "%.2f"))       // Scale only this window
+				ImGui::SetWindowFontScale(std::max(s_WindowScale, MIN_SCALE));
 			if (ImGui::DragFloat("global scale", &io.FontGlobalScale, 0.005f, MIN_SCALE, MAX_SCALE, "%.2f")) // Scale everything
 				io.FontGlobalScale = std::max(io.FontGlobalScale, MIN_SCALE);
 			ImGui::PopItemWidth();

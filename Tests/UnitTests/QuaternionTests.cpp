@@ -11,7 +11,7 @@
 
 namespace QuaternionTestHelpers
 {
-	const float k_QuarterTurn = 1.5707963f;
+	const float quarterTurnRadians = 1.5707963f;
 
 	void CheckSameVector(const Vector3f& a, const Vector3f& b)
 	{
@@ -68,10 +68,10 @@ using namespace QuaternionTestHelpers;
 
 TEST_CASE("An axis and angle rotation turns vectors the right way round")
 {
-	Quaternion aboutZ(Vector3f(0.0f, 0.0f, 1.0f), k_QuarterTurn);
+	Quaternion aboutZ(Vector3f(0.0f, 0.0f, 1.0f), quarterTurnRadians);
 	CheckSameVector(Rotate(aboutZ, Vector3f(1.0f, 0.0f, 0.0f)), Vector3f(0.0f, 1.0f, 0.0f));
 
-	Quaternion aboutX(Vector3f(2.0f, 0.0f, 0.0f), k_QuarterTurn);	// the axis needn't be unit length
+	Quaternion aboutX(Vector3f(2.0f, 0.0f, 0.0f), quarterTurnRadians);	// the axis needn't be unit length
 	CheckSameVector(Rotate(aboutX, Vector3f(0.0f, 1.0f, 0.0f)), Vector3f(0.0f, 0.0f, 1.0f));
 }
 
@@ -84,16 +84,16 @@ TEST_CASE("Rotating a vector by a quaternion matches its rotation matrix")
 
 TEST_CASE("Multiplying quaternions applies the right-hand one first")
 {
-	Quaternion a(Vector3f(0.0f, 0.0f, 1.0f), k_QuarterTurn);
-	Quaternion b(Vector3f(1.0f, 0.0f, 0.0f), k_QuarterTurn);
+	Quaternion a(Vector3f(0.0f, 0.0f, 1.0f), quarterTurnRadians);
+	Quaternion b(Vector3f(1.0f, 0.0f, 0.0f), quarterTurnRadians);
 	Vector3f v(0.0f, 1.0f, 0.0f);
 	CheckSameVector(Rotate(a * b, v), Rotate(a, Rotate(b, v)));
 }
 
 TEST_CASE("Multiplying works on const quaternions")
 {
-	const Quaternion a(Vector3f(0.0f, 0.0f, 1.0f), k_QuarterTurn);
-	const Quaternion b(Vector3f(1.0f, 0.0f, 0.0f), k_QuarterTurn);
+	const Quaternion a(Vector3f(0.0f, 0.0f, 1.0f), quarterTurnRadians);
+	const Quaternion b(Vector3f(1.0f, 0.0f, 0.0f), quarterTurnRadians);
 	const Quaternion product = a * b;
 	Vector3f v(0.0f, 1.0f, 0.0f);
 	CheckSameVector(product * v, a * (b * v));
@@ -103,11 +103,11 @@ TEST_CASE("Multiplying works on const quaternions")
 TEST_CASE("Slerp goes from the first rotation to the second at a steady rate")
 {
 	Quaternion start(Vector3f(0.0f, 0.0f, 1.0f), 0.0f);
-	Quaternion end(Vector3f(0.0f, 0.0f, 1.0f), k_QuarterTurn);
+	Quaternion end(Vector3f(0.0f, 0.0f, 1.0f), quarterTurnRadians);
 	CHECK(AngleAboutZ(Quaternion::Slerp(start, end, 0.0)) == doctest::Approx(0.0f).scale(1.0f));
-	CHECK(AngleAboutZ(Quaternion::Slerp(start, end, 0.25)) == doctest::Approx(k_QuarterTurn * 0.25f));
-	CHECK(AngleAboutZ(Quaternion::Slerp(start, end, 0.5)) == doctest::Approx(k_QuarterTurn * 0.5f));
-	CHECK(AngleAboutZ(Quaternion::Slerp(start, end, 1.0)) == doctest::Approx(k_QuarterTurn));
+	CHECK(AngleAboutZ(Quaternion::Slerp(start, end, 0.25)) == doctest::Approx(quarterTurnRadians * 0.25f));
+	CHECK(AngleAboutZ(Quaternion::Slerp(start, end, 0.5)) == doctest::Approx(quarterTurnRadians * 0.5f));
+	CHECK(AngleAboutZ(Quaternion::Slerp(start, end, 1.0)) == doctest::Approx(quarterTurnRadians));
 	CHECK(Length(Quaternion::Slerp(start, end, 0.3)) == doctest::Approx(1.0f));
 }
 
@@ -139,9 +139,9 @@ TEST_CASE("Slerp between very close rotations interpolates by t")
 TEST_CASE("Slerp takes the shorter way round")
 {
 	Quaternion start(Vector3f(0.0f, 0.0f, 1.0f), 0.0f);
-	Quaternion end(Vector3f(0.0f, 0.0f, 1.0f), k_QuarterTurn);
+	Quaternion end(Vector3f(0.0f, 0.0f, 1.0f), quarterTurnRadians);
 	Quaternion negatedEnd(-end.r, -end.i, -end.j, -end.k);
-	CHECK(AngleAboutZ(Quaternion::Slerp(start, negatedEnd, 0.5)) == doctest::Approx(k_QuarterTurn * 0.5f));
+	CHECK(AngleAboutZ(Quaternion::Slerp(start, negatedEnd, 0.5)) == doctest::Approx(quarterTurnRadians * 0.5f));
 
 	// 350 degrees apart one way is 10 the other
 	Quaternion farEnd(Vector3f(0.0f, 0.0f, 1.0f), (float)DegToRad(350.0));
@@ -151,14 +151,14 @@ TEST_CASE("Slerp takes the shorter way round")
 TEST_CASE("Nlerp reaches both ends, stays unit length and takes the shorter way round")
 {
 	Quaternion start(Vector3f(0.0f, 0.0f, 1.0f), 0.0f);
-	Quaternion end(Vector3f(0.0f, 0.0f, 1.0f), k_QuarterTurn);
+	Quaternion end(Vector3f(0.0f, 0.0f, 1.0f), quarterTurnRadians);
 	CHECK(AngleAboutZ(Quaternion::Nlerp(start, end, 0.0f)) == doctest::Approx(0.0f).scale(1.0f));
-	CHECK(AngleAboutZ(Quaternion::Nlerp(start, end, 1.0f)) == doctest::Approx(k_QuarterTurn));
-	CHECK(AngleAboutZ(Quaternion::Nlerp(start, end, 0.5f)) == doctest::Approx(k_QuarterTurn * 0.5f));
+	CHECK(AngleAboutZ(Quaternion::Nlerp(start, end, 1.0f)) == doctest::Approx(quarterTurnRadians));
+	CHECK(AngleAboutZ(Quaternion::Nlerp(start, end, 0.5f)) == doctest::Approx(quarterTurnRadians * 0.5f));
 	CHECK(Length(Quaternion::Nlerp(start, end, 0.3f)) == doctest::Approx(1.0f));
 
 	Quaternion negatedEnd(-end.r, -end.i, -end.j, -end.k);
-	CHECK(AngleAboutZ(Quaternion::Nlerp(start, negatedEnd, 0.5f)) == doctest::Approx(k_QuarterTurn * 0.5f));
+	CHECK(AngleAboutZ(Quaternion::Nlerp(start, negatedEnd, 0.5f)) == doctest::Approx(quarterTurnRadians * 0.5f));
 }
 
 TEST_CASE("EulerAnglesNear gives back the Euler angles a quaternion was made from, away from gimbal lock")
@@ -180,9 +180,9 @@ TEST_CASE("EulerAnglesNear gives the same rotation for any angles, pitch exactly
 	std::vector<Vector3f> angles;
 	for (int i = 0; i < 200; i++)
 		angles.push_back(RandomAngles(random, 3.1f));
-	angles.push_back(Vector3f(0.3f, k_QuarterTurn, 0.2f));
-	angles.push_back(Vector3f(-1.0f, -k_QuarterTurn, 2.5f));
-	angles.push_back(Vector3f(0.0f, k_QuarterTurn, 0.0f));
+	angles.push_back(Vector3f(0.3f, quarterTurnRadians, 0.2f));
+	angles.push_back(Vector3f(-1.0f, -quarterTurnRadians, 2.5f));
+	angles.push_back(Vector3f(0.0f, quarterTurnRadians, 0.0f));
 
 	for (const Vector3f& euler : angles)
 	{
@@ -211,7 +211,7 @@ TEST_CASE("EulerAnglesNear picks the triple nearer the reference")
 
 TEST_CASE("At gimbal lock EulerAnglesNear keeps the reference's X")
 {
-	for (float pitch : { k_QuarterTurn, -k_QuarterTurn })
+	for (float pitch : { quarterTurnRadians, -quarterTurnRadians })
 	{
 		CAPTURE(pitch);
 		Vector3f before(0.3f, pitch, 0.2f);

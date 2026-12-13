@@ -90,14 +90,14 @@ void ScriptView::OnAttach()
 		}
 
 		// The built-in identifiers mix globals with library members such as math.floor
-		static const std::unordered_set<std::string> builtInGlobals = {
+		static const std::unordered_set<std::string> s_BuiltInGlobals = {
 			"assert", "collectgarbage", "dofile", "error", "getmetatable", "ipairs", "load", "loadfile", "loadstring", "next",
 			"pairs", "pcall", "print", "rawequal", "rawget", "rawlen", "rawset", "require", "select", "setmetatable", "tonumber",
 			"tostring", "type", "unpack", "xpcall", "_G", "_VERSION", "coroutine", "debug", "io", "math", "os", "package", "string",
 			"table", "utf8", "bit32"
 		};
 		for (const auto& [name, id] : TextEditor::LanguageDefinition::Lua().mIdentifiers)
-			(builtInGlobals.count(name) ? m_LuaGlobalWords : m_LuaMemberWords).push_back({ name, id.mDeclaration });
+			(s_BuiltInGlobals.count(name) ? m_LuaGlobalWords : m_LuaMemberWords).push_back({ name, id.mDeclaration });
 		for (const std::string& keyword : lang.mKeywords)
 			if (!keyword.empty())
 				m_LuaGlobalWords.push_back({ keyword, "" });
@@ -305,7 +305,7 @@ void ScriptView::OnImGuiRender()
 			ImGui::Separator();
 		}
 
-		ImGui::PushFont(Fonts::Consolas);
+		ImGui::PushFont(Fonts::s_Consolas);
 		if (m_GoToLine > 0 && m_TextEditor.GetTotalLines() > 0)
 		{
 			int line = std::min(m_GoToLine, m_TextEditor.GetTotalLines()) - 1;

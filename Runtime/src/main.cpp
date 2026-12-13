@@ -134,7 +134,7 @@ int main(int argc, char* argv[])
 		InputActionSystem::LoadMappingsFromData(inputMappingsData);
 
 	std::vector<uint8_t> collisionLayersData;
-	if (AssetManager::GetFileData(CollisionLayers::FilePath, collisionLayersData))
+	if (AssetManager::GetFileData(CollisionLayers::s_FilePath, collisionLayersData))
 		CollisionLayers::LoadNamesFromData(collisionLayersData);
 
 	Window* window = app->CreateDesktopWindow(WindowProps(gameTitle, 1920, 1080, 100, 100));
@@ -143,7 +143,7 @@ int main(int argc, char* argv[])
 		return EXIT_FAILURE;
 
 	std::vector<uint8_t> iconData;
-	if (AssetManager::GetFileData(AssetManager::BundledIconPath, iconData))
+	if (AssetManager::GetFileData(AssetManager::s_BundledIconPath, iconData))
 		window->SetIcon(iconData);
 
 	Application::ShowImGui(false);

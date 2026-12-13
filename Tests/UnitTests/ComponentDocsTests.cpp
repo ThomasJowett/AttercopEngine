@@ -125,7 +125,7 @@ namespace ComponentDocsTests
 	}
 
 	// The sprite sheet an <Animation> example is loaded in
-	constexpr const char* k_SheetTexture = "Sprites/Sheet.png";
+	constexpr const char* sheetTexture = "Sprites/Sheet.png";
 
 	// Every asset the example names: a placeholder held in the asset manager, or for files read straight from disk an
 	// empty one written to the project. False for a file type the test doesn't know
@@ -133,7 +133,7 @@ namespace ComponentDocsTests
 		std::string& unknown)
 	{
 		if (std::strcmp(root->Name(), "Animation") == 0)
-			held.push_back(AssetManager::GetTexture(k_SheetTexture));
+			held.push_back(AssetManager::GetTexture(sheetTexture));
 
 		std::vector<const tinyxml2::XMLElement*> elements;
 		Collect(root, elements);
@@ -312,7 +312,7 @@ namespace ComponentDocsTests
 		tinyxml2::XMLElement* sheetElement = sheet.NewElement("SpriteSheet");
 		sheetElement->SetAttribute("SpriteWidth", 16);
 		sheetElement->SetAttribute("SpriteHeight", 16);
-		sheetElement->InsertNewChildElement("Texture")->SetAttribute("Filepath", k_SheetTexture);
+		sheetElement->InsertNewChildElement("Texture")->SetAttribute("Filepath", sheetTexture);
 		sheetElement->InsertEndChild(root->DeepClone(&sheet));
 		sheet.InsertEndChild(sheetElement);
 		tinyxml2::XMLPrinter printer;

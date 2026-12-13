@@ -29,8 +29,8 @@ class Scene;
 // each value. Asset files don't exist, so assets load as placeholders that keep their path.
 namespace ComponentFixture
 {
-	inline const char* k_RootId = "1001-2002";
-	inline const char* k_ChildId = "3003-4004";
+	inline const char* rootEntityId = "1001-2002";
+	inline const char* childEntityId = "3003-4004";
 
 	inline Ref<Texture2D> Texture(const char* path) { return AssetManager::GetTexture(path); }
 
@@ -47,7 +47,7 @@ namespace ComponentFixture
 
 	inline Entity Create(Scene& scene)
 	{
-		Entity root = scene.CreateEntity(*Uuid::Parse(k_RootId), "Root");
+		Entity root = scene.CreateEntity(*Uuid::Parse(rootEntityId), "Root");
 		root.AddComponent<TransformComponent>(Vector3f(1.0f, 2.0f, 3.0f), AtRunTime(Vector3f(0.25f, 0.5f, 0.75f)), Vector3f(2.0f, 3.0f, 4.0f));
 
 		CameraComponent& camera = root.AddComponent<CameraComponent>();
@@ -247,7 +247,7 @@ namespace ComponentFixture
 
 		root.AddComponent<AudioListenerComponent>().primary = false;
 
-		Entity child = scene.CreateEntity(*Uuid::Parse(k_ChildId), "Child");
+		Entity child = scene.CreateEntity(*Uuid::Parse(childEntityId), "Child");
 		child.AddComponent<TransformComponent>(Vector3f(5.0f, 6.0f, 7.0f));
 		WeldJoint2DComponent& weld = child.AddComponent<WeldJoint2DComponent>();
 		weld.connectedEntity = EntityReference{ root.GetID() };
@@ -315,7 +315,7 @@ namespace ComponentFixture
 	{
 		REQUIRE(root);
 		CHECK(root.GetName() == "Root");
-		CHECK(root.GetID() == *Uuid::Parse(k_RootId));
+		CHECK(root.GetID() == *Uuid::Parse(rootEntityId));
 
 		REQUIRE(root.HasComponent<TransformComponent>());
 		const TransformComponent& transform = root.GetComponent<TransformComponent>();
@@ -567,7 +567,7 @@ namespace ComponentFixture
 		Entity child = root.GetChild();
 		REQUIRE(child);
 		CHECK(child.GetName() == "Child");
-		CHECK(child.GetID() == *Uuid::Parse(k_ChildId));
+		CHECK(child.GetID() == *Uuid::Parse(childEntityId));
 		CHECK(child.GetParent() == root);
 		REQUIRE(child.HasComponent<TransformComponent>());
 		CHECK(child.GetComponent<TransformComponent>().GetPosition() == Vector3f(5.0f, 6.0f, 7.0f));

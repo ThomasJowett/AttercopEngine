@@ -59,11 +59,11 @@ namespace Reflection
 
 	const char* PartName(ValueType type, int part)
 	{
-		static const char* const vectorParts[] = { "X", "Y", "Z" };
-		static const char* const colourParts[] = { "R", "G", "B", "A" };
+		static const char* const s_VectorParts[] = { "X", "Y", "Z" };
+		static const char* const s_ColourParts[] = { "R", "G", "B", "A" };
 		if (part < 0 || part >= PartCount(type))
 			return nullptr;
-		return type == ValueType::Colour ? colourParts[part] : vectorParts[part];
+		return type == ValueType::Colour ? s_ColourParts[part] : s_VectorParts[part];
 	}
 
 	const char* EnumType::NameOf(int32_t value) const
@@ -194,7 +194,7 @@ namespace Reflection
 		auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), slot);
 		if (error != std::errc() || end != digits.data() + digits.size())
 			return -1;
-		if (slot < 0 || slot >= CollisionLayers::MaxLayers || CollisionLayers::IsNamed(slot))
+		if (slot < 0 || slot >= CollisionLayers::s_MaxLayers || CollisionLayers::IsNamed(slot))
 			return -1;
 		return slot;
 	}
@@ -212,20 +212,20 @@ namespace Reflection
 		if (index < 0)
 		{
 			ENGINE_WARN("Unknown collision layer \"{0}\"{1}, using Default", std::string(text), std::string(where));
-			return CollisionLayers::DefaultLayer;
+			return CollisionLayers::s_DefaultLayer;
 		}
 		return (uint16_t)(1u << index);
 	}
 
 	std::string MaskToText(uint16_t mask)
 	{
-		if (mask == CollisionLayers::Everything)
+		if (mask == CollisionLayers::s_Everything)
 			return "Everything";
 		if (mask == 0)
 			return "Nothing";
 
 		std::string text;
-		for (int i = 0; i < CollisionLayers::MaxLayers; ++i)
+		for (int i = 0; i < CollisionLayers::s_MaxLayers; ++i)
 		{
 			if (!(mask & (1u << i)))
 				continue;
@@ -240,7 +240,7 @@ namespace Reflection
 	{
 		text = Trim(text);
 		if (text == "Everything")
-			return CollisionLayers::Everything;
+			return CollisionLayers::s_Everything;
 		if (text == "Nothing" || text.empty())
 			return 0;
 
@@ -308,8 +308,8 @@ namespace Reflection
 
 		static Registry& GetRegistry()
 		{
-			static Registry registry;
-			return registry;
+			static Registry s_Registry;
+			return s_Registry;
 		}
 
 		ComponentType& AddComponent()

@@ -21,7 +21,7 @@
 
 namespace
 {
-	constexpr int PADDING = 2;
+	constexpr int atlasPadding = 2;
 
 	struct DecodedImage
 	{
@@ -41,16 +41,16 @@ namespace
 		{
 			uint8_t* left = pixelAt(innerX, y);
 			uint8_t* right = pixelAt(innerX + innerW - 1, y);
-			for (int p = 1; p <= PADDING; p++)
+			for (int p = 1; p <= atlasPadding; p++)
 			{
 				std::memcpy(pixelAt(innerX - p, y), left, 4);
 				std::memcpy(pixelAt(innerX + innerW - 1 + p, y), right, 4);
 			}
 		}
 
-		int paddedX = innerX - PADDING;
-		int paddedW = innerW + PADDING * 2;
-		for (int p = 1; p <= PADDING; p++)
+		int paddedX = innerX - atlasPadding;
+		int paddedW = innerW + atlasPadding * 2;
+		for (int p = 1; p <= atlasPadding; p++)
 		{
 			std::memcpy(pixelAt(paddedX, innerY - p), pixelAt(paddedX, innerY), (size_t)paddedW * 4);
 			std::memcpy(pixelAt(paddedX, innerY + innerH - 1 + p), pixelAt(paddedX, innerY + innerH - 1), (size_t)paddedW * 4);
@@ -259,8 +259,8 @@ Ref<SpriteAtlas> SpriteAtlas::Build(const std::vector<std::filesystem::path>& so
 	for (size_t i = 0; i < images.size(); i++)
 	{
 		rects[i].id = (int)i;
-		rects[i].w = (stbrp_coord)(images[i].width + PADDING * 2);
-		rects[i].h = (stbrp_coord)(images[i].height + PADDING * 2);
+		rects[i].w = (stbrp_coord)(images[i].width + atlasPadding * 2);
+		rects[i].h = (stbrp_coord)(images[i].height + atlasPadding * 2);
 	}
 
 	struct PlacedRect { size_t imageIndex; uint32_t page; int x, y; };
@@ -301,8 +301,8 @@ Ref<SpriteAtlas> SpriteAtlas::Build(const std::vector<std::filesystem::path>& so
 	{
 		const DecodedImage& image = images[p.imageIndex];
 		std::vector<uint8_t>& page = pageBuffers[p.page];
-		int innerX = p.x + PADDING;
-		int innerY = p.y + PADDING;
+		int innerX = p.x + atlasPadding;
+		int innerY = p.y + atlasPadding;
 
 		for (int row = 0; row < image.height; row++)
 		{
@@ -355,8 +355,8 @@ Ref<SpriteAtlas> SpriteAtlas::Build(const std::vector<std::filesystem::path>& so
 		tinyxml2::XMLElement* pRegion = pRoot->InsertNewChildElement("Region");
 		pRegion->SetAttribute("Path", pathString.c_str());
 		pRegion->SetAttribute("Page", p.page);
-		pRegion->SetAttribute("X", p.x + PADDING);
-		pRegion->SetAttribute("Y", p.y + PADDING);
+		pRegion->SetAttribute("X", p.x + atlasPadding);
+		pRegion->SetAttribute("Y", p.y + atlasPadding);
 		pRegion->SetAttribute("W", image.width);
 		pRegion->SetAttribute("H", image.height);
 		pRegion->SetAttribute("MTime", (int64_t)image.mtime);

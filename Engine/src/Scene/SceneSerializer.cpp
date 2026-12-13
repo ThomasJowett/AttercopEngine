@@ -25,9 +25,9 @@
 namespace
 {
 	// For warnings about entities that didn't come from a file
-	const std::filesystem::path k_CopiedEntity = "a copied entity";
-	const std::filesystem::path k_PastedEntity = "the pasted entity";
-	const std::filesystem::path k_Snapshot = "the play-mode snapshot";
+	const std::filesystem::path copiedEntityPath = "a copied entity";
+	const std::filesystem::path pastedEntityPath = "the pasted entity";
+	const std::filesystem::path snapshotPath = "the play-mode snapshot";
 
 	// Components are described before the first scene is read or written, also without Application::Init
 	void EnsureRegistered()
@@ -405,7 +405,7 @@ void SceneSerializer::ReadSnapshot(Scene* scene, const tinyxml2::XMLDocument& do
 	if (const tinyxml2::XMLElement* lightingElement = pRoot->FirstChildElement("Lighting"))
 	{
 		LightingSettings lighting;
-		ReadLighting(lightingElement, lighting, k_Snapshot);
+		ReadLighting(lightingElement, lighting, snapshotPath);
 		scene->SetLighting(lighting);
 	}
 
@@ -415,7 +415,7 @@ void SceneSerializer::ReadSnapshot(Scene* scene, const tinyxml2::XMLDocument& do
 	for (const tinyxml2::XMLElement* pEntityElement = pRoot->LastChildElement("Entity"); pEntityElement;
 		pEntityElement = pEntityElement->PreviousSiblingElement("Entity"))
 	{
-		Entity root = ReadEntity(scene, pEntityElement, false, state, k_Snapshot, true);
+		Entity root = ReadEntity(scene, pEntityElement, false, state, snapshotPath, true);
 		if (nextRoot)
 			SceneGraph::MoveBefore(root, nextRoot);
 		nextRoot = root;
@@ -424,7 +424,7 @@ void SceneSerializer::ReadSnapshot(Scene* scene, const tinyxml2::XMLDocument& do
 
 Entity SceneSerializer::DeserializeEntity(Scene* scene, tinyxml2::XMLElement* pEntityElement, bool resetUuid)
 {
-	return ReadEntityTree(scene, pEntityElement, resetUuid, k_CopiedEntity);
+	return ReadEntityTree(scene, pEntityElement, resetUuid, copiedEntityPath);
 }
 
 Entity SceneSerializer::ReadEntityTree(Scene* scene, const tinyxml2::XMLElement* pEntityElement, bool resetUuid,
@@ -476,9 +476,9 @@ Entity SceneSerializer::DeserializeEntity(Scene* scene, const std::string& prefa
 	if (error == tinyxml2::XMLError::XML_SUCCESS && doc.FirstChildElement("Entity"))
 	{
 		Migration::Report report;
-		Migration::Upgrade(Migration::FileType::Scene, doc, k_PastedEntity, report);
+		Migration::Upgrade(Migration::FileType::Scene, doc, pastedEntityPath, report);
 		if (tinyxml2::XMLElement* pEntityElement = doc.FirstChildElement("Entity"))
-			return ReadEntityTree(scene, pEntityElement, resetUuid, k_PastedEntity);
+			return ReadEntityTree(scene, pEntityElement, resetUuid, pastedEntityPath);
 	}
 	return Entity();
 }
@@ -508,14 +508,14 @@ std::vector<Entity> SceneSerializer::DeserializeEntities(Scene* scene, const std
 		return roots;
 
 	Migration::Report report;
-	Migration::Upgrade(Migration::FileType::Scene, doc, k_PastedEntity, report);
+	Migration::Upgrade(Migration::FileType::Scene, doc, pastedEntityPath, report);
 	tinyxml2::XMLElement* pRoot = doc.RootElement();
 	if (!pRoot)
 		return roots;
 
 	if (single)
-		return ReadEntityTrees(scene, pRoot, false, resetUuid, k_PastedEntity);
-	return ReadEntityTrees(scene, pRoot->FirstChildElement("Entity"), true, resetUuid, k_PastedEntity);
+		return ReadEntityTrees(scene, pRoot, false, resetUuid, pastedEntityPath);
+	return ReadEntityTrees(scene, pRoot->FirstChildElement("Entity"), true, resetUuid, pastedEntityPath);
 }
 
 std::vector<Entity> SceneSerializer::CopyEntities(Scene* scene, const std::vector<Entity>& sources)
@@ -528,5 +528,5 @@ std::vector<Entity> SceneSerializer::CopyEntities(Scene* scene, const std::vecto
 	doc.InsertFirstChild(pEntitiesElement);
 	for (Entity source : sources)
 		WriteEntity(pEntitiesElement->InsertNewChildElement("Entity"), source, false);
-	return ReadEntityTrees(scene, pEntitiesElement->FirstChildElement("Entity"), true, true, k_CopiedEntity);
+	return ReadEntityTrees(scene, pEntitiesElement->FirstChildElement("Entity"), true, true, copiedEntityPath);
 }

@@ -404,7 +404,7 @@ namespace AssetReferenceUtils
 		// The default material has no file
 		bool AssetFileExists(const std::filesystem::path& path)
 		{
-			if (path == Material::DefaultFilepath)
+			if (path == Material::s_DefaultFilepath)
 				return true;
 			std::error_code error;
 			return std::filesystem::exists(Application::GetOpenDocumentDirectory() / path, error)

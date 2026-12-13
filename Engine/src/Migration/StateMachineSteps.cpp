@@ -10,7 +10,7 @@ namespace Migration
 	namespace
 	{
 		// How far below the Entry node the Any State node is placed
-		constexpr float k_AnyStateOffsetY = 120.0f;
+		constexpr float anyStateOffsetY = 120.0f;
 
 		// An empty blackboard first, and an Any State node below Entry; every <Transition> is kept as a manual one
 		bool AddBlackboardAndAnyState(tinyxml2::XMLDocument& document, Report&)
@@ -25,7 +25,7 @@ namespace Migration
 				tinyxml2::XMLElement* anyState = document.NewElement("AnyState");
 				tinyxml2::XMLElement* entry = root->FirstChildElement("Entry");
 				anyState->SetAttribute("x", entry ? entry->FloatAttribute("x") : 0.0f);
-				anyState->SetAttribute("y", (entry ? entry->FloatAttribute("y") : 0.0f) + k_AnyStateOffsetY);
+				anyState->SetAttribute("y", (entry ? entry->FloatAttribute("y") : 0.0f) + anyStateOffsetY);
 				root->InsertAfterChild(entry ? entry : root->FirstChildElement("Blackboard"), anyState);
 			}
 			return true;

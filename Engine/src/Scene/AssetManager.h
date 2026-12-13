@@ -23,7 +23,7 @@ class AssetManager
 {
 public:
 	// Where an exported game's icon is kept in its asset bundle
-	static constexpr const char* BundledIconPath = "Generated/Icon.png";
+	static constexpr const char* s_BundledIconPath = "Generated/Icon.png";
 
 	static void LoadBundle(const void* zipData, size_t zipSize)
 	{

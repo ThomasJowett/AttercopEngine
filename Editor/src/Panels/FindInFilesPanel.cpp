@@ -363,12 +363,12 @@ void FindInFilesPanel::AddResult(FileResult&& result)
 void FindInFilesPanel::DrawResults()
 {
 	// Scripts and scenes first, then the other asset types
-	static const FileType sectionOrder[] = {
+	static const FileType s_SectionOrder[] = {
 		FileType::SCRIPT, FileType::SCENE, FileType::MATERIAL, FileType::PHYSICSMATERIAL, FileType::SPRITESHEET,
 		FileType::TILESET, FileType::MESH, FileType::BEHAVIOURTREE, FileType::STATEMACHINE, FileType::IMAGE,
 		FileType::AUDIO, FileType::FONT, FileType::TEXT, FileType::UNKNOWN };
 
-	for (FileType fileType : sectionOrder)
+	for (FileType fileType : s_SectionOrder)
 	{
 		size_t count = std::count_if(m_Results.begin(), m_Results.end(),
 			[fileType](const FileResult& result) { return result.fileType == fileType; });

@@ -31,30 +31,30 @@
 std::map<std::filesystem::path, std::pair<Ref<View>, bool*>> s_AssetViewers;
 Ref<FileWatcher> s_FileWatcher = nullptr;
 
-static const char* TextExtensions[] =
+static const char* s_TextExtensions[] =
 {
   ".txt", ".ini", ".cpp", ".h", ".c", ".hlsl", ".fx",
   ".glsl", ".frag", ".vert", ".tesc", ".tese", ".geom", ".comp",
   ".json"
 };
 
-static const char* ImageExtensions[] =
+static const char* s_ImageExtensions[] =
 {
   ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".psd", ".gif", ".hdr", ".pic", ".pnm"
 };
 
-static const char* MeshExtensions[] =
+static const char* s_MeshExtensions[] =
 {
   ".staticmesh"
   //".3ds", ".blend", ".dae", ".fbx", ".obj", ".mesh", ".stl"
 };
 
-static const char* AudioExtensions[] =
+static const char* s_AudioExtensions[] =
 {
   ".mp3", ".wav", ".flac"
 };
 
-static const char* FontExtensions[] =
+static const char* s_FontExtensions[] =
 {
   ".ttf", ".otf"
 };
@@ -259,7 +259,7 @@ FileType ViewerManager::GetFileType(const std::filesystem::path& assetPath)
 
 	const char* ext = extString.c_str();
 
-	for (const char* knownExt : TextExtensions)
+	for (const char* knownExt : s_TextExtensions)
 	{
 		if (strcmp(ext, knownExt) == 0)
 		{
@@ -267,7 +267,7 @@ FileType ViewerManager::GetFileType(const std::filesystem::path& assetPath)
 		}
 	}
 
-	for (const char* knownExt : ImageExtensions)
+	for (const char* knownExt : s_ImageExtensions)
 	{
 		if (strcmp(ext, knownExt) == 0)
 		{
@@ -275,7 +275,7 @@ FileType ViewerManager::GetFileType(const std::filesystem::path& assetPath)
 		}
 	}
 
-	for (const char* knownExt : MeshExtensions)
+	for (const char* knownExt : s_MeshExtensions)
 	{
 		if (strcmp(ext, knownExt) == 0)
 		{
@@ -298,7 +298,7 @@ FileType ViewerManager::GetFileType(const std::filesystem::path& assetPath)
 		return FileType::MATERIAL;
 	}
 
-	for (const char* knownExt : AudioExtensions)
+	for (const char* knownExt : s_AudioExtensions)
 	{
 		if (strcmp(ext, knownExt) == 0)
 		{
@@ -321,7 +321,7 @@ FileType ViewerManager::GetFileType(const std::filesystem::path& assetPath)
 		return FileType::PHYSICSMATERIAL;
 	}
 
-	for (const char* knownExt : FontExtensions)
+	for (const char* knownExt : s_FontExtensions)
 	{
 		if (strcmp(ext, knownExt) == 0)
 		{
@@ -392,7 +392,7 @@ std::vector<std::string> ViewerManager::GetExtensions(FileType fileType)
 		return extensions;
 	case FileType::TEXT:
 	{
-		for (const char* ext : TextExtensions)
+		for (const char* ext : s_TextExtensions)
 		{
 			extensions.push_back(ext);
 		}
@@ -400,7 +400,7 @@ std::vector<std::string> ViewerManager::GetExtensions(FileType fileType)
 	}
 	case FileType::IMAGE:
 	{
-		for (const char* ext : ImageExtensions)
+		for (const char* ext : s_ImageExtensions)
 		{
 			extensions.push_back(ext);
 		}
@@ -408,7 +408,7 @@ std::vector<std::string> ViewerManager::GetExtensions(FileType fileType)
 	}
 	case FileType::MESH:
 	{
-		for (const char* ext : MeshExtensions)
+		for (const char* ext : s_MeshExtensions)
 		{
 			extensions.push_back(ext);
 		}
@@ -426,7 +426,7 @@ std::vector<std::string> ViewerManager::GetExtensions(FileType fileType)
 	}
 	case FileType::AUDIO:
 	{
-		for (const char* ext : AudioExtensions)
+		for (const char* ext : s_AudioExtensions)
 		{
 			extensions.push_back(ext);
 		}
@@ -451,7 +451,7 @@ std::vector<std::string> ViewerManager::GetExtensions(FileType fileType)
 		extensions.push_back(".physicsmaterial");
 		break;
 	case FileType::FONT:
-		for (const char* ext : FontExtensions)
+		for (const char* ext : s_FontExtensions)
 		{
 			extensions.push_back(ext);
 		}
@@ -482,11 +482,11 @@ void AppendExtensions(std::vector<std::string>& extensions, const char* (&extens
 std::vector<std::string> ViewerManager::GetAllExtensions()
 {
 	std::vector<std::string> result;
-	AppendExtensions(result, TextExtensions);
-	AppendExtensions(result, ImageExtensions);
-	AppendExtensions(result, MeshExtensions);
-	AppendExtensions(result, AudioExtensions);
-	AppendExtensions(result, FontExtensions);
+	AppendExtensions(result, s_TextExtensions);
+	AppendExtensions(result, s_ImageExtensions);
+	AppendExtensions(result, s_MeshExtensions);
+	AppendExtensions(result, s_AudioExtensions);
+	AppendExtensions(result, s_FontExtensions);
 	result.push_back(".lua");
 	result.push_back(".scene");
 	result.push_back(".material");

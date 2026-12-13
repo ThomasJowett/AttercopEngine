@@ -177,7 +177,7 @@ namespace Lua
 			{
 				const uint16_t bits = value.As<Reflection::MaskValue>().bits;
 				std::vector<std::string> names;
-				for (int i = 0; i < CollisionLayers::MaxLayers; ++i)
+				for (int i = 0; i < CollisionLayers::s_MaxLayers; ++i)
 				{
 					if (bits & (1u << i))
 						names.push_back(CollisionLayers::GetDisplayName(i));

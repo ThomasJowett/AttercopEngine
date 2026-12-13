@@ -21,7 +21,7 @@
 namespace
 {
 	// Component, then "Property:LuaType" sorted by name
-	const std::map<std::string, std::string> k_LuaProperties = {
+	const std::map<std::string, std::string> luaProperties = {
 		{ "AnimatedSpriteComponent", "Animation:string SpriteSheet:SpriteSheet Tint:Colour" },
 		{ "AudioListenerComponent", "Primary:boolean" },
 		{ "AudioSourceComponent", "Clip:AudioClip Loop:boolean MaxDistance:number MinDistance:number Pitch:number PlayOnStart:boolean Rolloff:number Stream:boolean Volume:number" },
@@ -123,13 +123,13 @@ TEST_CASE("Each component has the same Lua properties")
 		actual[component] = joined;
 	}
 
-	for (const auto& [component, properties] : k_LuaProperties)
+	for (const auto& [component, properties] : luaProperties)
 	{
 		const auto& componentName = component;
 		CAPTURE(componentName);
 		CHECK(actual[component] == properties);
 	}
-	CHECK(actual.size() == k_LuaProperties.size());
+	CHECK(actual.size() == luaProperties.size());
 }
 
 TEST_CASE("Assigning a Lua property its own value leaves the component unchanged")

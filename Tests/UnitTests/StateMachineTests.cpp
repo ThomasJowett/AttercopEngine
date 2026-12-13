@@ -15,7 +15,7 @@
 namespace StateMachineTests
 {
 	// Every condition type, triggers, Any State and a state whose transitions aren't in the order they were drawn
-	const char* k_Format2 = R"xml(<StateMachine FormatVersion="2" InitialState="Idle">
+	const char* format2 = R"xml(<StateMachine FormatVersion="2" InitialState="Idle">
     <Blackboard>
         <Bool Key="Attack" Value="false" Trigger="true"/>
         <Bool Key="Grounded" Value="true"/>
@@ -81,17 +81,17 @@ namespace StateMachineTests
 	TEST_CASE("A format 2 state machine loads and saves unchanged")
 	{
 		WarningCapture warnings;
-		Ref<StateMachine> stateMachine = Load(k_Format2);
+		Ref<StateMachine> stateMachine = Load(format2);
 		REQUIRE(stateMachine);
 		CHECK(warnings.Text().empty());
 
-		CHECK(StateMachineSerializer::SerializeToString(stateMachine.get()) == Printed(k_Format2));
+		CHECK(StateMachineSerializer::SerializeToString(stateMachine.get()) == Printed(format2));
 
 		const std::vector<StateMachine::Transition>& transitions = stateMachine->GetTransitions();
 		REQUIRE(transitions.size() == 8);
 		CHECK(transitions[0].to == "Attack");
 		CHECK(transitions[1].to == "Walk");
-		CHECK(transitions[6].from == StateMachine::c_AnyState);
+		CHECK(transitions[6].from == StateMachine::s_AnyState);
 		CHECK(transitions[6].IsAutomatic());
 		CHECK_FALSE(transitions[7].IsAutomatic());
 		CHECK(stateMachine->GetTriggers() == std::set<std::string>{ "Attack" });

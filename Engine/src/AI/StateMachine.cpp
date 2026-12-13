@@ -15,7 +15,7 @@
 namespace
 {
 // Caps chained changes (a state changing again from OnStateEntry) so a loop can't hang the game
-constexpr int c_MaxTransitionsPerChange = 16;
+constexpr int maxTransitionsPerChange = 16;
 }
 
 LuaState::LuaState(const std::string& name, const std::filesystem::path& filepath)
@@ -253,7 +253,7 @@ bool StateMachine::ChangeState(const std::string& name)
 
 	// Before the first update the machine is about to start in its initial state
 	std::string from = m_CurrentState ? m_CurrentState->GetName() : (m_Started ? std::string() : m_InitialState);
-	if (from != name && !HasTransition(from, name) && !HasTransition(c_AnyState, name))
+	if (from != name && !HasTransition(from, name) && !HasTransition(s_AnyState, name))
 	{
 		ENGINE_ERROR("{0} can't change from '{1}' to '{2}': there's no arrow between them. Draw an arrow from {1} to {2}, or from Any State to {2}, in the state machine editor",
 			Describe(), from.empty() ? "no state" : from, name);
@@ -285,7 +285,7 @@ void StateMachine::TransitionTo(Ref<State> newState)
 	// A change made before the first update replaces the initial state
 	m_Started = true;
 
-	for (int i = 0; i < c_MaxTransitionsPerChange; ++i)
+	for (int i = 0; i < maxTransitionsPerChange; ++i)
 	{
 		m_PendingState.reset();
 		if (!newState || newState == m_CurrentState)
@@ -310,16 +310,16 @@ void StateMachine::TransitionTo(Ref<State> newState)
 	}
 
 	m_PendingState.reset();
-	ENGINE_ERROR("{0} changed state more than {1} times in a row, stopped in '{2}'", Describe(), c_MaxTransitionsPerChange, GetCurrentStateName());
+	ENGINE_ERROR("{0} changed state more than {1} times in a row, stopped in '{2}'", Describe(), maxTransitionsPerChange, GetCurrentStateName());
 }
 
 void StateMachine::AddState(Ref<State> state)
 {
 	if (!state)
 		return;
-	if (state->GetName() == c_AnyState)
+	if (state->GetName() == s_AnyState)
 	{
-		ENGINE_ERROR("{0}: '{1}' is reserved for the Any State node and can't name a state, state ignored", Describe(), c_AnyState);
+		ENGINE_ERROR("{0}: '{1}' is reserved for the Any State node and can't name a state, state ignored", Describe(), s_AnyState);
 		return;
 	}
 	if (GetState(state->GetName()))
@@ -358,7 +358,7 @@ void StateMachine::BuildTransitionLookup()
 		const Transition& transition = m_Transitions[i];
 		if (!transition.IsAutomatic() || !GetState(transition.to))
 			continue;
-		if (transition.from == c_AnyState)
+		if (transition.from == s_AnyState)
 			m_AnyStateTransitions.push_back(i);
 		else
 			m_TransitionsFrom[transition.from].push_back(i);

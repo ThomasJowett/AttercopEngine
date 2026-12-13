@@ -70,7 +70,7 @@ public:
 	virtual bool IsReadOnly() const override { return false; }
 
 	// The window's ImGui ID, which stays the same when the scene in its title changes
-	static constexpr const char* k_WindowId = "###Viewport";
+	static constexpr const char* s_WindowId = "###Viewport";
 
 private:
 	// The title, with the open scene's file name

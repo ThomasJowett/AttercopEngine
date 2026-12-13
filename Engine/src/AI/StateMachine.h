@@ -71,7 +71,7 @@ class StateMachine : public std::enable_shared_from_this<StateMachine>
 {
 public:
 	// The reserved name of the node whose transitions apply from every state
-	static constexpr const char* c_AnyState = "AnyState";
+	static constexpr const char* s_AnyState = "AnyState";
 
 	// One test on a transition; all of a transition's conditions must pass for it to fire
 	struct Condition
@@ -91,7 +91,7 @@ public:
 
 	struct Transition
 	{
-		std::string from;	// a state's name, or c_AnyState
+		std::string from;	// a state's name, or s_AnyState
 		std::string to;
 		std::vector<Condition> conditions;
 

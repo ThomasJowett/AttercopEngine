@@ -75,18 +75,18 @@ namespace TriangulationTestHelpers
 	}
 
 	// Clockwise with y up
-	const std::vector<Vector2f> k_Square = { { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f } };
-	const std::vector<Vector2f> k_LShape = { { 0.0f, 0.0f }, { 0.0f, 3.0f }, { 1.0f, 3.0f }, { 1.0f, 1.0f }, { 3.0f, 1.0f }, { 3.0f, 0.0f } };
-	const std::vector<Vector2f> k_Arrow = { { 0.0f, 0.0f }, { 2.0f, 4.0f }, { 4.0f, 0.0f }, { 2.0f, 1.0f } };
+	const std::vector<Vector2f> squareOutline = { { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f } };
+	const std::vector<Vector2f> lShapeOutline = { { 0.0f, 0.0f }, { 0.0f, 3.0f }, { 1.0f, 3.0f }, { 1.0f, 1.0f }, { 3.0f, 1.0f }, { 3.0f, 0.0f } };
+	const std::vector<Vector2f> arrowOutline = { { 0.0f, 0.0f }, { 2.0f, 4.0f }, { 4.0f, 0.0f }, { 2.0f, 1.0f } };
 }
 
 using namespace TriangulationTestHelpers;
 
 TEST_CASE("Winding is clockwise when the shoelace area is negative with y up")
 {
-	CHECK(Triangulation::IsClockwiseWinding(k_Square));
-	CHECK_FALSE(Triangulation::IsClockwiseWinding(Reversed(k_Square)));
-	CHECK(Triangulation::IsClockwiseWinding(k_LShape));
+	CHECK(Triangulation::IsClockwiseWinding(squareOutline));
+	CHECK_FALSE(Triangulation::IsClockwiseWinding(Reversed(squareOutline)));
+	CHECK(Triangulation::IsClockwiseWinding(lShapeOutline));
 }
 
 TEST_CASE("A point in a clockwise triangle is inside it")
@@ -105,8 +105,8 @@ TEST_CASE("A polygon with fewer than 3 vertices can't be triangulated")
 
 TEST_CASE("Convex polygons are triangulated in either winding")
 {
-	CheckTriangulation(k_Square);
-	CheckTriangulation(Reversed(k_Square));
+	CheckTriangulation(squareOutline);
+	CheckTriangulation(Reversed(squareOutline));
 
 	// The polygon collider's default pentagon, which is anticlockwise
 	std::vector<Vector2f> pentagon = { { 0.0f, 1.0f }, { -0.9510565f, 0.309017f }, { -0.5877852f, -0.8090171f },
@@ -116,15 +116,15 @@ TEST_CASE("Convex polygons are triangulated in either winding")
 
 TEST_CASE("Concave polygons are triangulated inside their outline")
 {
-	CheckTriangulation(k_LShape);
-	CheckTriangulation(Reversed(k_LShape));
-	CheckTriangulation(k_Arrow);
-	CheckTriangulation(Reversed(k_Arrow));
+	CheckTriangulation(lShapeOutline);
+	CheckTriangulation(Reversed(lShapeOutline));
+	CheckTriangulation(arrowOutline);
+	CheckTriangulation(Reversed(arrowOutline));
 }
 
 TEST_CASE("Triangles keep the polygon's winding")
 {
-	for (const std::vector<Vector2f>& polygon : { k_LShape, Reversed(k_LShape) })
+	for (const std::vector<Vector2f>& polygon : { lShapeOutline, Reversed(lShapeOutline) })
 	{
 		bool clockwise = Triangulation::IsClockwiseWinding(polygon);
 		std::vector<uint32_t> triangles;

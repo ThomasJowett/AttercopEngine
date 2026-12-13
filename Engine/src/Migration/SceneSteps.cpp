@@ -22,16 +22,16 @@ namespace Migration
 		// The names of a 0.0.3 enum's numbers, in order
 		using Names = std::vector<const char*>;
 
-		const Names k_ProjectionTypes = { "Perspective", "Orthographic" };
-		const Names k_FilterMethods = { "Linear", "Nearest" };
-		const Names k_WrapMethods = { "Clamp", "Mirror", "Repeat" };
-		const Names k_BodyTypes = { "Static", "Kinematic", "Dynamic" };
-		const Names k_PrimitiveShapes = { "Cube", "Sphere", "Plane", "Cylinder", "Cone", "Torus" };
-		const Names k_CapsuleDirections = { "Vertical", "Horizontal" };
-		const Names k_BillboardOrientations = { "WorldUp", "Camera" };
+		const Names projectionTypes = { "Perspective", "Orthographic" };
+		const Names filterMethods = { "Linear", "Nearest" };
+		const Names wrapMethods = { "Clamp", "Mirror", "Repeat" };
+		const Names bodyTypes = { "Static", "Kinematic", "Dynamic" };
+		const Names primitiveShapes = { "Cube", "Sphere", "Plane", "Cylinder", "Cone", "Torus" };
+		const Names capsuleDirections = { "Vertical", "Horizontal" };
+		const Names billboardOrientations = { "WorldUp", "Camera" };
 
-		const char* const k_ButtonStates[] = { "Normal", "Hovered", "Clicked", "Disabled" };
-		const char* const k_Colliders[] = { "BoxCollider2D", "CircleCollider2D", "CapsuleCollider2D", "PolygonCollider2D", "Tilemap" };
+		const char* const buttonStates[] = { "Normal", "Hovered", "Clicked", "Disabled" };
+		const char* const colliderNames[] = { "BoxCollider2D", "CircleCollider2D", "CapsuleCollider2D", "PolygonCollider2D", "Tilemap" };
 
 		void Warn(Report& report, const tinyxml2::XMLElement* element, const std::string& message)
 		{
@@ -117,7 +117,7 @@ namespace Migration
 			tinyxml2::XMLElement* sceneCamera = camera->FirstChildElement("SceneCamera");
 			if (!sceneCamera)
 				return;
-			MoveAsName(sceneCamera, "ProjectionType", camera, "Projection", k_ProjectionTypes, report);
+			MoveAsName(sceneCamera, "ProjectionType", camera, "Projection", projectionTypes, report);
 			for (const char* name : { "OrthoSize", "OrthoNear", "OrthoFar", "PerspectiveNear", "PerspectiveFar", "FOV", "AspectRatio" })
 			{
 				const char* value = sceneCamera->Attribute(name);
@@ -145,8 +145,8 @@ namespace Migration
 		{
 			if (tinyxml2::XMLElement* texture = sprite->FirstChildElement("Texture"))
 			{
-				MoveAsName(texture, "FilterMethod", sprite, "FilterMethod", k_FilterMethods, report);
-				MoveAsName(texture, "WrapMethod", sprite, "WrapMethod", k_WrapMethods, report);
+				MoveAsName(texture, "FilterMethod", sprite, "FilterMethod", filterMethods, report);
+				MoveAsName(texture, "WrapMethod", sprite, "WrapMethod", wrapMethods, report);
 			}
 		}
 
@@ -155,12 +155,12 @@ namespace Migration
 		{
 			for (const char* method : { "FilterMethod", "WrapMethod" })
 			{
-				for (const char* state : k_ButtonStates)
+				for (const char* state : buttonStates)
 				{
 					tinyxml2::XMLElement* texture = button->FirstChildElement((std::string(state) + "Texture").c_str());
 					if (texture)
 						MoveAsName(texture, method, button, (std::string(state) + method).c_str(),
-							std::strcmp(method, "FilterMethod") == 0 ? k_FilterMethods : k_WrapMethods, report);
+							std::strcmp(method, "FilterMethod") == 0 ? filterMethods : wrapMethods, report);
 				}
 			}
 		}
@@ -188,7 +188,7 @@ namespace Migration
 					uint16_t layer = (uint16_t)bits;
 					if (layer == 0 || (layer & (layer - 1)) != 0)
 					{
-						layer = layer == 0 ? CollisionLayers::DefaultLayer : (uint16_t)(1u << CollisionLayers::GetLayerIndex(layer));
+						layer = layer == 0 ? CollisionLayers::s_DefaultLayer : (uint16_t)(1u << CollisionLayers::GetLayerIndex(layer));
 						Warn(report, collider, std::string("<") + collider->Name() + "> Layer=\"" + text
 							+ "\" isn't one layer, so it's on " + CollisionLayers::GetLayerName(layer));
 					}
@@ -206,13 +206,13 @@ namespace Migration
 				}
 				const uint16_t mask = (uint16_t)bits;
 				std::string names;
-				if (mask == CollisionLayers::Everything)
+				if (mask == CollisionLayers::s_Everything)
 					names = "Everything";
 				else if (mask == 0)
 					names = "Nothing";
 				else
 				{
-					for (int i = 0; i < CollisionLayers::MaxLayers; ++i)
+					for (int i = 0; i < CollisionLayers::s_MaxLayers; ++i)
 					{
 						if (mask & (1u << i))
 							names += (names.empty() ? "" : ", ") + CollisionLayers::GetDisplayName(i);
@@ -280,11 +280,11 @@ namespace Migration
 				else if (std::strcmp(name, "Button") == 0)
 					UpgradeButton(component, report);
 				else if (std::strcmp(name, "RigidBody2D") == 0)
-					NumberToName(component, "BodyType", "Type", k_BodyTypes, report);
+					NumberToName(component, "BodyType", "Type", bodyTypes, report);
 				else if (std::strcmp(name, "Primitive") == 0)
-					NumberToName(component, "Type", "Type", k_PrimitiveShapes, report);
+					NumberToName(component, "Type", "Type", primitiveShapes, report);
 				else if (std::strcmp(name, "Billboard") == 0)
-					NumberToName(component, "Orientation", "Orientation", k_BillboardOrientations, report);
+					NumberToName(component, "Orientation", "Orientation", billboardOrientations, report);
 				else if (std::strcmp(name, "BehaviourTree") == 0)
 					UpgradeBehaviourTree(component);
 				else if (std::strcmp(name, "StaticMesh") == 0)
@@ -293,8 +293,8 @@ namespace Migration
 					component->DeleteAttribute("Attenuation");
 
 				if (std::strcmp(name, "CapsuleCollider2D") == 0)
-					NumberToName(component, "Direction", "Direction", k_CapsuleDirections, report);
-				for (const char* collider : k_Colliders)
+					NumberToName(component, "Direction", "Direction", capsuleDirections, report);
+				for (const char* collider : colliderNames)
 				{
 					if (std::strcmp(name, collider) == 0)
 						UpgradeCollisionFilter(component, report);

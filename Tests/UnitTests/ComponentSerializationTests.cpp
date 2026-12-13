@@ -27,7 +27,7 @@
 namespace
 {
 	// ComponentFixture::Create saved by the scene XML format of 0.0.3; it must keep loading after format changes
-	const char* k_SavedEntity = R"xml(<Entity Name="Root" ID="1001-2002">
+	const char* savedEntityXml = R"xml(<Entity Name="Root" ID="1001-2002">
     <Transform>
         <Position X="1" Y="2" Z="3"/>
         <Rotation X="0.25" Y="0.5" Z="0.75"/>
@@ -152,7 +152,7 @@ namespace
 </Entity>)xml";
 
 	// Every component element with nothing set; a primitive needs the element for its shape
-	const char* k_EmptyElements = R"xml(<Entity Name="Defaults" ID="5005-6006">
+	const char* emptyElements = R"xml(<Entity Name="Defaults" ID="5005-6006">
     <Transform/><Camera/><Sprite/><AnimatedSprite/><StaticMesh/><Primitive><Cube/></Primitive><Tilemap/><Text/><RigidBody2D/>
     <BoxCollider2D/><CircleCollider2D/><PolygonCollider2D/><CapsuleCollider2D/><WeldJoint2D/><DistanceJoint2D/><RevoluteJoint2D/>
     <PrismaticJoint2D/><WheelJoint2D/><CircleRenderer/>
@@ -208,7 +208,7 @@ TEST_CASE("Every component survives being saved to scene XML and loaded")
 TEST_CASE("Scene XML saved by this version still loads")
 {
 	Scene scene("");
-	ComponentFixture::Check(SceneSerializer::DeserializeEntity(&scene, k_SavedEntity));
+	ComponentFixture::Check(SceneSerializer::DeserializeEntity(&scene, savedEntityXml));
 }
 
 TEST_CASE("The transform's rotation is saved in degrees and loads back to the same radians")
@@ -421,7 +421,7 @@ TEST_CASE("A duplicated entity gets new IDs and keeps everything else")
 TEST_CASE("A component saved with nothing set loads with its defaults")
 {
 	Scene scene("");
-	Entity entity = SceneSerializer::DeserializeEntity(&scene, k_EmptyElements);
+	Entity entity = SceneSerializer::DeserializeEntity(&scene, emptyElements);
 	REQUIRE(entity);
 
 	CheckDefault<TransformComponent>(entity, "Transform");

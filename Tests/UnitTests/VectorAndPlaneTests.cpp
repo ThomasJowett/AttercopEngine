@@ -12,7 +12,7 @@
 
 namespace VectorTestHelpers
 {
-	const float k_RootHalf = 0.70710678f;
+	const float rootHalf = 0.70710678f;
 }
 
 using namespace VectorTestHelpers;
@@ -50,16 +50,16 @@ TEST_CASE("Lerp gives the first vector at 0 and the second at 1")
 TEST_CASE("Vector3f Slerp turns between unit vectors at a steady rate")
 {
 	Vector3f result = Vector3f::Slerp(Vector3f(1.0f, 0.0f, 0.0f), Vector3f(0.0f, 1.0f, 0.0f), 0.5f);
-	CHECK(result.x == doctest::Approx(k_RootHalf));
-	CHECK(result.y == doctest::Approx(k_RootHalf));
+	CHECK(result.x == doctest::Approx(rootHalf));
+	CHECK(result.y == doctest::Approx(rootHalf));
 	CHECK(result.z == doctest::Approx(0.0f).scale(1.0f));
 }
 
 TEST_CASE("Vector2f Slerp between perpendicular vectors")
 {
 	Vector2f result = Vector2f::Slerp(Vector2f(1.0f, 0.0f), Vector2f(0.0f, 1.0f), 0.5f);
-	CHECK(result.x == doctest::Approx(k_RootHalf));
-	CHECK(result.y == doctest::Approx(k_RootHalf));
+	CHECK(result.x == doctest::Approx(rootHalf));
+	CHECK(result.y == doctest::Approx(rootHalf));
 }
 
 TEST_CASE("Vector2f Slerp turns between vectors at a steady rate")

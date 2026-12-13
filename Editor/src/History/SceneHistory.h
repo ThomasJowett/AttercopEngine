@@ -16,9 +16,9 @@ class CompoundCommand;
 class SceneHistory
 {
 public:
-	static constexpr size_t DefaultBudget = 64 * 1024 * 1024;
+	static constexpr size_t s_DefaultBudget = 64 * 1024 * 1024;
 
-	explicit SceneHistory(size_t budget = DefaultBudget);
+	explicit SceneHistory(size_t budget = s_DefaultBudget);
 	~SceneHistory();
 
 	// The selection each step stores and undo and redo restore; none leaves the selection alone

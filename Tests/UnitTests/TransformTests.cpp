@@ -21,9 +21,9 @@
 
 namespace
 {
-	const float k_Tolerance = 1e-4f;
+	const float transformTolerance = 1e-4f;
 
-	const std::vector<Vector3f> k_EulerAngles = {
+	const std::vector<Vector3f> eulerAngleCases = {
 		{ 0.0f, 0.0f, 0.0f },
 		{ 0.5f, 0.0f, 0.0f },
 		{ 0.0f, 0.5f, 0.0f },
@@ -53,7 +53,7 @@ namespace
 	{
 		for (int row = 0; row < 3; row++)
 			for (int column = 0; column < 3; column++)
-				CHECK(a(row, column) == doctest::Approx(b(row, column)).epsilon(k_Tolerance));
+				CHECK(a(row, column) == doctest::Approx(b(row, column)).epsilon(transformTolerance));
 	}
 
 	Matrix4x4 FromEuler(const Vector3f& euler)
@@ -64,7 +64,7 @@ namespace
 
 TEST_CASE("Euler angles survive a round trip through a rotation matrix")
 {
-	for (const Vector3f& euler : k_EulerAngles)
+	for (const Vector3f& euler : eulerAngleCases)
 	{
 		CAPTURE(euler.x); CAPTURE(euler.y); CAPTURE(euler.z);
 		Matrix4x4 matrix = FromEuler(euler);
@@ -74,7 +74,7 @@ TEST_CASE("Euler angles survive a round trip through a rotation matrix")
 
 TEST_CASE("Rotation is extracted from a matrix that also has translation and non-uniform scale")
 {
-	for (const Vector3f& euler : k_EulerAngles)
+	for (const Vector3f& euler : eulerAngleCases)
 	{
 		CAPTURE(euler.x); CAPTURE(euler.y); CAPTURE(euler.z);
 		Matrix4x4 matrix = Matrix4x4::Translate(Vector3f(3.0f, -2.0f, 5.0f)) * FromEuler(euler) * Matrix4x4::Scale(Vector3f(2.0f, 0.5f, 3.0f));
@@ -126,14 +126,14 @@ TEST_CASE("World rotation of a mirrored 2D parent")
 
 TEST_CASE("Scale is extracted from a rotated, translated matrix")
 {
-	for (const Vector3f& euler : k_EulerAngles)
+	for (const Vector3f& euler : eulerAngleCases)
 	{
 		CAPTURE(euler.x); CAPTURE(euler.y); CAPTURE(euler.z);
 		Matrix4x4 matrix = Matrix4x4::Translate(Vector3f(3.0f, -2.0f, 5.0f)) * FromEuler(euler) * Matrix4x4::Scale(Vector3f(2.0f, 0.5f, 3.0f));
 		Vector3f scale = matrix.ExtractScale();
-		CHECK(scale.x == doctest::Approx(2.0f).epsilon(k_Tolerance));
-		CHECK(scale.y == doctest::Approx(0.5f).epsilon(k_Tolerance));
-		CHECK(scale.z == doctest::Approx(3.0f).epsilon(k_Tolerance));
+		CHECK(scale.x == doctest::Approx(2.0f).epsilon(transformTolerance));
+		CHECK(scale.y == doctest::Approx(0.5f).epsilon(transformTolerance));
+		CHECK(scale.z == doctest::Approx(3.0f).epsilon(transformTolerance));
 	}
 }
 

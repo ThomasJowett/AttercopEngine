@@ -430,14 +430,14 @@ void TilesetView::OnImGuiRender()
 
 				if (ImGui::IsItemHovered())
 				{
-					static float beginClickPosX;
-					static float beginClickPosY;
+					static float s_TileBeginClickPosX;
+					static float s_TileBeginClickPosY;
 					if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 					{
-						beginClickPosX = ImGui::GetMousePos().x - p.x;
-						beginClickPosY = ImGui::GetMousePos().y - p.y;
-						uint32_t cellX = (uint32_t)std::floor(beginClickPosX / tileSizeZoomed.x);
-						uint32_t cellY = (uint32_t)std::floor(beginClickPosY / tileSizeZoomed.y);
+						s_TileBeginClickPosX = ImGui::GetMousePos().x - p.x;
+						s_TileBeginClickPosY = ImGui::GetMousePos().y - p.y;
+						uint32_t cellX = (uint32_t)std::floor(s_TileBeginClickPosX / tileSizeZoomed.x);
+						uint32_t cellY = (uint32_t)std::floor(s_TileBeginClickPosY / tileSizeZoomed.y);
 
 						m_LocalTileset->SetCurrentTile(cellX, cellY);
 						if (m_SelectedXCoord != cellX || m_SelectedYCoord != cellY)

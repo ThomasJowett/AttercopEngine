@@ -198,7 +198,7 @@ void ProjectSettingsPanel::ReadCollisionLayersFile()
 	if (Application::GetOpenDocumentDirectory().empty())
 		return;
 
-	CollisionLayers::Load(m_CollisionLayers, Application::GetOpenDocumentDirectory() / CollisionLayers::FilePath);
+	CollisionLayers::Load(m_CollisionLayers, Application::GetOpenDocumentDirectory() / CollisionLayers::s_FilePath);
 }
 
 void ProjectSettingsPanel::SaveCollisionLayersFile()
@@ -206,7 +206,7 @@ void ProjectSettingsPanel::SaveCollisionLayersFile()
 	if (!m_CollisionLayersDirty || Application::GetOpenDocumentDirectory().empty())
 		return;
 
-	std::filesystem::path filepath = Application::GetOpenDocumentDirectory() / CollisionLayers::FilePath;
+	std::filesystem::path filepath = Application::GetOpenDocumentDirectory() / CollisionLayers::s_FilePath;
 
 	std::error_code errorCode;
 	std::filesystem::create_directories(filepath.parent_path(), errorCode);
@@ -316,7 +316,7 @@ void ProjectSettingsPanel::DrawCollisionLayers()
 		ImGui::TableSetupColumn("##Index", ImGuiTableColumnFlags_WidthFixed);
 		ImGui::TableSetupColumn("##Name", ImGuiTableColumnFlags_WidthStretch);
 
-		for (int i = 0; i < CollisionLayers::MaxLayers; ++i)
+		for (int i = 0; i < CollisionLayers::s_MaxLayers; ++i)
 		{
 			ImGui::PushID(i);
 			ImGui::TableNextRow();
