@@ -130,11 +130,40 @@ int Application::Init(int argc, char* argv[], const std::string& userFolderName)
 	return Init(input, userFolderName);
 }
 
-int Application::Init(const InputParser& inputParser, const std::string& userFolderName)
+int Application::Init(InputParser& input, const std::string& userFolderName)
 {
-	const InputParser& input = inputParser;
+	input.AddOption("--version", "", "Print the version and quit", "-v");
+	input.AddOption("--api", "<OpenGL|WebGPU>", "Render with this API instead of the one in the settings");
+	input.AddOption("--headless", "", "Run without a window or renderer, with settings kept in memory");
+	input.AddOption("--no-settings", "", "Keep settings in memory and don't read or write the settings file");
+	input.AddOption("--fixed-step", "", "Advance each frame by a fixed time step, for repeatable runs");
+	input.AddOption("--exit-after", "<seconds>", "Quit after this many seconds (simulated seconds with --fixed-step)");
+	input.AddOption("--log", "<path>", "Write the log to this file instead of the user folder");
+	input.AddOption("--frame-log", "<path>", "Write every frame's time to this file on quitting");
+
+	if (input.CmdOptionExists("--help"))
+	{
+		std::cout << input.Help();
+		return EXIT_SUCCESS;
+	}
+
+	if (input.CmdOptionExists("--version"))
+	{
+		std::cout << VERSION_MAJOR << '.' << VERSION_MINOR << '.' << VERSION_PATCH << std::endl;
+		return EXIT_SUCCESS;
+	}
+
+	std::vector<std::string> unknown = input.UnknownArguments();
+	if (!unknown.empty())
+	{
+		std::cerr << "Unknown argument: " << unknown.front() << ", see --help" << std::endl;
+		return EXIT_FAILURE;
+	}
 
 	// Resolved before the working directory changes below
+	std::string file;
+	if (input.File(file))
+		file = std::filesystem::absolute(file).string();
 	std::filesystem::path logPath;
 	if (input.CmdOptionExists("--log"))
 	{
@@ -182,35 +211,6 @@ int Application::Init(const InputParser& inputParser, const std::string& userFol
 #endif
 	Logger::Init(logPath);
 
-	if (input.CmdOptionExists("-h") || input.CmdOptionExists("--help"))
-	{
-		std::cout << "usage:"
-			<< " [--help] "
-			<< " [--version] "
-			<< " [--profile] "
-			<< " [--auto-play] "
-			<< " [--exit-after <seconds>] "
-			<< " [--scene <path>] "
-			<< " [--headless] "
-			<< " [--no-settings] "
-			<< " [--api <OpenGL|WebGPU>] "
-			<< " [--fixed-step] "
-			<< " [--log <path>] "
-			<< " [--frame-log <path>] "
-			<< std::endl;
-		return EXIT_SUCCESS;
-	}
-
-	if (input.CmdOptionExists("-v") || input.CmdOptionExists("--version"))
-	{
-		std::cout << VERSION_MAJOR << '.' << VERSION_MINOR << '.' << VERSION_PATCH << std::endl;
-		return EXIT_SUCCESS;
-	}
-
-	if (input.CmdOptionExists("-p") || input.CmdOptionExists("--profile"))
-	{
-	}
-
 	m_FixedStep = input.CmdOptionExists("--fixed-step");
 
 	if (input.CmdOptionExists("--exit-after"))
@@ -226,27 +226,12 @@ int Application::Init(const InputParser& inputParser, const std::string& userFol
 		m_FrameTimes.reserve(1 << 20);
 	}
 
-	if (input.CmdOptionExists("--scene"))
-	{
-		const std::string& value = input.GetCmdOption("--scene");
-		if (!value.empty())
-			m_SceneOverride = value;
-	}
-
 	if (!m_InMemorySettings)
 		Settings::Init();
 	SetDefaultSettings();
 
-	std::string file;
-	bool hasFile = input.File(file);
-	if (hasFile)
+	if (!file.empty())
 		SetOpenDocument(file);
-
-	if (!input.HasFoundAllArguments() && !hasFile)
-	{
-		std::cerr << "Not a valid input parameter" << std::endl;
-		return EXIT_FAILURE;
-	}
 
 	Random::Init();
 	RegisterComponents();

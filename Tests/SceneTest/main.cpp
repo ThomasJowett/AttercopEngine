@@ -100,14 +100,40 @@ int main(int argc, char* argv[])
 {
 	InputParser input(argc, argv);
 
-	if (input.CmdOptionExists("-h") || input.CmdOptionExists("--help"))
+	input.SetAbout("Runs one scene headless with a fixed time step, and reports the result as the exit code");
+	input.SetUsage("--project <file.proj> --scene <file.scene> [options]\n"
+		"       SceneTest --compare <a.png|folder> --against <b.png|folder> [--output <folder>]\n"
+		"       SceneTest --upgrade-project <file.proj>");
+	input.AddOption("--project", "<file.proj>", "The project the scene belongs to");
+	input.AddOption("--scene", "<file.scene>", "The scene to run");
+	input.AddOption("--frames", "<count>", "Stop after this many frames (default 600)");
+	input.AddOption("--timeout", "<seconds>", "Fail after this many seconds of real time (default 60)");
+	input.AddOption("--log", "<path>", "Write the log to this file");
+	input.AddOption("--frame-log", "<path>", "Write every frame's time to this file");
+	input.AddOption("--expect-errors", "<count>", "Pass only with exactly this many logged errors (default 0)");
+	input.AddOption("--require-verdict", "", "Fail unless a script calls Test.Pass or Test.Fail");
+	input.AddOption("--display", "", "Show a window instead of running headless");
+	input.AddOption("--api", "<opengl|webgpu>", "Render test: render with this API");
+	input.AddOption("--size", "<width>x<height>", "Render test: the image size (default 320x180)");
+	input.AddOption("--golden", "<folder>", "Render test: compare against the images in this folder");
+	input.AddOption("--output", "<folder>", "Write rendered and difference images here");
+	input.AddOption("--update-goldens", "", "Render test: replace the golden images");
+	input.AddOption("--strict", "", "Render test: fail on a difference from the golden, not just warn");
+	input.AddOption("--compare", "<a.png|folder>", "Compare two images or folders of images, without running a scene");
+	input.AddOption("--against", "<b.png|folder>", "The images --compare is compared against");
+	input.AddOption("--upgrade-project", "<file.proj>", "Upgrade a project's files to this version's formats");
+
+	if (input.CmdOptionExists("--help"))
 	{
-		std::cout << "usage: SceneTest --project <file.proj> --scene <file.scene> [--frames N] [--timeout S]"
-			" [--log <path>] [--frame-log <path>] [--expect-errors N] [--require-verdict] [--display]\n"
-			"       render tests: [--api <opengl|webgpu>] [--size 320x180] [--golden <dir>] [--output <dir>] [--update-goldens] [--strict]\n"
-			"       SceneTest --compare <a.png|dir> --against <b.png|dir> [--output <dir>]\n"
-			"       SceneTest --upgrade-project <file.proj>" << std::endl;
+		std::cout << input.Help();
 		return EXIT_SUCCESS;
+	}
+
+	std::vector<std::string> unknown = input.UnknownArguments();
+	if (!unknown.empty())
+	{
+		std::cerr << "SceneTest: unknown argument " << unknown.front() << ", see --help" << std::endl;
+		return EXIT_FAILURE;
 	}
 
 	auto option = [&input](const std::string& name)
@@ -145,7 +171,6 @@ int main(int argc, char* argv[])
 	options.strict = input.CmdOptionExists("--strict");
 	std::string api = option("--api");
 	std::string size = option("--size");
-	// Read each option once, InputParser counts every lookup
 	std::string golden = option("--golden");
 	std::string output = option("--output");
 	if (!golden.empty())
@@ -168,7 +193,7 @@ int main(int argc, char* argv[])
 		return EXIT_FAILURE;
 	}
 
-	if (project.empty() || options.scene.empty() || !input.HasFoundAllArguments())
+	if (project.empty() || options.scene.empty())
 	{
 		std::cerr << "SceneTest: --project and --scene are required, see --help" << std::endl;
 		return EXIT_FAILURE;
