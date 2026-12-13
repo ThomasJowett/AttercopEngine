@@ -3,6 +3,7 @@
 #include "Core/Application.h"
 #include "Logging/Instrumentor.h"
 #include "Physics/Contact2D.h"
+#include "Physics/JointComponents.h"
 #include "Physics/PhysicsEngine2D.h"
 #include "Asset/Tileset.h"
 #include "Scene/Components/BoxCollider2DComponent.h"
@@ -12,7 +13,6 @@
 #include "Scene/Components/PolygonCollider2DComponent.h"
 #include "Scene/Components/RigidBody2DComponent.h"
 #include "Scene/Components/TilemapComponent.h"
-#include "Scene/Components/WeldJoint2DComponent.h"
 #include "Scene/Entity.h"
 #include "Scene/Scene.h"
 
@@ -31,12 +31,17 @@ namespace
 	template<typename T>
 	struct ComponentTag { using Type = T; };
 
-	// A rigid body, a collider, a weld joint or a tilemap with collision
+	template<typename... Component>
+	bool AnyOf(entt::registry& registry)
+	{
+		return (... || !registry.view<Component>().empty());
+	}
+
+	// A rigid body, a collider, a joint or a tilemap with collision
 	bool UsesPhysics(entt::registry& registry)
 	{
-		if (!registry.view<RigidBody2DComponent>().empty() || !registry.view<BoxCollider2DComponent>().empty()
-			|| !registry.view<CircleCollider2DComponent>().empty() || !registry.view<PolygonCollider2DComponent>().empty()
-			|| !registry.view<CapsuleCollider2DComponent>().empty() || !registry.view<WeldJoint2DComponent>().empty())
+		if (AnyOf<RigidBody2DComponent, BoxCollider2DComponent, CircleCollider2DComponent, PolygonCollider2DComponent,
+			CapsuleCollider2DComponent, JOINT_COMPONENTS>(registry))
 			return true;
 		for (auto [entity, tilemap] : registry.view<TilemapComponent>().each())
 		{
@@ -87,6 +92,14 @@ void PhysicsSystem::OnPhysicsComponentAdded(entt::registry& registry, entt::enti
 		CreateWorld();
 }
 
+void PhysicsSystem::OnJointComponentAdded(entt::registry& registry, entt::entity entity)
+{
+	if (!m_Engine)
+		CreateWorld();
+	// Made next step, once its fields are set and its bodies exist
+	m_Engine->QueueJoints(entity);
+}
+
 void PhysicsSystem::ConnectAdded(bool connect)
 {
 	if (connect == m_Connected)
@@ -106,8 +119,18 @@ void PhysicsSystem::ConnectAdded(bool connect)
 	connectOne(ComponentTag<CircleCollider2DComponent>{});
 	connectOne(ComponentTag<PolygonCollider2DComponent>{});
 	connectOne(ComponentTag<CapsuleCollider2DComponent>{});
-	connectOne(ComponentTag<WeldJoint2DComponent>{});
 	connectOne(ComponentTag<TilemapComponent>{});
+	ConnectJointsAdded<JOINT_COMPONENTS>(connect);
+}
+
+template<typename... Joint>
+void PhysicsSystem::ConnectJointsAdded(bool connect)
+{
+	entt::registry& registry = m_Scene.GetRegistry();
+	if (connect)
+		(registry.on_construct<Joint>().template connect<&PhysicsSystem::OnJointComponentAdded>(*this), ...);
+	else
+		(registry.on_construct<Joint>().template disconnect<&PhysicsSystem::OnJointComponentAdded>(*this), ...);
 }
 
 void PhysicsSystem::OnFixedUpdate()
@@ -156,12 +179,6 @@ void PhysicsSystem::RebuildBody(Entity entity)
 {
 	if (m_Engine)
 		m_Engine->RebuildBody(entity);
-}
-
-void PhysicsSystem::RebuildWeldJoint(Entity entity)
-{
-	if (m_Engine)
-		m_Engine->RebuildWeldJoint(entity);
 }
 
 void PhysicsSystem::ApplyRigidBodySettings(RigidBody2DComponent& rigidBody)

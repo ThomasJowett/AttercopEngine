@@ -39,9 +39,6 @@ public:
 	// Recreates the entity's body from its components, if the world has one
 	void RebuildBody(Entity entity);
 
-	// Replaces the entity's weld joint with one made from its component, if the world has one
-	void RebuildWeldJoint(Entity entity);
-
 	// Copies the component's settings to its body, if the world has one
 	void ApplyRigidBodySettings(RigidBody2DComponent& rigidBody);
 
@@ -54,7 +51,10 @@ private:
 	void CreateWorld();
 	// Registry on_construct handler for the 2D physics components, while the scene runs
 	void OnPhysicsComponentAdded(entt::registry& registry, entt::entity entity);
+	void OnJointComponentAdded(entt::registry& registry, entt::entity entity);
 	void ConnectAdded(bool connect);
+	template<typename... Joint>
+	void ConnectJointsAdded(bool connect);
 
 	Scope<PhysicsEngine2D> m_Engine;
 	bool m_ShowDebug = false;

@@ -298,9 +298,50 @@ namespace ReflectionTests
 			{ "Transform.Orientation", Quaternion() },
 			{ "Transform.Scale", Vector3f(1.0f, 1.0f, 1.0f) },
 			{ "WeldJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::k_RootId) } },
+			{ "WeldJoint2D.Anchor", Vector2f(0.5f, -0.25f) },
 			{ "WeldJoint2D.CollideConnected", true },
 			{ "WeldJoint2D.Damping", 0.5f },
 			{ "WeldJoint2D.Stiffness", 4.0f },
+			{ "DistanceJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::k_RootId) } },
+			{ "DistanceJoint2D.Anchor", Vector2f(1.0f, 2.0f) },
+			{ "DistanceJoint2D.CollideConnected", true },
+			{ "DistanceJoint2D.ConnectedAnchor", Vector2f(-1.0f, 0.5f) },
+			{ "DistanceJoint2D.Length", 3.0f },
+			{ "DistanceJoint2D.MinLength", 1.0f },
+			{ "DistanceJoint2D.MaxLength", 5.0f },
+			{ "DistanceJoint2D.Frequency", 2.0f },
+			{ "DistanceJoint2D.DampingRatio", 0.5f },
+			{ "RevoluteJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::k_RootId) } },
+			{ "RevoluteJoint2D.Anchor", Vector2f(0.25f, 0.5f) },
+			{ "RevoluteJoint2D.CollideConnected", true },
+			{ "RevoluteJoint2D.EnableLimit", true },
+			{ "RevoluteJoint2D.LowerAngle", -0.5f },
+			{ "RevoluteJoint2D.UpperAngle", 0.75f },
+			{ "RevoluteJoint2D.EnableMotor", true },
+			{ "RevoluteJoint2D.MotorSpeed", 1.5f },
+			{ "RevoluteJoint2D.MaxMotorTorque", 20.0f },
+			{ "PrismaticJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::k_RootId) } },
+			{ "PrismaticJoint2D.Anchor", Vector2f(0.5f, 0.0f) },
+			{ "PrismaticJoint2D.CollideConnected", true },
+			{ "PrismaticJoint2D.Axis", Vector2f(0.0f, 1.0f) },
+			{ "PrismaticJoint2D.EnableLimit", true },
+			{ "PrismaticJoint2D.LowerTranslation", -1.0f },
+			{ "PrismaticJoint2D.UpperTranslation", 2.0f },
+			{ "PrismaticJoint2D.EnableMotor", true },
+			{ "PrismaticJoint2D.MotorSpeed", 3.0f },
+			{ "PrismaticJoint2D.MaxMotorForce", 40.0f },
+			{ "WheelJoint2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::k_RootId) } },
+			{ "WheelJoint2D.Anchor", Vector2f(0.0f, -0.5f) },
+			{ "WheelJoint2D.CollideConnected", true },
+			{ "WheelJoint2D.Axis", Vector2f(0.0f, 1.0f) },
+			{ "WheelJoint2D.Frequency", 4.0f },
+			{ "WheelJoint2D.DampingRatio", 0.75f },
+			{ "WheelJoint2D.EnableLimit", true },
+			{ "WheelJoint2D.LowerTranslation", -0.25f },
+			{ "WheelJoint2D.UpperTranslation", 0.25f },
+			{ "WheelJoint2D.EnableMotor", true },
+			{ "WheelJoint2D.MotorSpeed", -2.0f },
+			{ "WheelJoint2D.MaxMotorTorque", 10.0f },
 		};
 	}
 
@@ -354,7 +395,7 @@ TEST_CASE("Every component is registered, in the fixture, and reads back through
 	// Today's SerializeEntity order, with the entity's attributes first and its children last
 	const std::vector<std::string> expected = { "ID", "Name", "Transform", "Camera", "Sprite", "AnimatedSprite", "StaticMesh",
 		"Primitive", "Tilemap", "Text", "RigidBody2D", "BoxCollider2D", "CircleCollider2D", "PolygonCollider2D", "CapsuleCollider2D",
-		"WeldJoint2D", "CircleRenderer", "BehaviourTree", "StateMachine", "LuaScript", "DirectionalLight", "PointLight", "SpotLight", "Billboard", "Canvas",
+		"WeldJoint2D", "DistanceJoint2D", "RevoluteJoint2D", "PrismaticJoint2D", "WheelJoint2D", "CircleRenderer", "BehaviourTree", "StateMachine", "LuaScript", "DirectionalLight", "PointLight", "SpotLight", "Billboard", "Canvas",
 		"Widget", "Button", "StackLayout", "GridLayout", "ScrollBox", "Hidden", "AudioSource", "AudioListener", "Hierarchy" };
 	CHECK_MESSAGE(names == expected, Names(names));
 
@@ -400,7 +441,7 @@ TEST_CASE("Every component is registered, in the fixture, and reads back through
 	{
 		// Transform, ID and Name are on both
 		std::string path = property.path;
-		if (path.rfind("WeldJoint2D.", 0) == 0)
+		if (path.find("Joint2D.") != std::string::npos)
 			path = "Child " + path;
 		checked.insert(path);
 	}

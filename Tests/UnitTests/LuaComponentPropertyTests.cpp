@@ -51,7 +51,11 @@ namespace
 		{ "TextComponent", "Colour:Colour Font:Font MaxWidth:number Text:string" },
 		{ "TilemapComponent", "IsTrigger:boolean Layer:string Mask:table of string Orientation:TilemapOrientation TileHeight:integer TileWidth:integer TilesHigh:integer TilesWide:integer Tileset:Tileset Tint:Colour" },
 		{ "TransformComponent", "Orientation:Quaternion Position:Vec3 Rotation:Vec3 Scale:Vec3" },
-		{ "WeldJoint2DComponent", "CollideConnected:boolean ConnectedEntity:Entity Damping:number Stiffness:number" },
+		{ "WeldJoint2DComponent", "Anchor:Vec2 CollideConnected:boolean ConnectedEntity:Entity Damping:number Stiffness:number" },
+		{ "DistanceJoint2DComponent", "Anchor:Vec2 CollideConnected:boolean ConnectedAnchor:Vec2 ConnectedEntity:Entity DampingRatio:number Frequency:number Length:number MaxLength:number MinLength:number" },
+		{ "RevoluteJoint2DComponent", "Anchor:Vec2 CollideConnected:boolean ConnectedEntity:Entity EnableLimit:boolean EnableMotor:boolean LowerAngle:number MaxMotorTorque:number MotorSpeed:number UpperAngle:number" },
+		{ "PrismaticJoint2DComponent", "Anchor:Vec2 Axis:Vec2 CollideConnected:boolean ConnectedEntity:Entity EnableLimit:boolean EnableMotor:boolean LowerTranslation:number MaxMotorForce:number MotorSpeed:number UpperTranslation:number" },
+		{ "WheelJoint2DComponent", "Anchor:Vec2 Axis:Vec2 CollideConnected:boolean ConnectedEntity:Entity DampingRatio:number EnableLimit:boolean EnableMotor:boolean Frequency:number LowerTranslation:number MaxMotorTorque:number MotorSpeed:number UpperTranslation:number" },
 		{ "WidgetComponent", "AnchorBottom:number AnchorLeft:number AnchorRight:number AnchorTop:number Disabled:boolean FixedHeight:boolean FixedWidth:boolean MarginBottom:number MarginLeft:number MarginRight:number MarginTop:number Position:Vec2 Rotation:number Size:Vec2" },
 	};
 
@@ -138,8 +142,10 @@ TEST_CASE("Assigning a Lua property its own value leaves the component unchanged
 			continue;
 		CAPTURE(entry.component);
 		CAPTURE(entry.name);
-		Entity owner = entry.component == "WeldJoint2DComponent" ? lua.root.GetChild() : lua.root;
-		const char* ownerName = entry.component == "WeldJoint2DComponent" ? "child" : "root";
+		// The joints are on the child
+		const bool onChild = entry.component.find("Joint2DComponent") != std::string::npos;
+		Entity owner = onChild ? lua.root.GetChild() : lua.root;
+		const char* ownerName = onChild ? "child" : "root";
 		std::string before = SavedForm(entry.component, owner);
 		REQUIRE_FALSE(before.empty());
 

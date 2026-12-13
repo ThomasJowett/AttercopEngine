@@ -10,6 +10,7 @@
 #include <vector>
 
 class Entity;
+struct Joint2D;
 struct RigidBody2DComponent;
 struct TransformComponent;
 class Scene;
@@ -25,6 +26,9 @@ struct HitResult2D;
 class PhysicsEngine2D
 {
 public:
+	// The bodies and anchor a joint is made with
+	struct JointPlacement;
+
 	// An empty world
 	PhysicsEngine2D(const Vector2f& gravity, Scene* scene);
 	~PhysicsEngine2D();
@@ -50,13 +54,22 @@ public:
 	bool HasPhysicsComponents(Entity entity);
 	// Registry on_destroy handler for RigidBody2D, collider and tilemap components
 	void OnPhysicsComponentRemoved(entt::registry& registry, entt::entity entity);
+	// Makes the entity's missing joints in the next step, such as for a joint component added while running
+	void QueueJoints(entt::entity entity);
+	// Registry on_destroy handler for a joint component: destroys its joint
+	template<typename T>
+	void OnJointComponentRemoved(entt::registry& registry, entt::entity entity);
 
 	// Copies a rigid body's type, damping and gravity scale to its Box2D body
 	void ApplyRigidBodySettings(RigidBody2DComponent& rigidBodyComp);
 	// Recreates an entity's body and fixtures from its components, keeping its velocity
 	void RebuildBody(Entity entity);
-	// Replaces an entity's weld joint with one made from its component as it is now
-	void RebuildWeldJoint(Entity entity);
+	// Replaces the entity's joint of this type with one made from its component as it is now
+	template<typename T>
+	void RebuildJoint(Entity entity);
+	// Copies the settings Box2D can change on a live joint, such as limits and motors
+	template<typename T>
+	void ApplyJointSettings(T& jointComp);
 
 	void SetGravity(Vector2f gravity);
 
@@ -79,6 +92,19 @@ public:
 	void TeleportBody(const PhysicsBodyHandle& handle, Vector2f position, float angle);
 	// Leaves position and angle as they are, and returns false, without a body
 	bool GetBodyTransform(const PhysicsBodyHandle& handle, Vector2f& position, float& angle) const;
+
+	// The force the joint applied to its entity's body in the last step
+	Vector2f GetJointReactionForce(const PhysicsJointHandle& handle) const;
+	// A revolute joint's angle, in radians
+	float GetJointAngle(const PhysicsJointHandle& handle) const;
+	// A revolute joint's turning speed, or a prismatic or wheel joint's speed along its axis
+	float GetJointSpeed(const PhysicsJointHandle& handle) const;
+	// A prismatic or wheel joint's distance along its axis
+	float GetJointTranslation(const PhysicsJointHandle& handle) const;
+	// Where the joint holds its entity's body and the connected body, in the world
+	bool GetJointAnchors(const PhysicsJointHandle& handle, Vector2f& anchor, Vector2f& connectedAnchor) const;
+	// A prismatic or wheel joint's axis in the world, which turns with the connected body
+	bool GetJointAxis(const PhysicsJointHandle& handle, Vector2f& axis) const;
 
 	// Null for a null or stale handle
 	b2Body* GetBody(const PhysicsBodyHandle& handle) const { return m_Bodies.Get(handle); }
@@ -141,9 +167,17 @@ private:
 	void RemoveShapes(const std::vector<uint32_t>& ids);
 
 	void InitializeBody(Entity entity);
-	// Welds to the connected entity's body, or the parent's, or the world; warns and makes none if the connected entity
+	// Makes each joint the entity's components ask for that it doesn't have yet
+	void CreateJoints(Entity entity);
+	// Joins to the connected entity's body, or the parent's, or the world; warns and makes none if the connected entity
 	// is missing, is the entity itself or has no body
-	void CreateWeldJoint(Entity entity);
+	template<typename T>
+	void CreateJoint(Entity entity);
+	// The entities whose joints are attached to the body, so they can be made again once it's rebuilt
+	std::vector<entt::entity> GetJointOwners(b2Body* body) const;
+
+	// Finds the joint's bodies, warning and returning false if it can't be made
+	bool PlaceJoint(Entity entity, Joint2D& jointComp, const char* name, JointPlacement& placement);
 
 	// Declared before the world so they outlive it
 	Scope<b2DestructionListener> m_DestructionListener;
@@ -170,9 +204,11 @@ private:
 	std::vector<uint32_t> m_Interpolated;
 	bool m_InterpolatedChanged = false;
 
-	friend class WeldJointDestructionListener;
+	friend class JointDestructionListener;
 	friend class ContactListener;
 
 	// Entities whose body was destroyed because a physics component was removed; rebuilt next step
 	std::vector<entt::entity> m_PendingInitialize;
+	// Entities whose joints went with a body that's rebuilt next step, made again after it
+	std::vector<entt::entity> m_PendingJoints;
 };

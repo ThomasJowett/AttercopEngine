@@ -11,10 +11,10 @@
 #include "Scene/Components/TilemapComponent.h"
 #include "Scene/Components/LuaScriptComponent.h"
 #include "Scene/Components/HierarchyComponent.h"
-#include "Scene/Components/WeldJoint2DComponent.h"
 #include "Scene/Scene.h"
 #include "box2d/box2d.h"
 #include "Physics/Box2DDebugDraw.h"
+#include "Physics/JointComponents.h"
 #include "Math/Triangulation.h"
 #include "Logging/Instrumentor.h"
 #include "Asset/PhysicsMaterial.h"
@@ -26,10 +26,12 @@
 #include "math/Vector3f.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <map>
+#include <utility>
 #include <vector>
 
 #define COLLIDER_COMPONENTS	\
@@ -38,9 +40,6 @@ CircleCollider2DComponent,	\
 PolygonCollider2DComponent,	\
 CapsuleCollider2DComponent,	\
 TilemapComponent			\
-
-#define JOINT_COMPONENTS \
-WeldJoint2DComponent	 \
 
 uint32_t GetRigidBodyBox2DType(RigidBody2DComponent::BodyType type)
 {
@@ -154,6 +153,27 @@ static void DisconnectRemoval(entt::registry& registry, PhysicsEngine2D& engine)
 	(registry.on_destroy<Component>().template disconnect<&PhysicsEngine2D::OnPhysicsComponentRemoved>(engine), ...);
 }
 
+template<typename... Joint>
+static void ConnectJointRemoval(entt::registry& registry, PhysicsEngine2D& engine, bool connect)
+{
+	if (connect)
+		(registry.on_destroy<Joint>().template connect<&PhysicsEngine2D::OnJointComponentRemoved<Joint>>(engine), ...);
+	else
+		(registry.on_destroy<Joint>().template disconnect<&PhysicsEngine2D::OnJointComponentRemoved<Joint>>(engine), ...);
+}
+
+// Calls function with each of the entity's joint components of the given types
+template<typename... Joint, typename Function>
+static void ForEachJoint(entt::registry& registry, entt::entity entity, Function&& function)
+{
+	auto visit = [&function](auto* jointComp)
+		{
+			if (jointComp)
+				function(*jointComp);
+		};
+	(visit(registry.try_get<Joint>(entity)), ...);
+}
+
 // Keeps the contact map up to date as Box2D's contacts begin, touch and end
 class ContactListener : public b2ContactListener
 {
@@ -197,10 +217,10 @@ private:
 };
 
 // Box2D destroys a body's joints along with it
-class WeldJointDestructionListener : public b2DestructionListener
+class JointDestructionListener : public b2DestructionListener
 {
 public:
-	explicit WeldJointDestructionListener(PhysicsEngine2D& engine) : m_Engine(engine) {}
+	explicit JointDestructionListener(PhysicsEngine2D& engine) : m_Engine(engine) {}
 
 	void SayGoodbye(b2Joint* joint) override { m_Engine.OnJointDestroyed(joint); }
 	void SayGoodbye(b2Fixture* fixture) override {}
@@ -214,9 +234,10 @@ PhysicsEngine2D::PhysicsEngine2D(const Vector2f& gravity, Scene* scene)
 {
 	PROFILE_FUNCTION();
 	m_Box2DWorld = CreateScope<b2World>(b2Vec2(gravity.x, gravity.y));
-	m_DestructionListener = CreateScope<WeldJointDestructionListener>(*this);
+	m_DestructionListener = CreateScope<JointDestructionListener>(*this);
 	m_Box2DWorld->SetDestructionListener(m_DestructionListener.get());
 	ConnectRemoval<PHYSICS_BODY_COMPONENTS>(m_Scene->GetRegistry(), *this);
+	ConnectJointRemoval<JOINT_COMPONENTS>(m_Scene->GetRegistry(), *this, true);
 	m_ContactListener = CreateScope<ContactListener>(*this);
 	m_Box2DWorld->SetContactListener(m_ContactListener.get());
 
@@ -251,6 +272,7 @@ void PhysicsEngine2D::InitializeScene()
 PhysicsEngine2D::~PhysicsEngine2D()
 {
 	DisconnectRemoval<PHYSICS_BODY_COMPONENTS>(m_Scene->GetRegistry(), *this);
+	ConnectJointRemoval<JOINT_COMPONENTS>(m_Scene->GetRegistry(), *this, false);
 }
 
 void PhysicsEngine2D::OnPhysicsComponentRemoved(entt::registry& registry, entt::entity entity)
@@ -260,9 +282,28 @@ void PhysicsEngine2D::OnPhysicsComponentRemoved(entt::registry& registry, entt::
 	if (!body)
 		return;
 
+	// Others' joints to it go with it, and are made again once it's rebuilt
+	const std::vector<entt::entity> owners = GetJointOwners(body);
+	m_PendingJoints.insert(m_PendingJoints.end(), owners.begin(), owners.end());
 	DestroyBody(body);
 	ClearBodyPointers(registry, entity);
 	m_PendingInitialize.push_back(entity);
+}
+
+template<typename T>
+void PhysicsEngine2D::OnJointComponentRemoved(entt::registry& registry, entt::entity entity)
+{
+	T& jointComp = registry.get<T>(entity);
+	if (jointComp.joint)
+	{
+		DestroyJoint(jointComp.joint);
+		jointComp.joint = PhysicsJointHandle();
+	}
+}
+
+void PhysicsEngine2D::QueueJoints(entt::entity entity)
+{
+	m_PendingJoints.push_back(entity);
 }
 
 void PhysicsEngine2D::OnFixedUpdate()
@@ -314,6 +355,15 @@ void PhysicsEngine2D::OnFixedUpdate()
 				state.angle = body->GetAngle();
 			}
 		});
+
+	// Joints added since the last step, or lost with a body that's been rebuilt
+	std::vector<entt::entity> pendingJoints;
+	pendingJoints.swap(m_PendingJoints);
+	for (entt::entity entity : pendingJoints)
+	{
+		if (m_Scene->GetRegistry().valid(entity))
+			CreateJoints({ entity, m_Scene });
+	}
 }
 
 void PhysicsEngine2D::Interpolate(float fraction)
@@ -477,11 +527,18 @@ void PhysicsEngine2D::RebuildBody(Entity entity)
 
 	const b2Vec2 linearVelocity = body->GetLinearVelocity();
 	const float angularVelocity = body->GetAngularVelocity();
+	// Box2D destroys every joint to the body with it, including other entities'
+	const std::vector<entt::entity> owners = GetJointOwners(body);
 
 	DestroyBody(body);
 	ClearBodyPointers(registry, entity.GetHandle());
 	InitializeBody(entity);
-	CreateWeldJoint(entity);
+	CreateJoints(entity);
+	for (entt::entity owner : owners)
+	{
+		if (registry.valid(owner))
+			CreateJoints({ owner, m_Scene });
+	}
 
 	if (b2Body* rebuilt = FindBody(*this, registry, entity.GetHandle()))
 	{
@@ -523,7 +580,7 @@ void PhysicsEngine2D::InitializeEntities(const std::vector<Entity>& roots)
 		InitializeBody(entity);
 	// After every body, so a joint finds its target's wherever it is
 	for (Entity& entity : entities)
-		CreateWeldJoint(entity);
+		CreateJoints(entity);
 }
 
 void PhysicsEngine2D::InitializeBody(Entity entity)
@@ -894,87 +951,372 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 		tilemapComp->runtimeBody = bodyHandle;
 	}
 
-	// The parent before a rigid body is unparented; the joint is made once every body exists
-	if (WeldJoint2DComponent* weldJointComp = entity.TryGetComponent<WeldJoint2DComponent>())
-		weldJointComp->entityB = parent;
+	// The parent before a rigid body is unparented; joints are made once every body exists
+	ForEachJoint<JOINT_COMPONENTS>(registry, entity.GetHandle(), [parent](Joint2D& jointComp) { jointComp.parent = parent; });
 }
 
-void PhysicsEngine2D::CreateWeldJoint(Entity entity)
+namespace
 {
-	WeldJoint2DComponent* weldJointComp = entity.TryGetComponent<WeldJoint2DComponent>();
-	if (!weldJointComp || weldJointComp->joint)
+	const char* JointName(const WeldJoint2DComponent&) { return "Weld Joint 2D"; }
+	const char* JointName(const DistanceJoint2DComponent&) { return "Distance Joint 2D"; }
+	const char* JointName(const RevoluteJoint2DComponent&) { return "Revolute Joint 2D"; }
+	const char* JointName(const PrismaticJoint2DComponent&) { return "Prismatic Joint 2D"; }
+	const char* JointName(const WheelJoint2DComponent&) { return "Wheel Joint 2D"; }
+
+	// Lower first; a mirrored joint's range is turned the other way
+	std::pair<float, float> Range(float lower, float upper, bool mirrored = false)
+	{
+		if (lower > upper)
+			std::swap(lower, upper);
+		if (mirrored)
+			return { -upper, -lower };
+		return { lower, upper };
+	}
+
+	void ApplySettings(b2Joint& joint, const WeldJoint2DComponent& jointComp)
+	{
+		b2WeldJoint& weld = static_cast<b2WeldJoint&>(joint);
+		weld.SetStiffness(jointComp.stiffness);
+		weld.SetDamping(jointComp.damping);
+	}
+
+	void ApplySettings(b2Joint& joint, const DistanceJoint2DComponent& jointComp)
+	{
+		b2DistanceJoint& distance = static_cast<b2DistanceJoint&>(joint);
+		// Length 0 keeps the length taken when the joint was made
+		if (jointComp.length > 0.0f)
+			distance.SetLength(jointComp.length);
+		// Box2D holds the length rigidly only when the limits meet; otherwise it's free between them
+		const bool rigid = jointComp.frequency <= 0.0f && jointComp.minLength <= 0.0f && jointComp.maxLength <= 0.0f;
+		const float minLength = rigid ? distance.GetLength() : jointComp.minLength;
+		const float maxLength = rigid ? distance.GetLength() : (jointComp.maxLength > 0.0f ? jointComp.maxLength : FLT_MAX);
+		// Each clamps to the other, so the minimum is lowered out of the way first
+		distance.SetMinLength(0.0f);
+		distance.SetMaxLength(maxLength);
+		distance.SetMinLength(minLength);
+		float stiffness = 0.0f;
+		float damping = 0.0f;
+		b2LinearStiffness(stiffness, damping, jointComp.frequency, jointComp.dampingRatio, joint.GetBodyA(), joint.GetBodyB());
+		distance.SetStiffness(stiffness);
+		distance.SetDamping(damping);
+	}
+
+	void ApplySettings(b2Joint& joint, const RevoluteJoint2DComponent& jointComp)
+	{
+		b2RevoluteJoint& revolute = static_cast<b2RevoluteJoint&>(joint);
+		const auto [lower, upper] = Range(jointComp.lowerAngle, jointComp.upperAngle, jointComp.mirrored);
+		revolute.SetLimits(lower, upper);
+		revolute.EnableLimit(jointComp.enableLimit);
+		revolute.SetMotorSpeed(jointComp.mirrored ? -jointComp.motorSpeed : jointComp.motorSpeed);
+		revolute.SetMaxMotorTorque(jointComp.maxMotorTorque);
+		revolute.EnableMotor(jointComp.enableMotor);
+	}
+
+	void ApplySettings(b2Joint& joint, const PrismaticJoint2DComponent& jointComp)
+	{
+		b2PrismaticJoint& prismatic = static_cast<b2PrismaticJoint&>(joint);
+		const auto [lower, upper] = Range(jointComp.lowerTranslation, jointComp.upperTranslation);
+		prismatic.SetLimits(lower, upper);
+		prismatic.EnableLimit(jointComp.enableLimit);
+		prismatic.SetMotorSpeed(jointComp.motorSpeed);
+		prismatic.SetMaxMotorForce(jointComp.maxMotorForce);
+		prismatic.EnableMotor(jointComp.enableMotor);
+	}
+
+	void ApplySettings(b2Joint& joint, const WheelJoint2DComponent& jointComp)
+	{
+		b2WheelJoint& wheel = static_cast<b2WheelJoint&>(joint);
+		float stiffness = 0.0f;
+		float damping = 0.0f;
+		b2LinearStiffness(stiffness, damping, jointComp.frequency, jointComp.dampingRatio, joint.GetBodyA(), joint.GetBodyB());
+		wheel.SetStiffness(stiffness);
+		wheel.SetDamping(damping);
+		const auto [lower, upper] = Range(jointComp.lowerTranslation, jointComp.upperTranslation);
+		wheel.SetLimits(lower, upper);
+		wheel.EnableLimit(jointComp.enableLimit);
+		wheel.SetMotorSpeed(jointComp.mirrored ? -jointComp.motorSpeed : jointComp.motorSpeed);
+		wheel.SetMaxMotorTorque(jointComp.maxMotorTorque);
+		wheel.EnableMotor(jointComp.enableMotor);
+	}
+}
+
+// Where a joint goes, once both its bodies are known. Body A is the connected body and B this entity's, so
+// angles, translations and motors are this body's relative to the connected one
+struct PhysicsEngine2D::JointPlacement
+{
+	b2Body* body = nullptr;
+	b2Body* connected = nullptr;
+	// The anchor in the world
+	b2Vec2 anchor;
+	Vector2f scale = Vector2f(1.0f, 1.0f);
+	// The world's is 1
+	Vector2f connectedScale = Vector2f(1.0f, 1.0f);
+
+	// A direction in this entity's local space, in the world
+	b2Vec2 WorldAxis(const Vector2f& axis) const
+	{
+		b2Vec2 local(axis.x * scale.x, axis.y * scale.y);
+		if (local.Normalize() < b2_epsilon)
+			local.Set(1.0f, 0.0f);
+		return body->GetWorldVector(local);
+	}
+};
+
+namespace
+{
+	using JointPlacement = PhysicsEngine2D::JointPlacement;
+
+	b2Joint* MakeJoint(b2World& world, const WeldJoint2DComponent& jointComp, const JointPlacement& placement)
+	{
+		b2WeldJointDef jointDef;
+		jointDef.Initialize(placement.connected, placement.body, placement.anchor);
+		jointDef.collideConnected = jointComp.collideConnected;
+		return world.CreateJoint(&jointDef);
+	}
+
+	b2Joint* MakeJoint(b2World& world, const DistanceJoint2DComponent& jointComp, const JointPlacement& placement)
+	{
+		const b2Vec2 connectedAnchor = placement.connected->GetWorldPoint(
+			b2Vec2(jointComp.connectedAnchor.x * placement.connectedScale.x, jointComp.connectedAnchor.y * placement.connectedScale.y));
+		b2DistanceJointDef jointDef;
+		jointDef.bodyA = placement.connected;
+		jointDef.bodyB = placement.body;
+		jointDef.localAnchorA = placement.connected->GetLocalPoint(connectedAnchor);
+		jointDef.localAnchorB = placement.body->GetLocalPoint(placement.anchor);
+		jointDef.length = jointComp.length > 0.0f ? jointComp.length : (placement.anchor - connectedAnchor).Length();
+		jointDef.collideConnected = jointComp.collideConnected;
+		return world.CreateJoint(&jointDef);
+	}
+
+	b2Joint* MakeJoint(b2World& world, const RevoluteJoint2DComponent& jointComp, const JointPlacement& placement)
+	{
+		b2RevoluteJointDef jointDef;
+		jointDef.Initialize(placement.connected, placement.body, placement.anchor);
+		jointDef.collideConnected = jointComp.collideConnected;
+		return world.CreateJoint(&jointDef);
+	}
+
+	b2Joint* MakeJoint(b2World& world, const PrismaticJoint2DComponent& jointComp, const JointPlacement& placement)
+	{
+		b2PrismaticJointDef jointDef;
+		jointDef.Initialize(placement.connected, placement.body, placement.anchor, placement.WorldAxis(jointComp.axis));
+		jointDef.collideConnected = jointComp.collideConnected;
+		return world.CreateJoint(&jointDef);
+	}
+
+	b2Joint* MakeJoint(b2World& world, const WheelJoint2DComponent& jointComp, const JointPlacement& placement)
+	{
+		b2WheelJointDef jointDef;
+		jointDef.Initialize(placement.connected, placement.body, placement.anchor, placement.WorldAxis(jointComp.axis));
+		jointDef.collideConnected = jointComp.collideConnected;
+		return world.CreateJoint(&jointDef);
+	}
+}
+
+void PhysicsEngine2D::CreateJoints(Entity entity)
+{
+	ForEachJoint<JOINT_COMPONENTS>(m_Scene->GetRegistry(), entity.GetHandle(), [this, entity](auto& jointComp)
+		{
+			CreateJoint<std::decay_t<decltype(jointComp)>>(entity);
+		});
+}
+
+template<typename T>
+void PhysicsEngine2D::CreateJoint(Entity entity)
+{
+	T* jointComp = entity.TryGetComponent<T>();
+	if (!jointComp || jointComp->joint)
 		return;
+	JointPlacement placement;
+	if (!PlaceJoint(entity, *jointComp, JointName(*jointComp), placement))
+		return;
+
+	b2Joint* joint = MakeJoint(*m_Box2DWorld, *jointComp, placement);
+	jointComp->joint = AddJoint(joint, entity.GetHandle());
+	ApplySettings(*joint, *jointComp);
+}
+
+bool PhysicsEngine2D::PlaceJoint(Entity entity, Joint2D& jointComp, const char* name, JointPlacement& placement)
+{
 	entt::registry& registry = m_Scene->GetRegistry();
 	const PhysicsBodyHandle bodyHandle = FindBodyHandle(registry, entity.GetHandle());
 	if (!GetBody(bodyHandle))
-		return;
-
-	weldJointComp->bodyA = bodyHandle;
-	weldJointComp->entityA = entity.GetHandle();
-	weldJointComp->bodyB = PhysicsBodyHandle();
-
-	if (weldJointComp->connectedEntity.IsSet())
 	{
-		Entity target = weldJointComp->connectedEntity.Resolve(m_Scene);
+		ENGINE_WARN("{0} has a {1} but no physics body, so it has no joint", entity.GetName(), name);
+		return false;
+	}
+
+	jointComp.body = bodyHandle;
+	jointComp.connectedBody = PhysicsBodyHandle();
+
+	if (jointComp.connectedEntity.IsSet())
+	{
+		Entity target = jointComp.connectedEntity.Resolve(m_Scene);
 		if (!target)
 		{
-			ENGINE_WARN("{0}'s Weld Joint 2D is connected to an entity that isn't in the scene, so it has no joint",
-				entity.GetName());
-			return;
+			ENGINE_WARN("{0}'s {1} is connected to an entity that isn't in the scene, so it has no joint", entity.GetName(), name);
+			return false;
 		}
 		if (target == entity)
 		{
-			ENGINE_WARN("{0}'s Weld Joint 2D is connected to {0} itself, so it has no joint", entity.GetName());
-			return;
+			ENGINE_WARN("{0}'s {1} is connected to {0} itself, so it has no joint", entity.GetName(), name);
+			return false;
 		}
 		if (RigidBody2DComponent* rigidBodyComp = target.TryGetComponent<RigidBody2DComponent>())
-			weldJointComp->bodyB = rigidBodyComp->runtimeBody;
+			jointComp.connectedBody = rigidBodyComp->runtimeBody;
 		else if (TilemapComponent* tilemapComp = target.TryGetComponent<TilemapComponent>())
-			weldJointComp->bodyB = tilemapComp->runtimeBody;
-		if (!GetBody(weldJointComp->bodyB))
+			jointComp.connectedBody = tilemapComp->runtimeBody;
+		if (!GetBody(jointComp.connectedBody))
 		{
-			ENGINE_WARN("{0}'s Weld Joint 2D is connected to {1}, which has no Rigid Body 2D or tilemap body, so it has no joint",
-				entity.GetName(), target.GetName());
-			return;
+			ENGINE_WARN("{0}'s {1} is connected to {2}, which has no Rigid Body 2D or tilemap body, so it has no joint",
+				entity.GetName(), name, target.GetName());
+			return false;
 		}
 	}
-	else if (weldJointComp->entityB != entt::null && registry.valid(weldJointComp->entityB))
+	else if (jointComp.parent != entt::null && registry.valid(jointComp.parent))
 	{
-		if (RigidBody2DComponent* rigidBodyComp = registry.try_get<RigidBody2DComponent>(weldJointComp->entityB))
-			weldJointComp->bodyB = rigidBodyComp->runtimeBody;
-		else if (TilemapComponent* tilemapComp = registry.try_get<TilemapComponent>(weldJointComp->entityB))
-			weldJointComp->bodyB = tilemapComp->runtimeBody;
+		if (RigidBody2DComponent* rigidBodyComp = registry.try_get<RigidBody2DComponent>(jointComp.parent))
+			jointComp.connectedBody = rigidBodyComp->runtimeBody;
+		else if (TilemapComponent* tilemapComp = registry.try_get<TilemapComponent>(jointComp.parent))
+			jointComp.connectedBody = tilemapComp->runtimeBody;
 	}
-	if (!GetBody(weldJointComp->bodyB))
-		weldJointComp->bodyB = m_WorldBodyHandle;
+	if (!GetBody(jointComp.connectedBody))
+		jointComp.connectedBody = m_WorldBodyHandle;
 
-	b2Body* bodyA = GetBody(weldJointComp->bodyA);
-	b2Body* bodyB = GetBody(weldJointComp->bodyB);
-	b2Vec2 worldAnchor = bodyB->GetWorldCenter();
-
-	b2WeldJointDef jointDef;
-	jointDef.bodyA = bodyA;
-	jointDef.bodyB = bodyB;
-	jointDef.localAnchorA = bodyA->GetLocalPoint(worldAnchor);
-	jointDef.localAnchorB = bodyB->GetLocalPoint(worldAnchor);
-	jointDef.referenceAngle = jointDef.bodyB->GetAngle() - jointDef.bodyA->GetAngle();
-	jointDef.collideConnected = weldJointComp->collideConnected;
-	jointDef.damping = weldJointComp->damping;
-	jointDef.stiffness = weldJointComp->stiffness;
-	weldJointComp->joint = AddJoint(m_Box2DWorld->CreateJoint(&jointDef), entity.GetHandle());
+	// Bodies keep scale in their fixtures, so anchors and axes are scaled here
+	placement.body = GetBody(jointComp.body);
+	placement.connected = GetBody(jointComp.connectedBody);
+	const Vector3f& scale = entity.GetComponent<TransformComponent>().GetScale();
+	placement.scale = Vector2f(scale.x, scale.y);
+	placement.anchor = placement.body->GetWorldPoint(b2Vec2(jointComp.anchor.x * scale.x, jointComp.anchor.y * scale.y));
+	const entt::entity connectedOwner = m_Bodies.GetOwner(jointComp.connectedBody);
+	if (const TransformComponent* connectedTransform = connectedOwner != entt::null ? registry.try_get<TransformComponent>(connectedOwner) : nullptr)
+		placement.connectedScale = Vector2f(connectedTransform->GetScale().x, connectedTransform->GetScale().y);
+	jointComp.mirrored = scale.x * scale.y < 0.0f;
+	return true;
 }
 
-void PhysicsEngine2D::RebuildWeldJoint(Entity entity)
+template<typename T>
+void PhysicsEngine2D::RebuildJoint(Entity entity)
 {
-	WeldJoint2DComponent* weldJointComp = entity.TryGetComponent<WeldJoint2DComponent>();
-	if (!weldJointComp)
+	T* jointComp = entity.TryGetComponent<T>();
+	if (!jointComp)
 		return;
-	if (weldJointComp->joint)
+	if (jointComp->joint)
 	{
-		DestroyJoint(weldJointComp->joint);
-		weldJointComp->joint = PhysicsJointHandle();
+		DestroyJoint(jointComp->joint);
+		jointComp->joint = PhysicsJointHandle();
 	}
-	CreateWeldJoint(entity);
+	CreateJoint<T>(entity);
+}
+
+template<typename T>
+void PhysicsEngine2D::ApplyJointSettings(T& jointComp)
+{
+	if (b2Joint* joint = GetJoint(jointComp.joint))
+		ApplySettings(*joint, jointComp);
+}
+
+#define INSTANTIATE_JOINT(T) \
+	template void PhysicsEngine2D::RebuildJoint<T>(Entity entity); \
+	template void PhysicsEngine2D::ApplyJointSettings<T>(T& jointComp);
+INSTANTIATE_JOINT(WeldJoint2DComponent)
+INSTANTIATE_JOINT(DistanceJoint2DComponent)
+INSTANTIATE_JOINT(RevoluteJoint2DComponent)
+INSTANTIATE_JOINT(PrismaticJoint2DComponent)
+INSTANTIATE_JOINT(WheelJoint2DComponent)
+#undef INSTANTIATE_JOINT
+
+std::vector<entt::entity> PhysicsEngine2D::GetJointOwners(b2Body* body) const
+{
+	std::vector<entt::entity> owners;
+	for (b2JointEdge* edge = body->GetJointList(); edge; edge = edge->next)
+	{
+		const entt::entity owner = m_Joints.GetOwner(GetHandle(edge->joint));
+		if (owner != entt::null && std::find(owners.begin(), owners.end(), owner) == owners.end())
+			owners.push_back(owner);
+	}
+	return owners;
+}
+
+Vector2f PhysicsEngine2D::GetJointReactionForce(const PhysicsJointHandle& handle) const
+{
+	const b2Joint* joint = GetJoint(handle);
+	if (!joint)
+		return Vector2f(0.0f, 0.0f);
+	const b2Vec2 force = joint->GetReactionForce(1.0f / Application::Get().GetFixedUpdateInterval());
+	return Vector2f(force.x, force.y);
+}
+
+float PhysicsEngine2D::GetJointAngle(const PhysicsJointHandle& handle) const
+{
+	const b2Joint* joint = GetJoint(handle);
+	if (joint && joint->GetType() == e_revoluteJoint)
+		return static_cast<const b2RevoluteJoint*>(joint)->GetJointAngle();
+	return 0.0f;
+}
+
+float PhysicsEngine2D::GetJointSpeed(const PhysicsJointHandle& handle) const
+{
+	const b2Joint* joint = GetJoint(handle);
+	if (!joint)
+		return 0.0f;
+	switch (joint->GetType())
+	{
+	case e_revoluteJoint:
+		return static_cast<const b2RevoluteJoint*>(joint)->GetJointSpeed();
+	case e_prismaticJoint:
+		return static_cast<const b2PrismaticJoint*>(joint)->GetJointSpeed();
+	case e_wheelJoint:
+		return static_cast<const b2WheelJoint*>(joint)->GetJointLinearSpeed();
+	default:
+		return 0.0f;
+	}
+}
+
+float PhysicsEngine2D::GetJointTranslation(const PhysicsJointHandle& handle) const
+{
+	const b2Joint* joint = GetJoint(handle);
+	if (!joint)
+		return 0.0f;
+	switch (joint->GetType())
+	{
+	case e_prismaticJoint:
+		return static_cast<const b2PrismaticJoint*>(joint)->GetJointTranslation();
+	case e_wheelJoint:
+		return static_cast<const b2WheelJoint*>(joint)->GetJointTranslation();
+	default:
+		return 0.0f;
+	}
+}
+
+bool PhysicsEngine2D::GetJointAnchors(const PhysicsJointHandle& handle, Vector2f& anchor, Vector2f& connectedAnchor) const
+{
+	const b2Joint* joint = GetJoint(handle);
+	if (!joint)
+		return false;
+	const b2Vec2 a = joint->GetAnchorB();
+	const b2Vec2 b = joint->GetAnchorA();
+	anchor = Vector2f(a.x, a.y);
+	connectedAnchor = Vector2f(b.x, b.y);
+	return true;
+}
+
+bool PhysicsEngine2D::GetJointAxis(const PhysicsJointHandle& handle, Vector2f& axis) const
+{
+	b2Joint* joint = GetJoint(handle);
+	if (!joint)
+		return false;
+	b2Vec2 localAxis;
+	if (joint->GetType() == e_prismaticJoint)
+		localAxis = static_cast<const b2PrismaticJoint*>(joint)->GetLocalAxisA();
+	else if (joint->GetType() == e_wheelJoint)
+		localAxis = static_cast<const b2WheelJoint*>(joint)->GetLocalAxisA();
+	else
+		return false;
+	const b2Vec2 worldAxis = joint->GetBodyA()->GetWorldVector(localAxis);
+	axis = Vector2f(worldAxis.x, worldAxis.y);
+	return true;
 }
 
 void PhysicsEngine2D::DestroyEntity(Entity entity)
@@ -989,11 +1331,14 @@ void PhysicsEngine2D::DestroyEntity(Entity entity)
 	}
 
 	// Null if Box2D already destroyed it with one of its bodies
-	if (WeldJoint2DComponent* weldJointComp = entity.TryGetComponent<WeldJoint2DComponent>(); weldJointComp && weldJointComp->joint)
-	{
-		DestroyJoint(weldJointComp->joint);
-		weldJointComp->joint = PhysicsJointHandle();
-	}
+	ForEachJoint<JOINT_COMPONENTS>(registry, entity.GetHandle(), [this](Joint2D& jointComp)
+		{
+			if (jointComp.joint)
+			{
+				DestroyJoint(jointComp.joint);
+				jointComp.joint = PhysicsJointHandle();
+			}
+		});
 }
 
 bool PhysicsEngine2D::HasPhysicsComponents(Entity entity)
@@ -1130,7 +1475,7 @@ void PhysicsEngine2D::ShowDebugDraw(bool show)
 	PROFILE_FUNCTION();
 	if (show) {
 		m_Box2DDraw = CreateScope<Box2DDebugDraw>();
-		m_Box2DDraw->SetFlags(b2Draw::e_shapeBit);
+		m_Box2DDraw->SetFlags(b2Draw::e_shapeBit | b2Draw::e_jointBit);
 		m_Box2DWorld->SetDebugDraw(m_Box2DDraw.get());
 	}
 	else
@@ -1207,8 +1552,11 @@ void PhysicsEngine2D::OnJointDestroyed(b2Joint* joint)
 	// So it isn't destroyed twice
 	if (!registry.valid(owner))
 		return;
-	if (WeldJoint2DComponent* weldJointComp = registry.try_get<WeldJoint2DComponent>(owner); weldJointComp && weldJointComp->joint.Get() == handle)
-		weldJointComp->joint = PhysicsJointHandle();
+	ForEachJoint<JOINT_COMPONENTS>(registry, owner, [&handle](Joint2D& jointComp)
+		{
+			if (jointComp.joint.Get() == handle)
+				jointComp.joint = PhysicsJointHandle();
+		});
 }
 
 void PhysicsEngine2D::ApplyImpulse(const PhysicsBodyHandle& handle, Vector2f impulse)

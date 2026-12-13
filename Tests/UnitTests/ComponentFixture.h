@@ -252,15 +252,65 @@ namespace ComponentFixture
 		WeldJoint2DComponent& weld = child.AddComponent<WeldJoint2DComponent>();
 		weld.connectedEntity = EntityReference{ root.GetID() };
 		weld.collideConnected = true;
+		weld.anchor = Vector2f(0.5f, -0.25f);
 		weld.damping = 0.5f;
 		weld.stiffness = 4.0f;
+
+		DistanceJoint2DComponent& distance = child.AddComponent<DistanceJoint2DComponent>();
+		distance.connectedEntity = EntityReference{ root.GetID() };
+		distance.collideConnected = true;
+		distance.anchor = Vector2f(1.0f, 2.0f);
+		distance.connectedAnchor = Vector2f(-1.0f, 0.5f);
+		distance.length = 3.0f;
+		distance.minLength = 1.0f;
+		distance.maxLength = 5.0f;
+		distance.frequency = 2.0f;
+		distance.dampingRatio = 0.5f;
+
+		RevoluteJoint2DComponent& revolute = child.AddComponent<RevoluteJoint2DComponent>();
+		revolute.connectedEntity = EntityReference{ root.GetID() };
+		revolute.collideConnected = true;
+		revolute.anchor = Vector2f(0.25f, 0.5f);
+		revolute.enableLimit = true;
+		revolute.lowerAngle = AtRunTime(-0.5f);
+		revolute.upperAngle = AtRunTime(0.75f);
+		revolute.enableMotor = true;
+		revolute.motorSpeed = AtRunTime(1.5f);
+		revolute.maxMotorTorque = 20.0f;
+
+		PrismaticJoint2DComponent& prismatic = child.AddComponent<PrismaticJoint2DComponent>();
+		prismatic.connectedEntity = EntityReference{ root.GetID() };
+		prismatic.collideConnected = true;
+		prismatic.anchor = Vector2f(0.5f, 0.0f);
+		prismatic.axis = Vector2f(0.0f, 1.0f);
+		prismatic.enableLimit = true;
+		prismatic.lowerTranslation = -1.0f;
+		prismatic.upperTranslation = 2.0f;
+		prismatic.enableMotor = true;
+		prismatic.motorSpeed = 3.0f;
+		prismatic.maxMotorForce = 40.0f;
+
+		WheelJoint2DComponent& wheel = child.AddComponent<WheelJoint2DComponent>();
+		wheel.connectedEntity = EntityReference{ root.GetID() };
+		wheel.collideConnected = true;
+		wheel.anchor = Vector2f(0.0f, -0.5f);
+		wheel.axis = Vector2f(0.0f, 1.0f);
+		wheel.frequency = 4.0f;
+		wheel.dampingRatio = 0.75f;
+		wheel.enableLimit = true;
+		wheel.lowerTranslation = -0.25f;
+		wheel.upperTranslation = 0.25f;
+		wheel.enableMotor = true;
+		wheel.motorSpeed = AtRunTime(-2.0f);
+		wheel.maxMotorTorque = 10.0f;
 		root.AddChild(child);
 
 		return root;
 	}
 
-	// current is false for the format 1 file, from before entity references and lighting: the weld's ConnectedEntity is
-	// unset, the point light has its default Intensity, and there's no directional or spot light
+	// current is false for the format 1 file, from before entity references, lighting and joint anchors: the weld's
+	// ConnectedEntity and Anchor are unset, the point light has its default Intensity, and there's no directional or
+	// spot light and no joint but the weld
 	inline void Check(Entity root, bool current = true)
 	{
 		REQUIRE(root);
@@ -525,7 +575,66 @@ namespace ComponentFixture
 		const WeldJoint2DComponent& weld = child.GetComponent<WeldJoint2DComponent>();
 		CHECK(weld.connectedEntity.id == (current ? root.GetID() : Uuid::Nil()));
 		CHECK(weld.collideConnected);
+		CHECK(weld.anchor == (current ? Vector2f(0.5f, -0.25f) : Vector2f()));
 		CHECK(weld.damping == 0.5f);
 		CHECK(weld.stiffness == 4.0f);
+
+		if (!current)
+		{
+			CHECK_FALSE(child.HasComponent<DistanceJoint2DComponent, RevoluteJoint2DComponent, PrismaticJoint2DComponent, WheelJoint2DComponent>());
+			return;
+		}
+
+		REQUIRE(child.HasComponent<DistanceJoint2DComponent>());
+		const DistanceJoint2DComponent& distance = child.GetComponent<DistanceJoint2DComponent>();
+		CHECK(distance.connectedEntity.id == root.GetID());
+		CHECK(distance.collideConnected);
+		CHECK(distance.anchor == Vector2f(1.0f, 2.0f));
+		CHECK(distance.connectedAnchor == Vector2f(-1.0f, 0.5f));
+		CHECK(distance.length == 3.0f);
+		CHECK(distance.minLength == 1.0f);
+		CHECK(distance.maxLength == 5.0f);
+		CHECK(distance.frequency == 2.0f);
+		CHECK(distance.dampingRatio == 0.5f);
+
+		REQUIRE(child.HasComponent<RevoluteJoint2DComponent>());
+		const RevoluteJoint2DComponent& revolute = child.GetComponent<RevoluteJoint2DComponent>();
+		CHECK(revolute.connectedEntity.id == root.GetID());
+		CHECK(revolute.collideConnected);
+		CHECK(revolute.anchor == Vector2f(0.25f, 0.5f));
+		CHECK(revolute.enableLimit);
+		CHECK(revolute.lowerAngle == -0.5f);
+		CHECK(revolute.upperAngle == 0.75f);
+		CHECK(revolute.enableMotor);
+		CHECK(revolute.motorSpeed == 1.5f);
+		CHECK(revolute.maxMotorTorque == 20.0f);
+
+		REQUIRE(child.HasComponent<PrismaticJoint2DComponent>());
+		const PrismaticJoint2DComponent& prismatic = child.GetComponent<PrismaticJoint2DComponent>();
+		CHECK(prismatic.connectedEntity.id == root.GetID());
+		CHECK(prismatic.collideConnected);
+		CHECK(prismatic.anchor == Vector2f(0.5f, 0.0f));
+		CHECK(prismatic.axis == Vector2f(0.0f, 1.0f));
+		CHECK(prismatic.enableLimit);
+		CHECK(prismatic.lowerTranslation == -1.0f);
+		CHECK(prismatic.upperTranslation == 2.0f);
+		CHECK(prismatic.enableMotor);
+		CHECK(prismatic.motorSpeed == 3.0f);
+		CHECK(prismatic.maxMotorForce == 40.0f);
+
+		REQUIRE(child.HasComponent<WheelJoint2DComponent>());
+		const WheelJoint2DComponent& wheel = child.GetComponent<WheelJoint2DComponent>();
+		CHECK(wheel.connectedEntity.id == root.GetID());
+		CHECK(wheel.collideConnected);
+		CHECK(wheel.anchor == Vector2f(0.0f, -0.5f));
+		CHECK(wheel.axis == Vector2f(0.0f, 1.0f));
+		CHECK(wheel.frequency == 4.0f);
+		CHECK(wheel.dampingRatio == 0.75f);
+		CHECK(wheel.enableLimit);
+		CHECK(wheel.lowerTranslation == -0.25f);
+		CHECK(wheel.upperTranslation == 0.25f);
+		CHECK(wheel.enableMotor);
+		CHECK(wheel.motorSpeed == -2.0f);
+		CHECK(wheel.maxMotorTorque == 10.0f);
 	}
 }
