@@ -1,4 +1,6 @@
 #include "Core/Application.h"
+#include "Core/InputParser.h"
+#include "Core/Version.h"
 #include "Renderer/RenderCommand.h"
 #include "Renderer/Renderer2D.h"
 #include "Scene/SceneManager.h"
@@ -41,7 +43,9 @@ int main(int argc, char* argv[])
 		return EXIT_FAILURE;
 	}
 
-	int rCode = app->Init(argc, argv);
+	InputParser inputParser(argc, argv);
+	inputParser.SetAbout(std::string("Made with Attercop ") + std::to_string(VERSION_MAJOR) + "." + std::to_string(VERSION_MINOR) + "." + std::to_string(VERSION_PATCH));
+	int rCode = app->Init(inputParser);
 	if (rCode != -1)
 		return rCode;
 

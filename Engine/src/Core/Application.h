@@ -102,7 +102,7 @@ public:
 	// Number of frames ticked since Run() started
 	static uint64_t GetFrameCount() { return Get().m_FrameCount; }
 
-	// Scene path to load instead of the project's own default scene, from --scene <path>.
+	// Scene path to load instead of the project's own default scene, from the Editor's --scene <path>.
 	// Empty if not set.
 	static const std::string& GetSceneOverride() { return Get().m_SceneOverride; }
 
@@ -132,7 +132,7 @@ private:
 	void WriteFrameLog();
 	// Settings and the log go in a per-user folder named userFolderName, or after the executable when empty
 	int Init(int argc, char* argv[], const std::string& userFolderName = {});
-	int Init(const InputParser& inputParser, const std::string& userFolderName = {});
+	int Init(InputParser& input, const std::string& userFolderName = {});
 	void OnEvent(Event& e);
 	bool OnWindowClose(WindowCloseEvent& e);
 	bool OnWindowResize(WindowResizeEvent& e);
