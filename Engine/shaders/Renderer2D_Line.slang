@@ -1,7 +1,8 @@
 // Thick lines and poly lines. Each segment is a quad around both ends, widened in screen space by the
 // vertex shader. Where two segments meet, the pixels both quads cover are split along the bisector of the
 // corner, so each pixel is drawn once and the outside of the corner is rounded. Ends with no neighbour get
-// round caps. The texture runs along the line and its height fits the width.
+// round caps. Where a line crosses itself, the more covered pixel is nearer, so the depth test keeps one.
+// The texture runs along the line and its height fits the width.
 import Camera;
 import TextureSlots;
 
@@ -56,7 +57,15 @@ struct FragmentOutput
 {
 	float4 colour : SV_Target0;
 	int entityId : SV_Target1;
+	float depth : SV_Depth;
 };
+
+// Depth added to a pixel the line only partly covers, and the steps the depth is rounded to
+static const float COVERAGE_DEPTH = 1.0 / 65536.0;
+static const float DEPTH_STEPS = 1048576.0;
+
+// Corners up to about 127 degrees line up exactly
+static const float MAX_MITER_SLOPE = 2.0;
 
 float2 ToPixels(float3 world, float2 halfViewport)
 {
@@ -115,6 +124,14 @@ float JoinSide(Segment first, Segment second, float2 pixel)
 	return dot(pixel - second.start, normal);
 }
 
+// Along per across of the line between two segments at the first's end, limited so a sharp turn only shears so far
+float MiterSlope(Segment first, Segment second)
+{
+	float turn = first.along.x * second.along.y - first.along.y * second.along.x;
+	float straight = dot(first.along, second.along);
+	return abs(turn) > 0.000001 ? clamp((straight - 1.0) / turn, -MAX_MITER_SLOPE, MAX_MITER_SLOPE) : 0.0;
+}
+
 [shader("vertex")]
 VertexOutput vs_main(VertexInput input)
 {
@@ -163,24 +180,46 @@ FragmentOutput fs_main(VertexOutput input)
 	float distance = length(local - float2(clamp(local.x, 0.0, segment.length), 0.0));
 	float alpha = clamp(segment.halfWidth + 0.5 - distance, 0.0, 1.0);
 
-	// Pixels both quads cover at a corner are drawn by the segment on their side of it
+	// Pixels both quads cover at a corner are drawn by the segment on their side of it. The pixel's centre is
+	// snapped so both segments agree which side that is.
+	float2 halfViewport = max(u_Camera.viewportSize, float2(1.0)) * 0.5;
+	float2 pixel = floor(input.pixel + halfViewport) + 0.5 - halfViewport;
 	if ((input.flags & HAS_PREVIOUS) != 0)
 	{
 		Segment previous = Unpack(input.previous, input.previousSize);
-		if (JoinSide(previous, segment, input.pixel) <= 0.0 && Covers(previous, input.pixel))
+		if (JoinSide(previous, segment, pixel) <= 0.0 && Covers(previous, pixel))
 			alpha = 0.0;
 	}
 	if ((input.flags & HAS_NEXT) != 0)
 	{
 		Segment next = Unpack(input.next, input.nextSize);
-		if (JoinSide(segment, next, input.pixel) > 0.0 && Covers(next, input.pixel))
+		if (JoinSide(segment, next, pixel) > 0.0 && Covers(next, pixel))
 			alpha = 0.0;
+	}
+
+	// Near a corner the texture is sheared so u meets the other segment's on the line between them
+	float along = local.x;
+	if ((input.flags & HAS_PREVIOUS) != 0)
+	{
+		float slope = -MiterSlope(Unpack(input.previous, input.previousSize), segment);
+		float ramp = min(2.0 * (segment.halfWidth + 1.0) * abs(slope), segment.length * 0.5);
+		float shift = clamp(local.y * slope, -ramp * 0.5, ramp * 0.5);
+		along -= shift * clamp((ramp - local.x) / max(ramp - shift, 0.0001), 0.0, 1.0);
+		along = max(along, 0.0);
+	}
+	if ((input.flags & HAS_NEXT) != 0)
+	{
+		float slope = MiterSlope(segment, Unpack(input.next, input.nextSize));
+		float ramp = min(2.0 * (segment.halfWidth + 1.0) * abs(slope), segment.length * 0.5);
+		float shift = clamp(local.y * slope, -ramp * 0.5, ramp * 0.5);
+		along -= shift * clamp((local.x - segment.length + ramp) / max(ramp + shift, 0.0001), 0.0, 1.0);
+		along = min(along, segment.length);
 	}
 
 	// Half a texel in from the top and bottom, as the sampler repeats
 	int slot = int(input.texture.x);
 	float halfTexel = 0.5 / max(SlotSize(slot).y, 1.0);
-	float2 uv = float2(input.texture.y + local.x * input.texture.z,
+	float2 uv = float2(input.texture.y + along * input.texture.z,
 		clamp(0.5 - local.y / (2.0 * max(segment.halfWidth, 0.0001)), halfTexel, 1.0 - halfTexel));
 	float4 colour = SampleSlot(slot, uv) * input.colour;
 
@@ -190,5 +229,7 @@ FragmentOutput fs_main(VertexOutput input)
 	FragmentOutput output;
 	output.colour = float4(colour.rgb, colour.a * alpha);
 	output.entityId = input.entityId;
+	// Rounded so the same line at the same depth always ties
+	output.depth = min(round(input.position.z * DEPTH_STEPS) / DEPTH_STEPS + (1.0 - alpha) * COVERAGE_DEPTH, 1.0);
 	return output;
 }
