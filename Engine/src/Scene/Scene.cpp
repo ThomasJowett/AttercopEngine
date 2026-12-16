@@ -407,6 +407,37 @@ std::vector<Lighting::SceneLight> Scene::GatherLights()
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
+// While the scene runs, the rope's pieces from the physics world; otherwise straight between its anchors
+static std::vector<std::vector<Vector2f>> GetRopePieces(Scene& scene, entt::entity entity, const Matrix4x4& world, Rope2DComponent& ropeComp)
+{
+	if (scene.GetSystem<PhysicsSystem>().GetEngine())
+		return ropeComp.GetPoints(scene);
+
+	entt::registry& registry = scene.GetRegistry();
+	Vector2f end = ropeComp.connectedAnchor;
+	entt::entity connected = entt::null;
+	if (ropeComp.connectedEntity.IsSet())
+	{
+		connected = ropeComp.connectedEntity.Resolve(&scene).GetHandle();
+		if (connected == entt::null)
+			return {};
+	}
+	else if (const HierarchyComponent* hierarchyComp = registry.try_get<HierarchyComponent>(entity);
+		hierarchyComp && hierarchyComp->parent != entt::null && registry.any_of<RigidBody2DComponent, TilemapComponent>(hierarchyComp->parent))
+		connected = hierarchyComp->parent;
+	if (const TransformComponent* connectedTransform = connected != entt::null ? registry.try_get<TransformComponent>(connected) : nullptr)
+		end = Vector2f(connectedTransform->GetWorldMatrix() * Vector3f(end.x, end.y, 0.0f));
+	const Vector2f start(world * Vector3f(ropeComp.anchor.x, ropeComp.anchor.y, 0.0f));
+	// A free end runs its length towards the other end, or straight down if that's at the anchor
+	if (ropeComp.freeEnd && ropeComp.length > 0.0f)
+	{
+		Vector2f span = end - start;
+		const float distance = span.Magnitude();
+		end = start + (distance > 1e-6f ? span * (1.0f / distance) : Vector2f(0.0f, -1.0f)) * ropeComp.length;
+	}
+	return { { start, end } };
+}
+
 void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection, ViewportShadingMode shading)
 {
 	PROFILE_FUNCTION();
@@ -487,6 +518,28 @@ void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection
 	{
 		auto&& [transformComp, circleComp] = circleGroup.get(entity);
 		Renderer2D::DrawCircle(transformComp.GetWorldMatrix(), circleComp, (int)entity);
+	}
+
+	auto ropeGroup = m_Registry.view<TransformComponent, Rope2DComponent>(entt::exclude<HiddenInHierarchyMarker>);
+	for (auto entity : ropeGroup)
+	{
+		auto&& [transformComp, ropeComp] = ropeGroup.get(entity);
+		const Matrix4x4& world = transformComp.GetWorldMatrix();
+		const float z = world.ExtractTranslation().z;
+		// The texture keeps its shape, its height fitted to the rope's width
+		const float textureLength = ropeComp.texture && ropeComp.texture->GetHeight() > 0
+			? ropeComp.width * (float)ropeComp.texture->GetWidth() / (float)ropeComp.texture->GetHeight() : 1.0f;
+		std::vector<Vector3f> points;
+		for (const std::vector<Vector2f>& piece : GetRopePieces(*this, entity, world, ropeComp))
+		{
+			points.clear();
+			for (const Vector2f& point : piece)
+				points.emplace_back(point.x, point.y, z);
+			if (ropeComp.texture)
+				Renderer2D::DrawPolyline(points, ropeComp.width, ropeComp.texture, textureLength, ropeComp.colour, false, Renderer2D::LineWidth::World, (int)entity);
+			else
+				Renderer2D::DrawPolyline(points, ropeComp.width, ropeComp.colour, false, Renderer2D::LineWidth::World, (int)entity);
+		}
 	}
 
 	auto textGroup = m_Registry.view<TransformComponent, TextComponent>(entt::exclude<HiddenInHierarchyMarker>);
