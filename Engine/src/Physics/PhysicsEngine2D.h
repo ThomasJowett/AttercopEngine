@@ -12,12 +12,14 @@
 
 class Entity;
 struct Joint2D;
+struct Rope2DComponent;
 struct RigidBody2DComponent;
 struct TilemapComponent;
 struct TransformComponent;
 class Scene;
 class b2Body;
 class b2Contact;
+class b2ContactFilter;
 class b2ContactListener;
 class b2Draw;
 class b2DestructionListener;
@@ -73,6 +75,16 @@ public:
 	// Copies the settings Box2D can change on a live joint, such as limits and motors
 	template<typename T>
 	void ApplyJointSettings(T& jointComp);
+	// Replaces the entity's rope with one made from its component as it is now
+	void RebuildRope(Entity entity);
+	// Registry on_destroy handler for a rope component: destroys its rope
+	void OnRopeComponentRemoved(entt::registry& registry, entt::entity entity);
+
+	// Each piece of the rope from its entity's end, as the points between its segments drawn between steps
+	std::vector<std::vector<Vector2f>> GetRopePoints(const PhysicsRopeHandle& handle) const;
+	// Cuts the rope after the segment, 0 being its entity's body and the segment count its connected end
+	bool CutRope(const PhysicsRopeHandle& handle, int segment);
+	uint32_t GetRopeCount() const { return m_Ropes.Size(); }
 
 	void SetGravity(Vector2f gravity);
 
@@ -197,9 +209,21 @@ private:
 	// Finds the joint's bodies, warning and returning false if it can't be made
 	bool PlaceJoint(Entity entity, Joint2D& jointComp, const char* name, JointPlacement& placement);
 
+	struct Rope;
+	// Makes the entity's rope, or joins the ends of the one it has again to bodies that were rebuilt
+	void CreateRope(Entity entity);
+	// Joins the rope's uncut ends to its bodies wherever they've lost their joints
+	void JoinRopeEnds(Rope& rope, const Rope2DComponent& ropeComp, const JointPlacement& placement, entt::entity owner);
+	// Records each segment's pose after a step
+	void ReadRopePoses(Rope& rope);
+	// False for a rope's segment and a body it's tied to, unless the rope collides with them
+	bool ShouldCollide(const b2Fixture* fixtureA, const b2Fixture* fixtureB) const;
+	void DestroyRope(Rope2DComponent& ropeComp);
+
 	// Declared before the world so they outlive it
 	Scope<b2DestructionListener> m_DestructionListener;
 	Scope<b2ContactListener> m_ContactListener;
+	Scope<b2ContactFilter> m_ContactFilter;
 	ContactMap2D m_Contacts;
 	std::vector<ContactShape> m_Shapes;
 	std::vector<uint32_t> m_FreeShapes;
@@ -221,6 +245,13 @@ private:
 
 	PhysicsTable<PhysicsBodyHandle, b2Body> m_Bodies;
 	PhysicsTable<PhysicsJointHandle, b2Joint> m_Joints;
+	PhysicsTable<PhysicsRopeHandle, Rope> m_Ropes;
+	// By handle index
+	std::vector<Scope<Rope>> m_RopeStorage;
+	// By shape id, one more than the index of the rope a segment belongs to, or 0
+	std::vector<uint32_t> m_RopeShapes;
+	// How far the last Interpolate drew between the last step and the next
+	float m_InterpolationFraction = 1.0f;
 	std::vector<BodyState> m_BodyStates;
 	// The indices of the interpolated bodies, rebuilt when one changes
 	std::vector<uint32_t> m_Interpolated;
@@ -228,6 +259,7 @@ private:
 
 	friend class JointDestructionListener;
 	friend class ContactListener;
+	friend class RopeContactFilter;
 
 	// Entities whose body was destroyed because a physics component was removed; rebuilt next step
 	std::vector<entt::entity> m_PendingInitialize;

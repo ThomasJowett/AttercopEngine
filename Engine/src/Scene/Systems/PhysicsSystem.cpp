@@ -13,6 +13,7 @@
 #include "Scene/Components/LuaScriptComponent.h"
 #include "Scene/Components/PolygonCollider2DComponent.h"
 #include "Scene/Components/RigidBody2DComponent.h"
+#include "Scene/Components/Rope2DComponent.h"
 #include "Scene/Components/TilemapComponent.h"
 #include "Scene/Entity.h"
 #include "Scene/Scene.h"
@@ -38,11 +39,11 @@ namespace
 		return (... || !registry.view<Component>().empty());
 	}
 
-	// A rigid body, a collider, a joint or a tilemap with collision
+	// A rigid body, a collider, a joint, a rope or a tilemap with collision
 	bool UsesPhysics(entt::registry& registry)
 	{
 		if (AnyOf<RigidBody2DComponent, BoxCollider2DComponent, CircleCollider2DComponent, PolygonCollider2DComponent,
-			CapsuleCollider2DComponent, EdgeCollider2DComponent, JOINT_COMPONENTS>(registry))
+			CapsuleCollider2DComponent, EdgeCollider2DComponent, JOINT_COMPONENTS, Rope2DComponent>(registry))
 			return true;
 		for (auto [entity, tilemap] : registry.view<TilemapComponent>().each())
 		{
@@ -122,7 +123,7 @@ void PhysicsSystem::ConnectAdded(bool connect)
 	connectOne(ComponentTag<CapsuleCollider2DComponent>{});
 	connectOne(ComponentTag<EdgeCollider2DComponent>{});
 	connectOne(ComponentTag<TilemapComponent>{});
-	ConnectJointsAdded<JOINT_COMPONENTS>(connect);
+	ConnectJointsAdded<JOINT_COMPONENTS, Rope2DComponent>(connect);
 }
 
 template<typename... Joint>

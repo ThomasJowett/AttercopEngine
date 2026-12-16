@@ -355,6 +355,17 @@ namespace ReflectionTests
 			{ "TargetJoint2D.MaxForce", 500.0f },
 			{ "TargetJoint2D.Frequency", 3.0f },
 			{ "TargetJoint2D.DampingRatio", 0.5f },
+			{ "Rope2D.ConnectedEntity", EntityReference{ *Uuid::Parse(ComponentFixture::rootEntityId) } },
+			{ "Rope2D.Anchor", Vector2f(0.5f, 0.25f) },
+			{ "Rope2D.CollideConnected", true },
+			{ "Rope2D.ConnectedAnchor", Vector2f(-1.0f, 2.0f) },
+			{ "Rope2D.FreeEnd", true },
+			{ "Rope2D.Length", 8.0f },
+			{ "Rope2D.Segments", 12 },
+			{ "Rope2D.Width", 0.25f },
+			{ "Rope2D.Density", 2.0f },
+			{ "Rope2D.Colour", Colour(0.75f, 0.5f, 0.25f, 1.0f) },
+			{ "Rope2D.Texture", AssetPath("Textures/Rope.png") },
 		};
 	}
 
@@ -408,7 +419,7 @@ TEST_CASE("Every component is registered, in the fixture, and reads back through
 	// Today's SerializeEntity order, with the entity's attributes first and its children last
 	const std::vector<std::string> expected = { "ID", "Name", "Transform", "Camera", "Sprite", "AnimatedSprite", "StaticMesh",
 		"Primitive", "Tilemap", "Text", "RigidBody2D", "BoxCollider2D", "CircleCollider2D", "PolygonCollider2D", "CapsuleCollider2D",
-		"EdgeCollider2D", "WeldJoint2D", "DistanceJoint2D", "RevoluteJoint2D", "PrismaticJoint2D", "WheelJoint2D", "TargetJoint2D", "CircleRenderer", "BehaviourTree", "StateMachine", "LuaScript", "DirectionalLight", "PointLight", "SpotLight", "Billboard", "Canvas",
+		"EdgeCollider2D", "WeldJoint2D", "DistanceJoint2D", "RevoluteJoint2D", "PrismaticJoint2D", "WheelJoint2D", "TargetJoint2D", "Rope2D", "CircleRenderer", "BehaviourTree", "StateMachine", "LuaScript", "DirectionalLight", "PointLight", "SpotLight", "Billboard", "Canvas",
 		"Widget", "Button", "StackLayout", "GridLayout", "ScrollBox", "Hidden", "AudioSource", "AudioListener", "Hierarchy" };
 	CHECK_MESSAGE(names == expected, Names(names));
 
@@ -454,7 +465,7 @@ TEST_CASE("Every component is registered, in the fixture, and reads back through
 	{
 		// Transform, ID and Name are on both
 		std::string path = property.path;
-		if (path.find("Joint2D.") != std::string::npos)
+		if (path.find("Joint2D.") != std::string::npos || path.find("Rope2D.") != std::string::npos)
 			path = "Child " + path;
 		checked.insert(path);
 	}

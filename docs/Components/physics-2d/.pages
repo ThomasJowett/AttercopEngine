@@ -12,3 +12,4 @@ nav:
   - PrismaticJoint2DComponent.md
   - WheelJoint2DComponent.md
   - TargetJoint2DComponent.md
+  - Rope2DComponent.md

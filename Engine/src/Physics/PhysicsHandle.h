@@ -20,6 +20,7 @@ struct PhysicsHandle
 
 using PhysicsBodyHandle = PhysicsHandle<struct PhysicsBodyTag>;
 using PhysicsJointHandle = PhysicsHandle<struct PhysicsJointTag>;
+using PhysicsRopeHandle = PhysicsHandle<struct PhysicsRopeTag>;
 
 // A handle held by one component: a copy of the component starts without one, assigning a copy keeps the
 // component's own, and moves transfer it

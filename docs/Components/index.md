@@ -45,6 +45,7 @@ An entity is just an ID and a name. Everything else it does comes from the compo
 | [Prismatic Joint 2D](physics-2d/PrismaticJoint2DComponent.md) | `<PrismaticJoint2D>` | Lets this entity's body slide along a line on another body, with optional limits and a motor. |
 | [Wheel Joint 2D](physics-2d/WheelJoint2DComponent.md) | `<WheelJoint2D>` | Makes this entity's body a wheel on another body, with sprung suspension and an optional motor. |
 | [Target Joint 2D](physics-2d/TargetJoint2DComponent.md) | `<TargetJoint2D>` | Pulls this entity's body towards a point in the world with a spring, like dragging it with the mouse. |
+| [Rope 2D](physics-2d/Rope2DComponent.md) | `<Rope2D>` | A rope of small bodies from this entity's body to another, its parent's or a point in the world, drawn as a line. |
 
 ## Scripting & AI
 

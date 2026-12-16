@@ -320,6 +320,19 @@ namespace ComponentFixture
 		target.maxForce = 500.0f;
 		target.frequency = 3.0f;
 		target.dampingRatio = 0.5f;
+
+		Rope2DComponent& rope = child.AddComponent<Rope2DComponent>();
+		rope.connectedEntity = EntityReference{ root.GetID() };
+		rope.anchor = Vector2f(0.5f, 0.25f);
+		rope.collideConnected = true;
+		rope.connectedAnchor = Vector2f(-1.0f, 2.0f);
+		rope.freeEnd = true;
+		rope.length = 8.0f;
+		rope.segments = 12;
+		rope.width = 0.25f;
+		rope.density = 2.0f;
+		rope.colour = Colour(0.75f, 0.5f, 0.25f, 1.0f);
+		rope.texture = Texture("Textures/Rope.png");
 		root.AddChild(child);
 
 		return root;
@@ -616,7 +629,7 @@ namespace ComponentFixture
 		if (!current)
 		{
 			CHECK_FALSE(child.HasComponent<DistanceJoint2DComponent, RevoluteJoint2DComponent, PrismaticJoint2DComponent, WheelJoint2DComponent,
-				TargetJoint2DComponent>());
+				TargetJoint2DComponent, Rope2DComponent>());
 			return;
 		}
 
@@ -680,5 +693,19 @@ namespace ComponentFixture
 		CHECK(target.maxForce == 500.0f);
 		CHECK(target.frequency == 3.0f);
 		CHECK(target.dampingRatio == 0.5f);
+
+		REQUIRE(child.HasComponent<Rope2DComponent>());
+		const Rope2DComponent& rope = child.GetComponent<Rope2DComponent>();
+		CHECK(rope.connectedEntity.id == root.GetID());
+		CHECK(rope.anchor == Vector2f(0.5f, 0.25f));
+		CHECK(rope.collideConnected);
+		CHECK(rope.connectedAnchor == Vector2f(-1.0f, 2.0f));
+		CHECK(rope.freeEnd);
+		CHECK(rope.length == 8.0f);
+		CHECK(rope.segments == 12);
+		CHECK(rope.width == 0.25f);
+		CHECK(rope.density == 2.0f);
+		CHECK(rope.colour == Colour(0.75f, 0.5f, 0.25f, 1.0f));
+		CHECK(HasAsset(rope.texture, "Textures/Rope.png"));
 	}
 }

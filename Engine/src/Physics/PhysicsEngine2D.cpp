@@ -12,6 +12,7 @@
 #include "Scene/Components/TilemapComponent.h"
 #include "Scene/Components/LuaScriptComponent.h"
 #include "Scene/Components/HierarchyComponent.h"
+#include "Scene/Components/Rope2DComponent.h"
 #include "Scene/Scene.h"
 #include "box2d/box2d.h"
 #include "Physics/Box2DDebugDraw.h"
@@ -226,6 +227,21 @@ private:
 	PhysicsEngine2D& m_Engine;
 };
 
+// Keeps Box2D's filtering, and lets a rope pass through the bodies it's tied to
+class RopeContactFilter : public b2ContactFilter
+{
+public:
+	explicit RopeContactFilter(const PhysicsEngine2D& engine) : m_Engine(engine) {}
+
+	bool ShouldCollide(b2Fixture* fixtureA, b2Fixture* fixtureB) override
+	{
+		return b2ContactFilter::ShouldCollide(fixtureA, fixtureB) && m_Engine.ShouldCollide(fixtureA, fixtureB);
+	}
+
+private:
+	const PhysicsEngine2D& m_Engine;
+};
+
 // Box2D destroys a body's joints along with it
 class JointDestructionListener : public b2DestructionListener
 {
@@ -239,6 +255,32 @@ private:
 	PhysicsEngine2D& m_Engine;
 };
 
+// A chain of small bodies joined end to end, which no entity owns
+struct PhysicsEngine2D::Rope
+{
+	struct Pose
+	{
+		Vector2f position;
+		float angle = 0.0f;
+	};
+
+	std::vector<PhysicsBodyHandle> segments;
+	// links[i] joins segment i - 1 to segment i; the first joins the entity's body and the last the connected body
+	std::vector<PhysicsJointHandle> links;
+	std::vector<bool> cut;
+	// Holds the ends no further apart than the rope's length, so a heavy weight doesn't stretch it
+	PhysicsJointHandle limit;
+	// The bodies its ends are tied to, and whether it collides with them
+	PhysicsBodyHandle body;
+	PhysicsBodyHandle connected;
+	bool collideEnds = false;
+	float length = 0.0f;
+	float segmentLength = 0.0f;
+	// Each segment's pose before and after the last step
+	std::vector<Pose> previous;
+	std::vector<Pose> current;
+};
+
 PhysicsEngine2D::PhysicsEngine2D(const Vector2f& gravity, Scene* scene)
 	:m_Scene(scene)
 {
@@ -248,8 +290,11 @@ PhysicsEngine2D::PhysicsEngine2D(const Vector2f& gravity, Scene* scene)
 	m_Box2DWorld->SetDestructionListener(m_DestructionListener.get());
 	ConnectRemoval<PHYSICS_BODY_COMPONENTS>(m_Scene->GetRegistry(), *this);
 	ConnectJointRemoval<JOINT_COMPONENTS>(m_Scene->GetRegistry(), *this, true);
+	m_Scene->GetRegistry().on_destroy<Rope2DComponent>().connect<&PhysicsEngine2D::OnRopeComponentRemoved>(*this);
 	m_ContactListener = CreateScope<ContactListener>(*this);
 	m_Box2DWorld->SetContactListener(m_ContactListener.get());
+	m_ContactFilter = CreateScope<RopeContactFilter>(*this);
+	m_Box2DWorld->SetContactFilter(m_ContactFilter.get());
 
 	b2BodyDef worldBodyDef;
 	worldBodyDef.position.Set(0.0f, 0.0f);
@@ -283,6 +328,7 @@ PhysicsEngine2D::~PhysicsEngine2D()
 {
 	DisconnectRemoval<PHYSICS_BODY_COMPONENTS>(m_Scene->GetRegistry(), *this);
 	ConnectJointRemoval<JOINT_COMPONENTS>(m_Scene->GetRegistry(), *this, false);
+	m_Scene->GetRegistry().on_destroy<Rope2DComponent>().disconnect<&PhysicsEngine2D::OnRopeComponentRemoved>(*this);
 }
 
 void PhysicsEngine2D::OnPhysicsComponentRemoved(entt::registry& registry, entt::entity entity)
@@ -328,12 +374,24 @@ void PhysicsEngine2D::OnFixedUpdate()
 		state.previousPosition = state.position;
 		state.previousAngle = state.angle;
 	}
+	for (const Scope<Rope>& rope : m_RopeStorage)
+	{
+		if (rope)
+			rope->previous = rope->current;
+	}
 	for (auto [entity, tilemapComp] : m_Scene->GetRegistry().view<TilemapComponent>().each())
 	{
 		if (tilemapComp.collisionChanged && GetBody(tilemapComp.runtimeBody))
 			RebuildBody({ entity, m_Scene });
 	}
 	m_Box2DWorld->Step(Application::Get().GetFixedUpdateInterval(), m_VelocityIterations, m_PositionIterations);
+	for (const Scope<Rope>& rope : m_RopeStorage)
+	{
+		if (rope)
+			ReadRopePoses(*rope);
+	}
+	// Ropes are drawn where they are, as bodies are, until the next Interpolate
+	m_InterpolationFraction = 1.0f;
 
 	// Rebuild bodies from whatever physics components remain after one was removed
 	std::vector<entt::entity> pending;
@@ -384,6 +442,7 @@ void PhysicsEngine2D::OnFixedUpdate()
 void PhysicsEngine2D::Interpolate(float fraction)
 {
 	PROFILE_FUNCTION();
+	m_InterpolationFraction = fraction;
 	UpdateInterpolatedList();
 	entt::registry& registry = m_Scene->GetRegistry();
 	for (uint32_t index : m_Interpolated)
@@ -899,7 +958,7 @@ void PhysicsEngine2D::InitializeBody(Entity entity)
 	}
 
 	// The parent before a rigid body is unparented; joints are made once every body exists
-	ForEachJoint<JOINT_COMPONENTS>(registry, entity.GetHandle(), [parent](Joint2D& jointComp) { jointComp.parent = parent; });
+	ForEachJoint<JOINT_COMPONENTS, Rope2DComponent>(registry, entity.GetHandle(), [parent](Joint2D& jointComp) { jointComp.parent = parent; });
 }
 
 void PhysicsEngine2D::CreateTilemapShapes(Entity entity, TilemapComponent& tilemapComp, b2Body* body, bool reportsContacts)
@@ -1324,6 +1383,7 @@ void PhysicsEngine2D::CreateJoints(Entity entity)
 		{
 			CreateJoint<std::decay_t<decltype(jointComp)>>(entity);
 		});
+	CreateRope(entity);
 }
 
 template<typename T>
@@ -1433,6 +1493,348 @@ INSTANTIATE_JOINT(PrismaticJoint2DComponent)
 INSTANTIATE_JOINT(WheelJoint2DComponent)
 INSTANTIATE_JOINT(TargetJoint2DComponent)
 #undef INSTANTIATE_JOINT
+
+namespace
+{
+	// The rope's other end in the world
+	b2Vec2 RopeEnd(const Rope2DComponent& ropeComp, const PhysicsEngine2D::JointPlacement& placement)
+	{
+		return placement.connected->GetWorldPoint(
+			b2Vec2(ropeComp.connectedAnchor.x * placement.connectedScale.x, ropeComp.connectedAnchor.y * placement.connectedScale.y));
+	}
+
+	// Points evenly along a curve from start to end of the given length, sagging along gravity; straight if it's too
+	// short to sag
+	std::vector<b2Vec2> LayRope(const b2Vec2& start, const b2Vec2& end, float length, int segments, b2Vec2 down)
+	{
+		std::vector<b2Vec2> points(segments + 1);
+		const b2Vec2 span = end - start;
+		const float distance = span.Length();
+		if (length <= distance + b2_linearSlop)
+		{
+			for (int i = 0; i <= segments; ++i)
+				points[i] = start + ((float)i / segments) * span;
+			return points;
+		}
+
+		// Sags across the span, so a rope hanging straight down bows to the side
+		b2Vec2 along = distance > b2_epsilon ? (1.0f / distance) * span : b2Vec2(1.0f, 0.0f);
+		if (down.Normalize() < b2_epsilon)
+			down.Set(0.0f, -1.0f);
+		b2Vec2 sag = down - b2Dot(down, along) * along;
+		if (sag.Normalize() < 0.1f)
+			sag = b2Vec2(-along.y, along.x);
+
+		const int samples = std::max(64, segments * 4);
+		auto pointAt = [&](float t, float depth) { return start + t * span + (4.0f * depth * t * (1.0f - t)) * sag; };
+		auto curveLength = [&](float depth)
+			{
+				float total = 0.0f;
+				for (int i = 0; i < samples; ++i)
+					total += (pointAt((float)(i + 1) / samples, depth) - pointAt((float)i / samples, depth)).Length();
+				return total;
+			};
+
+		float low = 0.0f;
+		float high = length;
+		for (int i = 0; i < 40; ++i)
+		{
+			const float middle = 0.5f * (low + high);
+			if (curveLength(middle) < length)
+				low = middle;
+			else
+				high = middle;
+		}
+		const float depth = 0.5f * (low + high);
+
+		// Walks the curve, placing a point at every segment's length along it
+		const float segmentLength = length / segments;
+		points[0] = start;
+		int placed = 1;
+		float walked = 0.0f;
+		b2Vec2 previous = start;
+		for (int i = 1; i <= samples && placed < segments; ++i)
+		{
+			const b2Vec2 next = pointAt((float)i / samples, depth);
+			const float step = (next - previous).Length();
+			while (placed < segments && walked + step >= placed * segmentLength)
+			{
+				const float t = step > 0.0f ? (placed * segmentLength - walked) / step : 0.0f;
+				points[placed++] = previous + t * (next - previous);
+			}
+			walked += step;
+			previous = next;
+		}
+		for (; placed <= segments; ++placed)
+			points[placed] = end;
+		return points;
+	}
+}
+
+void PhysicsEngine2D::CreateRope(Entity entity)
+{
+	Rope2DComponent* ropeComp = entity.TryGetComponent<Rope2DComponent>();
+	if (!ropeComp)
+		return;
+	JointPlacement placement;
+	if (Rope* rope = m_Ropes.Get(ropeComp->runtimeRope))
+	{
+		if (PlaceJoint(entity, *ropeComp, "Rope 2D", placement))
+			JoinRopeEnds(*rope, *ropeComp, placement, entity.GetHandle());
+		return;
+	}
+	if (!PlaceJoint(entity, *ropeComp, "Rope 2D", placement))
+		return;
+
+	const int segments = std::clamp(ropeComp->segments, 1, 1000);
+	const b2Vec2 start = placement.anchor;
+	b2Vec2 end = RopeEnd(*ropeComp, placement);
+	const float length = ropeComp->length > 0.0f ? ropeComp->length : (end - start).Length();
+	if (length <= b2_linearSlop)
+	{
+		ENGINE_WARN("{0}'s Rope 2D has no length, so it has no rope", entity.GetName());
+		return;
+	}
+	// A free end is laid straight towards the other end, or down along gravity if that's at the anchor
+	if (ropeComp->freeEnd)
+	{
+		b2Vec2 direction = end - start;
+		if (direction.Normalize() < b2_epsilon)
+		{
+			direction = m_Box2DWorld->GetGravity();
+			if (direction.Normalize() < b2_epsilon)
+				direction.Set(0.0f, -1.0f);
+		}
+		end = start + length * direction;
+	}
+
+	// Stored first, so its segments' shapes know which rope they belong to
+	Scope<Rope> owned = CreateScope<Rope>();
+	Rope* rope = owned.get();
+	const PhysicsRopeHandle handle = m_Ropes.Add(rope, entity.GetHandle());
+	const uint32_t ropeIndex = handle.index;
+	if (m_RopeStorage.size() <= ropeIndex)
+		m_RopeStorage.resize(ropeIndex + 1);
+	m_RopeStorage[ropeIndex] = std::move(owned);
+	rope->length = length;
+	rope->segmentLength = length / segments;
+	const float halfLength = 0.5f * rope->segmentLength;
+	const std::vector<b2Vec2> points = LayRope(start, end, length, segments, m_Box2DWorld->GetGravity());
+
+	b2PolygonShape shape;
+	shape.SetAsBox(halfLength, 0.5f * std::max(ropeComp->width, 0.001f));
+	b2FixtureDef fixtureDef;
+	fixtureDef.shape = &shape;
+	SetPhysicsMaterial(fixtureDef, nullptr);
+	fixtureDef.density = std::max(ropeComp->density, 0.0f);
+	// Segments of every rope pass through each other
+	fixtureDef.filter.groupIndex = -1;
+
+	b2Body* previous = nullptr;
+	for (int i = 0; i < segments; ++i)
+	{
+		const b2Vec2 delta = points[i + 1] - points[i];
+		b2BodyDef bodyDef;
+		bodyDef.type = b2_dynamicBody;
+		bodyDef.position = 0.5f * (points[i] + points[i + 1]);
+		bodyDef.angle = delta.LengthSquared() > 0.0f ? std::atan2(delta.y, delta.x) : 0.0f;
+		b2Body* body = m_Box2DWorld->CreateBody(&bodyDef);
+		const uint32_t shapeId = AddShape(entity.GetHandle(), false);
+		fixtureDef.userData.pointer = shapeId;
+		if (m_RopeShapes.size() <= shapeId)
+			m_RopeShapes.resize(shapeId + 1, 0);
+		m_RopeShapes[shapeId] = ropeIndex + 1;
+		body->CreateFixture(&fixtureDef);
+		rope->segments.push_back(AddBody(body, entt::null));
+		rope->current.push_back({ Vector2f(bodyDef.position.x, bodyDef.position.y), bodyDef.angle });
+
+		PhysicsJointHandle link;
+		if (previous)
+		{
+			b2RevoluteJointDef jointDef;
+			jointDef.bodyA = previous;
+			jointDef.bodyB = body;
+			jointDef.localAnchorA.Set(halfLength, 0.0f);
+			jointDef.localAnchorB.Set(-halfLength, 0.0f);
+			jointDef.referenceAngle = body->GetAngle() - previous->GetAngle();
+			link = AddJoint(m_Box2DWorld->CreateJoint(&jointDef), entity.GetHandle());
+		}
+		rope->links.push_back(link);
+		previous = body;
+	}
+	rope->links.emplace_back();
+	rope->cut.assign(segments + 1, false);
+	// Leaves the last link and the limit out
+	rope->cut.back() = ropeComp->freeEnd;
+	rope->previous = rope->current;
+
+	JoinRopeEnds(*rope, *ropeComp, placement, entity.GetHandle());
+	ropeComp->runtimeRope = handle;
+}
+
+void PhysicsEngine2D::JoinRopeEnds(Rope& rope, const Rope2DComponent& ropeComp, const JointPlacement& placement, entt::entity owner)
+{
+	const float halfLength = 0.5f * rope.segmentLength;
+	const b2Vec2 end = RopeEnd(ropeComp, placement);
+	rope.body = GetHandle(placement.body);
+	rope.connected = ropeComp.freeEnd ? PhysicsBodyHandle() : GetHandle(placement.connected);
+	rope.collideEnds = ropeComp.collideConnected;
+	if (!rope.cut.front() && !GetJoint(rope.links.front()))
+	{
+		if (b2Body* first = GetBody(rope.segments.front()))
+		{
+			b2RevoluteJointDef jointDef;
+			jointDef.bodyA = placement.body;
+			jointDef.bodyB = first;
+			jointDef.localAnchorA = placement.body->GetLocalPoint(placement.anchor);
+			jointDef.localAnchorB.Set(-halfLength, 0.0f);
+			jointDef.collideConnected = ropeComp.collideConnected;
+			rope.links.front() = AddJoint(m_Box2DWorld->CreateJoint(&jointDef), owner);
+		}
+	}
+	if (!rope.cut.back() && !GetJoint(rope.links.back()))
+	{
+		if (b2Body* last = GetBody(rope.segments.back()))
+		{
+			b2RevoluteJointDef jointDef;
+			jointDef.bodyA = last;
+			jointDef.bodyB = placement.connected;
+			jointDef.localAnchorA.Set(halfLength, 0.0f);
+			jointDef.localAnchorB = placement.connected->GetLocalPoint(end);
+			jointDef.collideConnected = ropeComp.collideConnected;
+			rope.links.back() = AddJoint(m_Box2DWorld->CreateJoint(&jointDef), owner);
+		}
+	}
+	if (!GetJoint(rope.limit) && std::find(rope.cut.begin(), rope.cut.end(), true) == rope.cut.end())
+	{
+		b2DistanceJointDef jointDef;
+		jointDef.bodyA = placement.body;
+		jointDef.bodyB = placement.connected;
+		jointDef.localAnchorA = placement.body->GetLocalPoint(placement.anchor);
+		jointDef.localAnchorB = placement.connected->GetLocalPoint(end);
+		jointDef.length = rope.length;
+		jointDef.minLength = 0.0f;
+		jointDef.maxLength = rope.length;
+		// Changes nothing about whether the two bodies collide
+		jointDef.collideConnected = true;
+		rope.limit = AddJoint(m_Box2DWorld->CreateJoint(&jointDef), owner);
+	}
+}
+
+void PhysicsEngine2D::ReadRopePoses(Rope& rope)
+{
+	for (size_t i = 0; i < rope.segments.size(); ++i)
+	{
+		if (const b2Body* body = GetBody(rope.segments[i]))
+			rope.current[i] = { Vector2f(body->GetPosition().x, body->GetPosition().y), body->GetAngle() };
+	}
+}
+
+bool PhysicsEngine2D::ShouldCollide(const b2Fixture* fixtureA, const b2Fixture* fixtureB) const
+{
+	auto tiedTo = [this](const b2Fixture* segment, const b2Fixture* other)
+		{
+			const uint32_t shape = (uint32_t)segment->GetUserData().pointer;
+			if (shape >= m_RopeShapes.size() || m_RopeShapes[shape] == 0)
+				return false;
+			const Rope* rope = m_RopeStorage[m_RopeShapes[shape] - 1].get();
+			if (!rope || rope->collideEnds)
+				return false;
+			const PhysicsBodyHandle body = GetHandle(other->GetBody());
+			return body == rope->body || body == rope->connected;
+		};
+	return !tiedTo(fixtureA, fixtureB) && !tiedTo(fixtureB, fixtureA);
+}
+
+void PhysicsEngine2D::DestroyRope(Rope2DComponent& ropeComp)
+{
+	const PhysicsRopeHandle handle = ropeComp.runtimeRope;
+	ropeComp.runtimeRope = PhysicsRopeHandle();
+	Rope* rope = m_Ropes.Get(handle);
+	if (!rope)
+		return;
+	DestroyJoint(rope->limit);
+	// Their joints go with them
+	for (const PhysicsBodyHandle& segment : rope->segments)
+	{
+		if (b2Body* body = GetBody(segment))
+			DestroyBody(body);
+	}
+	m_Ropes.Remove(handle);
+	m_RopeStorage[handle.index].reset();
+}
+
+void PhysicsEngine2D::RebuildRope(Entity entity)
+{
+	if (Rope2DComponent* ropeComp = entity.TryGetComponent<Rope2DComponent>())
+	{
+		DestroyRope(*ropeComp);
+		CreateRope(entity);
+	}
+}
+
+void PhysicsEngine2D::OnRopeComponentRemoved(entt::registry& registry, entt::entity entity)
+{
+	DestroyRope(registry.get<Rope2DComponent>(entity));
+}
+
+std::vector<std::vector<Vector2f>> PhysicsEngine2D::GetRopePoints(const PhysicsRopeHandle& handle) const
+{
+	std::vector<std::vector<Vector2f>> pieces;
+	const Rope* rope = m_Ropes.Get(handle);
+	if (!rope)
+		return pieces;
+
+	const float halfLength = 0.5f * rope->segmentLength;
+	const size_t count = rope->segments.size();
+	std::vector<Vector2f> starts(count);
+	std::vector<Vector2f> ends(count);
+	for (size_t i = 0; i < count; ++i)
+	{
+		const Rope::Pose& from = rope->previous[i];
+		const Rope::Pose& to = rope->current[i];
+		const Vector2f position = from.position + (to.position - from.position) * m_InterpolationFraction;
+		const float angle = from.angle + (to.angle - from.angle) * m_InterpolationFraction;
+		const Vector2f along(std::cos(angle) * halfLength, std::sin(angle) * halfLength);
+		starts[i] = position - along;
+		ends[i] = position + along;
+	}
+
+	std::vector<Vector2f> piece;
+	for (size_t i = 0; i < count; ++i)
+	{
+		if (piece.empty())
+			piece.push_back(starts[i]);
+		// Joined segments meet half way between their ends
+		if (i + 1 < count && !rope->cut[i + 1])
+			piece.push_back((ends[i] + starts[i + 1]) * 0.5f);
+		else
+		{
+			piece.push_back(ends[i]);
+			pieces.push_back(std::move(piece));
+			piece.clear();
+		}
+	}
+	return pieces;
+}
+
+bool PhysicsEngine2D::CutRope(const PhysicsRopeHandle& handle, int segment)
+{
+	Rope* rope = m_Ropes.Get(handle);
+	if (!rope || segment < 0 || segment >= (int)rope->cut.size() || rope->cut[segment])
+		return false;
+	rope->cut[segment] = true;
+	DestroyJoint(rope->links[segment]);
+	rope->links[segment] = PhysicsJointHandle();
+	DestroyJoint(rope->limit);
+	rope->limit = PhysicsJointHandle();
+	for (const PhysicsBodyHandle& segmentBody : rope->segments)
+	{
+		if (b2Body* body = GetBody(segmentBody))
+			body->SetAwake(true);
+	}
+	return true;
+}
 
 std::vector<entt::entity> PhysicsEngine2D::GetJointOwners(b2Body* body) const
 {
@@ -1546,6 +1948,8 @@ void PhysicsEngine2D::DestroyEntity(Entity entity)
 				jointComp.joint = PhysicsJointHandle();
 			}
 		});
+	if (Rope2DComponent* ropeComp = registry.try_get<Rope2DComponent>(entity.GetHandle()))
+		DestroyRope(*ropeComp);
 }
 
 bool PhysicsEngine2D::HasPhysicsComponents(Entity entity)
@@ -1948,6 +2352,8 @@ void PhysicsEngine2D::RemoveShapes(const std::vector<uint32_t>& ids)
 		m_Shapes[id] = ContactShape();
 		if (id < m_OneWayShapes.size())
 			m_OneWayShapes[id] = false;
+		if (id < m_RopeShapes.size())
+			m_RopeShapes[id] = 0;
 		m_FreeShapes.push_back(id);
 	}
 }

@@ -27,6 +27,7 @@ void RegisterComponents()
 	Reflection::Register<PrismaticJoint2DComponent>();
 	Reflection::Register<WheelJoint2DComponent>();
 	Reflection::Register<TargetJoint2DComponent>();
+	Reflection::Register<Rope2DComponent>();
 	Reflection::Register<CircleRendererComponent>();
 	Reflection::Register<BehaviourTreeComponent>();
 	Reflection::Register<StateMachineComponent>();
