@@ -1,4 +1,4 @@
-#include "ColliderPointHandles.h"
+#include "PointHandles.h"
 
 #include "History/PropertyCommands.h"
 #include "ImGui/ImGuizmo.h"
@@ -6,7 +6,11 @@
 #include "Math/MathUtils.h"
 #include "Reflection/Reflection.h"
 #include "Scene/Components/EdgeCollider2DComponent.h"
+#include "Scene/Components/HierarchyComponent.h"
 #include "Scene/Components/PolygonCollider2DComponent.h"
+#include "Scene/Components/RigidBody2DComponent.h"
+#include "Scene/Components/Rope2DComponent.h"
+#include "Scene/Components/TilemapComponent.h"
 #include "Scene/Components/TransformComponent.h"
 #include "Scene/Entity.h"
 #include "Scene/Scene.h"
@@ -20,6 +24,8 @@
 #include <cfloat>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace
@@ -283,9 +289,82 @@ namespace
 		}
 		return hot;
 	}
+
+	// A point in a transform's space, such as an anchor in its entity's scaled local space; false if it's flattened
+	bool SpaceOf(const Matrix4x4& world, PointSpace& space)
+	{
+		const float area = world(0, 0) * world(1, 1) - world(1, 0) * world(0, 1);
+		if (std::abs(area) < 1e-9f)
+			return false;
+		space.world = world;
+		space.inverse = Matrix4x4::Inverse(world);
+		space.offset = Vector2f();
+		space.scale = Vector2f(1.0f, 1.0f);
+		space.z = (world * Vector3f()).z;
+		return true;
+	}
+
+	// A handle on one point field, edited as the Properties panel edits it, so a running rope is made again
+	bool FieldHandle(const char* id, Entity entity, const Reflection::PropertyPath& path, const PointSpace& space,
+		ImU32 colour, SceneHistory& history, const Viewport& viewport)
+	{
+		// One undo step from press to release
+		static uint32_t s_Interaction = 0;
+		const std::optional<Reflection::Value> value = Reflection::Get(entity, path);
+		if (!value || !value->Is<Vector2f>())
+			return false;
+		ImVec2 at;
+		bool over = false;
+		if (!ToScreen(viewport, space.ToWorld(value->As<Vector2f>()), at) || !Button(id, at, s_HandleRadius + 1.0f, viewport, over))
+			return false;
+		if (ImGui::IsItemActivated())
+			s_Interaction = PropertyEdits::NewInteraction();
+		if (ImGui::IsItemActive())
+		{
+			HistoryCommands::RecordProperty(history, s_Interaction, { entity }, path);
+			Reflection::Set(entity, path, Reflection::Value(MousePoint(viewport, space)), Reflection::ChangeSource::Editor, s_Interaction);
+		}
+		if (ImGui::IsItemHovered() && !ImGui::IsItemActive())
+			ImGui::SetTooltip("Drag to move, Ctrl snaps to %.1f", s_Snap);
+		Dot(at, s_HandleRadius, over ? IM_COL32(255, 200, 60, 255) : colour);
+		return over;
+	}
+
+	// The rope's anchor on this body, and its other end on the connected body or a point in the world
+	bool RopeHandles(Entity entity, const Rope2DComponent& ropeComp, SceneHistory& history, const Viewport& viewport)
+	{
+		PointSpace own;
+		if (!SpaceOf(entity.GetComponent<TransformComponent>().GetWorldMatrix(), own))
+			return false;
+		Scene* scene = entity.GetScene();
+		Entity connected;
+		if (ropeComp.connectedEntity.IsSet())
+			connected = ropeComp.connectedEntity.Resolve(scene);
+		else if (const HierarchyComponent* hierarchyComp = entity.TryGetComponent<HierarchyComponent>();
+			hierarchyComp && hierarchyComp->parent != entt::null
+			&& scene->GetRegistry().any_of<RigidBody2DComponent, TilemapComponent>(hierarchyComp->parent))
+			connected = Entity(hierarchyComp->parent, scene);
+		PointSpace other;
+		bool hasOther = true;
+		if (ropeComp.connectedEntity.IsSet() && !connected)
+			hasOther = false;
+		else if (connected && connected.HasComponent<TransformComponent>())
+			hasOther = SpaceOf(connected.GetComponent<TransformComponent>().GetWorldMatrix(), other);
+		else
+			hasOther = SpaceOf(Matrix4x4(), other);
+
+		static const std::optional<Reflection::PropertyPath> s_Anchor = Reflection::PropertyPath::Parse("Rope2D.Anchor");
+		static const std::optional<Reflection::PropertyPath> s_ConnectedAnchor = Reflection::PropertyPath::Parse("Rope2D.ConnectedAnchor");
+		bool hot = false;
+		if (hasOther && s_ConnectedAnchor)
+			hot |= FieldHandle("Connected Anchor", entity, *s_ConnectedAnchor, other, IM_COL32(77, 153, 255, 255), history, viewport);
+		if (s_Anchor)
+			hot |= FieldHandle("Anchor", entity, *s_Anchor, own, IM_COL32(255, 140, 26, 255), history, viewport);
+		return hot;
+	}
 }
 
-bool DrawColliderPointHandles(Entity entity, SceneHistory& history, const Matrix4x4& view, const Matrix4x4& projection,
+bool DrawPointHandles(Entity entity, SceneHistory& history, const Matrix4x4& view, const Matrix4x4& projection,
 	const ImVec2& windowPos, const Vector2f& viewportSize)
 {
 	if (!entity.HasComponent<TransformComponent>() || ImGuizmo::IsUsing())
@@ -303,6 +382,12 @@ bool DrawColliderPointHandles(Entity entity, SceneHistory& history, const Matrix
 	{
 		ImGui::PushID("Edge Collider");
 		hot |= PointHandles(entity, *edgeComp, edgeComp->points, edgeComp->loop, edgeComp->loop ? 3 : 2, history, viewport);
+		ImGui::PopID();
+	}
+	if (const Rope2DComponent* ropeComp = entity.TryGetComponent<Rope2DComponent>())
+	{
+		ImGui::PushID("Rope 2D");
+		hot |= RopeHandles(entity, *ropeComp, history, viewport);
 		ImGui::PopID();
 	}
 	return hot;

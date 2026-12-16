@@ -1,6 +1,6 @@
 #include "ViewportPanel.h"
 #include "JointGizmos.h"
-#include "ColliderPointHandles.h"
+#include "PointHandles.h"
 
 #include "MainDockSpace.h"
 
@@ -1084,7 +1084,7 @@ void ViewportPanel::OnImGuiRender()
 			{
 				const Matrix4x4 view = Matrix4x4::Inverse(m_CameraController.GetTransformMatrix());
 				const Matrix4x4 projection = m_CameraController.GetCamera()->GetProjectionMatrix();
-				m_WidgetHandleActive |= DrawColliderPointHandles(selectedEntity, *m_History, view, projection, window_pos,
+				m_WidgetHandleActive |= DrawPointHandles(selectedEntity, *m_History, view, projection, window_pos,
 					Vector2f(m_ViewportSize.x, m_ViewportSize.y));
 			}
 			ImGuizmo::PopID();

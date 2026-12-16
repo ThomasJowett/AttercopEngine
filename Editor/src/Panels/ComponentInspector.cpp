@@ -72,6 +72,7 @@ namespace
 		{ "PrismaticJoint2D", ICON_FA_ARROWS_LEFT_RIGHT " Prismatic Joint 2D" },
 		{ "WheelJoint2D", ICON_FA_CAR_SIDE " Wheel Joint 2D" },
 		{ "TargetJoint2D", ICON_FA_CROSSHAIRS " Target Joint 2D" },
+		{ "Rope2D", ICON_MDI_JUMP_ROPE " Rope 2D" },
 		{ "DirectionalLight", ICON_FA_SUN " Directional Light" },
 		{ "PointLight", ICON_FA_LIGHTBULB " Point Light" },
 		{ "SpotLight", ICON_MDI_SPOTLIGHT_BEAM " Spot Light" },
