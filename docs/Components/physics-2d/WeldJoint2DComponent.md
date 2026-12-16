@@ -4,10 +4,9 @@ Holds this entity's physics body fixed to another body.
 
 The joint connects this entity's body to the rigid body or tilemap of its `ConnectedEntity`, which
 can be any entity in the scene. With no `ConnectedEntity`, it connects to its parent's rigid body
-or tilemap, or to the world if it has no parent. Use it to attach physics objects together, such as a weapon to a character. A `Stiffness` of 0 holds them rigidly together, and higher values let the joint flex like a spring about `Anchor`.
+or tilemap, or to the world if it has no parent. Use it to attach physics objects together, such as a weapon to a character.
 
-`Anchor` is the point the bodies are welded at, in this entity's local space, so with a stiffness
-above 0 this body turns about it. For a chain of welded planks, put each plank's anchor where it
+With a `Stiffness` above 0, the joint flexes like a spring and this body turns about `Anchor`. For a chain of welded planks, put each plank's anchor where it
 meets the plank before, such as `-0.5, 0` for a plank a unit long, so the chain bends at its
 joins.
 
@@ -28,13 +27,7 @@ Saved as a `<WeldJoint2D>` element inside the entity's `<Entity>` element. Attri
 </WeldJoint2D>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `ConnectedEntity` | child element | entity, see [Scene Files](../../scene-files.md#values) | none: the parent, or the world |
-| `Anchor` | child element | vector2, in this entity's local space | `0, 0` |
-| `CollideConnected` | attribute | bool, whether the two bodies collide with each other | `false` |
-| `Damping` | attribute | float | `0` |
-| `Stiffness` | attribute | float, 0 for rigid | `0` |
+--8<-- "LuaAPI/_fragments/WeldJoint2DComponent.properties.md"
 
 The entity also needs a [Rigid Body 2D](RigidBody2DComponent.md) or a collider for the joint to
 attach to.

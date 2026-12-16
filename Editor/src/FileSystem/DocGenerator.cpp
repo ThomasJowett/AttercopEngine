@@ -2,8 +2,13 @@
 #include "Scripting/Lua/LuaManager.h"
 #include "Core/Colour.h"
 #include "Scripting/Lua/LuaApiEntry.h"
+#include "Reflection/ComponentType.h"
+#include "Reflection/Reflection.h"
+#include "Reflection/SceneXml.h"
+#include "Reflection/Value.h"
 
 #include <fstream>
+#include <memory>
 #include <map>
 #include <set>
 #include <algorithm>
@@ -45,6 +50,94 @@ namespace
 	}
 
 	const char* const indexTitle = "# Lua API Reference";
+
+	// The Lua type of a field that isn't bound to Lua
+	std::string TypeName(const Reflection::FieldInfo& field)
+	{
+		using Reflection::ValueType;
+		switch (field.type)
+		{
+		case ValueType::Bool: return "boolean";
+		case ValueType::Int:
+		case ValueType::UInt: return "integer";
+		case ValueType::Float: return "number";
+		case ValueType::String: return "string";
+		case ValueType::Enum: return field.enumType ? field.enumType->name : "string";
+		case ValueType::Asset: return field.assetType.empty() ? "asset" : field.assetType;
+		case ValueType::Layer: return "collision layer";
+		case ValueType::Mask: return "collision mask";
+		case ValueType::List: return "list";
+		default: return Reflection::ValueTypeName(field.type);
+		}
+	}
+
+	// Markdown table cells can't hold a bar or a line break
+	std::string Cell(std::string text)
+	{
+		std::string escaped;
+		for (char c : text)
+		{
+			if (c == '|')
+				escaped += "\\|";
+			else
+				escaped += c == '\n' ? ' ' : c;
+		}
+		return escaped;
+	}
+
+	// One row per field: its type, its default, where the scene file keeps it and what it does
+	void WriteFieldTable(const std::filesystem::path& path, const Reflection::ComponentType& type, const std::vector<LuaApiEntry>& properties)
+	{
+		std::ofstream file(path);
+		std::vector<const Reflection::FieldInfo*> fields;
+		for (const Reflection::FieldInfo& field : type.fields)
+		{
+			if (field.IsSaved() || !field.Has(Reflection::FieldFlags::NoLua))
+				fields.push_back(&field);
+		}
+		if (fields.empty())
+			return;
+
+		std::shared_ptr<void> defaults = type.create();
+		file << "### Properties\n\n";
+		file << "Scripts read and set these as properties of the component, as the type shown.\n\n";
+		file << "| Name | Type | Default | Scene file | Description |\n";
+		file << "| --- | --- | --- | --- | --- |\n";
+		for (const Reflection::FieldInfo* field : fields)
+		{
+			auto lua = std::find_if(properties.begin(), properties.end(), [&](const LuaApiEntry& entry) { return entry.name == field->name; });
+			std::string typeText = lua != properties.end() ? "`" + lua->type + "`" : field->IsCustom() ? "--" : "`" + TypeName(*field) + "`";
+			if (field->type == Reflection::ValueType::Enum && field->enumType)
+			{
+				const std::vector<Reflection::EnumType::Entry>& entries = field->enumType->entries;
+				for (size_t i = 0; i < entries.size(); ++i)
+					typeText += (i == 0 ? ": " : i + 1 == entries.size() ? " or " : ", ") + std::string("`") + entries[i].name + "`";
+			}
+			if (field->type == Reflection::ValueType::Layer)
+				typeText += ", the name of a [collision layer](../../collision-layers.md)";
+			else if (field->type == Reflection::ValueType::Mask)
+				typeText += ", written in the file as layer names separated by `, `, or `Everything` or `Nothing`";
+			if (field->hasRange)
+				typeText += ", " + Reflection::SceneXml::FloatToText(field->min) + " to " + Reflection::SceneXml::FloatToText(field->max);
+			if (field->Has(Reflection::FieldFlags::SavedInDegrees))
+				typeText += ", degrees in the file and radians in Lua";
+			else if (field->Has(Reflection::FieldFlags::Degrees))
+				typeText += ", in radians";
+
+			const std::string defaultText = field->get && !field->IsCustom()
+				? Reflection::SceneXml::DescribeValue(*field, field->get(defaults.get())) : "--";
+			std::string placement = Reflection::SceneXml::DescribePlacement(type, *field);
+			std::string description = field->description;
+			if (lua == properties.end())
+				description += ". Not in Lua";
+			else if (field->Has(Reflection::FieldFlags::ReadOnly))
+				description += ". Read-only";
+
+			file << "| `" << field->name << "` | " << Cell(typeText) << " | " << Cell(defaultText) << " | "
+				<< Cell(placement.empty() ? "not saved" : placement) << " | " << Cell(description) << " |\n";
+		}
+		file << "\n";
+	}
 
 	// Pages for types or enums that are no longer generated would otherwise be left behind.
 	// Only clears a folder holding a previous output, in case the path points at hand-written docs.
@@ -318,7 +411,7 @@ void DocGenerator::Generate(const std::filesystem::path& outputDirectory)
 		}
 	}
 
-	// Each component's Lua section, pulled into its hand-written page with pymdownx.snippets.
+	// Each component's Lua section and property table, pulled into its hand-written page with pymdownx.snippets.
 	// Written for every component, bound or not, so every page can include one unconditionally.
 	const std::filesystem::path fragmentsDir = outputDir / "_fragments";
 	std::filesystem::remove_all(fragmentsDir);
@@ -335,10 +428,28 @@ void DocGenerator::Generate(const std::filesystem::path& outputDirectory)
 		SortByName(functions);
 
 		std::ofstream file(fragmentsDir / (componentName + ".md"));
-		file << "## Lua scripting\n\n";
 
-		if (properties.empty() && functions.empty())
-			file << "No properties or functions of this component are exposed to Lua.\n\n";
+		// The table covers the fields; only the properties it doesn't are listed under Lua
+		const Reflection::ComponentType* type = nullptr;
+		for (const Reflection::ComponentType* candidate : Reflection::Components())
+		{
+			if (candidate->luaName == componentName)
+				type = candidate;
+		}
+		if (type)
+		{
+			WriteFieldTable(fragmentsDir / (componentName + ".properties.md"), *type, properties);
+			properties.erase(std::remove_if(properties.begin(), properties.end(),
+				[type](const LuaApiEntry& entry) { return type->FindField(entry.name) >= 0; }), properties.end());
+		}
+
+		if (properties.empty() && functions.empty() && !enumsOnPage.count(componentName))
+		{
+			if (!type)
+				file << "## Lua scripting\n\nNo properties or functions of this component are exposed to Lua.\n\n";
+			continue;
+		}
+		file << "## Lua scripting\n\n";
 
 		if (!properties.empty())
 		{

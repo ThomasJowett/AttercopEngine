@@ -20,11 +20,7 @@ Saved as a `<ScrollBox>` element inside the entity's `<Entity>` element. Attribu
 </ScrollBox>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `HorizontalScroll` / `VerticalScroll` | attributes | bool | `false` / `true` |
-| `ClipContent` | attribute | bool | `true` |
-| `ScrollOffset` | child `X` `Y` | float, pixels scrolled | 0, 0 |
+--8<-- "LuaAPI/_fragments/ScrollBoxComponent.properties.md"
 
 Widgets are laid out on a virtual 1920×1080 screen, and all sizes, margins and positions are
 in pixels on that screen. The result is scaled to the real window size.

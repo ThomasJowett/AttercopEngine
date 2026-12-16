@@ -16,16 +16,7 @@ Saved as a `<Camera>` element inside the entity's `<Entity>` element. Attributes
         PerspectiveNear="1" PerspectiveFar="1000" Fov="90"/>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Primary` | attribute | bool | `true` |
-| `FixedAspectRatio` | attribute | bool | `false` |
-| `Projection` | attribute | `Perspective` or `Orthographic` | `Perspective` |
-| `OrthoSize` | attribute | float, visible height in world units | `10` |
-| `OrthoNear` / `OrthoFar` | attributes | float | `-1` / `1` |
-| `PerspectiveNear` / `PerspectiveFar` | attributes | float | `1` / `1000` |
-| `Fov` | attribute | float, vertical field of view in degrees | `90` |
-| `AspectRatio` | attribute | float, width / height; only written and used when `FixedAspectRatio` is true | `1.7777778` |
+--8<-- "LuaAPI/_fragments/CameraComponent.properties.md"
 
 In Lua, `camera.Camera` returns a copy of the projection settings. Change the copy and then
 assign it back:

@@ -54,7 +54,7 @@ void CameraComponent::Describe(Reflection::Builder<CameraComponent>& c)
 
 	c.Field<&CameraComponent::primary>("Primary", "Whether this is the camera the scene is rendered from at runtime");
 	c.Field<&CameraComponent::fixedAspectRatio>("FixedAspectRatio", "Keep the camera's own aspect ratio instead of matching the viewport");
-	c.Property<&GetProjection, &SetProjection>("Projection", "ProjectionType.Perspective or ProjectionType.Orthographic");
+	c.Property<&GetProjection, &SetProjection>("Projection", "Whether distant things look smaller (perspective) or keep their size (orthographic)");
 	c.Property<&GetOrthoSize, &SetOrthoSize>("OrthoSize", "Height of the orthographic view, in world units")
 		.Label("Size").Range(0.0f, 100.0f).ShowIf(&IsOrthographic);
 	c.Property<&GetOrthoNear, &SetOrthoNear>("OrthoNear", "Near clip plane of the orthographic view")

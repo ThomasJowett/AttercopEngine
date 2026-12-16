@@ -54,7 +54,7 @@ void PrimitiveComponent::Describe(Reflection::Builder<PrimitiveComponent>& c)
 		.Description("Draws a generated shape: a cube, sphere, plane, cylinder, cone or torus");
 
 	c.Field<&P::type>("Type", "The shape to generate").Label("Shape");
-	c.Field<&P::material>("Material", "The material the shape is drawn with");
+	c.Field<&P::material>("Material", "The material the shape is drawn with; none uses the default material");
 
 	c.Field<&P::cubeWidth>("Width", "Size of the cube along X").Group("Cube", &IsCube);
 	c.Field<&P::cubeHeight>("Height", "Size of the cube along Y").Group("Cube", &IsCube);

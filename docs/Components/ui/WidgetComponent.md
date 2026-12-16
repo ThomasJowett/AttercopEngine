@@ -35,15 +35,6 @@ Saved as a `<Widget>` element inside the entity's `<Entity>` element. Attributes
 </Widget>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Disabled` | attribute | bool, greys out a button and stops it responding | `false` |
-| `FixedWidth` / `FixedHeight` | attributes | bool | `true` |
-| `AnchorLeft` `AnchorRight` `AnchorTop` `AnchorBottom` | attributes | float, 0-1 | `0` |
-| `MarginLeft` `MarginTop` | attributes | float, pixels | `0` |
-| `MarginRight` `MarginBottom` | attributes | float, pixels | `100` |
-| `Rotation` | attribute | float, degrees | `0` |
-| `Position` | child `X` `Y` | float, pixels; recalculated from anchors and margins | 0, 0 |
-| `Size` | child `X` `Y` | float, pixels; used when `FixedWidth` / `FixedHeight` is set | 100, 100 |
+--8<-- "LuaAPI/_fragments/WidgetComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/WidgetComponent.md"

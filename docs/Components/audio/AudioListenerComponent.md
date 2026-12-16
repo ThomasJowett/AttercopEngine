@@ -13,8 +13,6 @@ Saved as a `<AudioListener>` element inside the entity's `<Entity>` element. Att
 <AudioListener Primary="true"/>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Primary` | attribute | bool | `true` |
+--8<-- "LuaAPI/_fragments/AudioListenerComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/AudioListenerComponent.md"

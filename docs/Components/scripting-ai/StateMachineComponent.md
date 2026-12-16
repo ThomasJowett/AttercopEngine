@@ -27,9 +27,7 @@ Saved as a `<StateMachine>` element inside the entity's `<Entity>` element. Attr
 <StateMachine Filepath="AI/Player.statemachine"/>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Filepath` | attribute: project-relative path | path to a `.statemachine` | none |
+--8<-- "LuaAPI/_fragments/StateMachineComponent.properties.md"
 
 ## State machine file
 

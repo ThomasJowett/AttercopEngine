@@ -16,15 +16,6 @@ Saved as a `<AudioSource>` element inside the entity's `<Entity>` element. Attri
              MinDistance="1" MaxDistance="10" Rolloff="1" Stream="true" PlayOnStart="true"/>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Filepath` | attribute: project-relative path | path to an audio file | none |
-| `Volume` | attribute | float | `1` |
-| `Pitch` | attribute | float | `1` |
-| `Loop` | attribute | bool | `false` |
-| `MinDistance` / `MaxDistance` | attributes | float, world units | `1` / `10` |
-| `Rolloff` | attribute | float | `1` |
-| `Stream` | attribute | bool | `false` |
-| `PlayOnStart` | attribute | bool, start playing when the game starts | `false` |
+--8<-- "LuaAPI/_fragments/AudioSourceComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/AudioSourceComponent.md"

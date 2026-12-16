@@ -13,8 +13,6 @@ Saved as a `<Hidden>` element inside the entity's `<Entity>` element. Attributes
 <Hidden Hidden="true"/>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Hidden` | attribute | bool | `true` |
+--8<-- "LuaAPI/_fragments/HiddenComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/HiddenComponent.md"

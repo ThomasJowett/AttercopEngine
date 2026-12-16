@@ -15,6 +15,8 @@ namespace tinyxml2
 namespace Reflection
 {
 	struct ComponentType;
+	struct FieldInfo;
+	class Value;
 
 	// Scene XML written and read from the component descriptions
 	namespace SceneXml
@@ -37,6 +39,12 @@ namespace Reflection
 		void ReadComponents(const tinyxml2::XMLElement* entityElement, Entity entity, const std::filesystem::path& file);
 		void ReadComponent(const tinyxml2::XMLElement* element, Entity entity, const ComponentType& type,
 			const std::filesystem::path& file);
+
+		// For the docs: where a field is written in its component's element, such as "attribute" or
+		// "`<Tint R G B A>`"; empty if it isn't saved
+		std::string DescribePlacement(const ComponentType& type, const FieldInfo& field);
+		// For the docs: a value as a scene file writes it, such as "1, 1, 1, 1" or "`Nearest`"; "none" if it's unset
+		std::string DescribeValue(const FieldInfo& field, const Value& value);
 
 		// " (file, line N)", for warnings
 		std::string Where(const std::filesystem::path& file, int line);

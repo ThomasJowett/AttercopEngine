@@ -11,5 +11,5 @@ void TextComponent::Describe(Reflection::Builder<TextComponent>& c)
 	c.Field<&TextComponent::maxWidth>("MaxWidth", "Width at which lines wrap, in world units")
 		.Range(0.0f, 100.0f).Speed(0.001f);
 	c.Field<&TextComponent::colour>("Colour", "Colour of the text");
-	c.Field<&TextComponent::font>("Font", "The font the text is drawn with");
+	c.Field<&TextComponent::font>("Font", "The font the text is drawn with; none uses the default font");
 }

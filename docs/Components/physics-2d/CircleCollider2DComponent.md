@@ -15,14 +15,7 @@ Saved as a `<CircleCollider2D>` element inside the entity's `<Entity>` element. 
 </CircleCollider2D>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Radius` | attribute | float | `0.5` |
-| `Offset` | child `X` `Y` | float, shape offset from the entity's position | 0, 0 |
-| `IsTrigger` | attribute | bool, reports overlaps without blocking | `false` |
-| `Layer` | attribute | name of the [collision layer](../../collision-layers.md) the collider is on | `Default` |
-| `Mask` | attribute | names of the collision layers it collides with, separated by `, `, or `Everything` or `Nothing` | `Everything` |
-| `PhysicsMaterial` | child `Filepath`, optional | path to a `.physicsmaterial` (density, friction, restitution) | built-in defaults |
+--8<-- "LuaAPI/_fragments/CircleCollider2DComponent.properties.md"
 
 Collider sizes are multiplied by the entity's transform scale. Without a
 [Rigid Body 2D](RigidBody2DComponent.md) on the same entity, the collider is attached to a body

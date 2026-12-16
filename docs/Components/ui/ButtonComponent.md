@@ -26,11 +26,6 @@ Saved as a `<Button>` element inside the entity's `<Entity>` element. Attributes
 </Button>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `NormalFilterMethod` `HoveredFilterMethod` `ClickedFilterMethod` `DisabledFilterMethod` | attributes | `Linear` or `Nearest`, for that state's texture | `Nearest` |
-| `NormalWrapMethod` `HoveredWrapMethod` `ClickedWrapMethod` `DisabledWrapMethod` | attributes | `Clamp`, `Mirror` or `Repeat`, for that state's texture | `Repeat` |
-| `NormalTexture` `HoveredTexture` `ClickedTexture` `DisabledTexture` | children `Filepath`, optional | path to an image | none |
-| `NormalTint` `HoveredTint` `ClickedTint` `DisabledTint` | child `R` `G` `B` `A` | float, 0-1 | white |
+--8<-- "LuaAPI/_fragments/ButtonComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/ButtonComponent.md"

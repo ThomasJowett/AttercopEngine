@@ -26,15 +26,7 @@ Saved as an `<EdgeCollider2D>` element inside the entity's `<Entity>` element. A
 </EdgeCollider2D>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Point` | child `X` `Y`, repeatable | float, one per point, in order | `-1, 0` and `1, 0` |
-| `Loop` | attribute | bool, whether the last point joins back to the first | `false` |
-| `Offset` | child `X` `Y` | float, line offset from the entity's position | 0, 0 |
-| `IsTrigger` | attribute | bool, reports bodies crossing the line without blocking | `false` |
-| `Layer` | attribute | name of the [collision layer](../../collision-layers.md) the collider is on | `Default` |
-| `Mask` | attribute | names of the collision layers it collides with, separated by `, `, or `Everything` or `Nothing` | `Everything` |
-| `PhysicsMaterial` | child `Filepath`, optional | path to a `.physicsmaterial` (density, friction, restitution) | built-in defaults |
+--8<-- "LuaAPI/_fragments/EdgeCollider2DComponent.properties.md"
 
 Points are multiplied by the entity's transform scale. The solid side stays the same in the
 entity's own space, so a line flipped upside down, with a negative Y scale, is solid from below. In

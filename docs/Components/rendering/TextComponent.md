@@ -15,12 +15,7 @@ Saved as a `<Text>` element inside the entity's `<Entity>` element. Attributes t
 </Text>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| text content | element text | the string to draw | empty |
-| `MaxWidth` | attribute | float, world units | `10` |
-| `Font` | child `Filepath`, optional | path to a font file | default font |
-| `Colour` | child `R` `G` `B` `A` | float, 0-1 | 1, 1, 1, 1 |
+--8<-- "LuaAPI/_fragments/TextComponent.properties.md"
 
 Put the string first in the element, before any child elements. Only the text before the first
 child element is read.

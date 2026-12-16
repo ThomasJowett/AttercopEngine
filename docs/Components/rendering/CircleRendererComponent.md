@@ -15,11 +15,6 @@ Saved as a `<CircleRenderer>` element inside the entity's `<Entity>` element. At
 </CircleRenderer>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Radius` | attribute | float, world units | `0.5` |
-| `Thickness` | attribute | float, 0-1 | `1` |
-| `Fade` | attribute | float | `0.005` |
-| `Colour` | child `R` `G` `B` `A` | float, 0-1 | 1, 1, 1, 1 |
+--8<-- "LuaAPI/_fragments/CircleRendererComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/CircleRendererComponent.md"

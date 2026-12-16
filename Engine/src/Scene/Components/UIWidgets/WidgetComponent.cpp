@@ -165,8 +165,8 @@ void WidgetComponent::Describe(Reflection::Builder<WidgetComponent>& c)
 	c.Field<&WidgetComponent::fixedHeight>("FixedHeight", "Keep the height when the parent resizes, instead of stretching between the anchors")
 		.SetWith<&EditFixedHeight>();
 	// The setters move the margins, so these come before the margins
-	c.Property<&GetPosition, &SetPosition>("Position", "The widget's position, in reference-resolution pixels");
-	c.Property<&GetSize, &SetSize>("Size", "The widget's size, in reference-resolution pixels")
+	c.Property<&GetPosition, &SetPosition>("Position", "The widget's position, in reference-resolution pixels; worked out again from the anchors and margins");
+	c.Property<&GetSize, &SetSize>("Size", "The widget's size, in reference-resolution pixels; kept when FixedWidth or FixedHeight is set")
 		.EnableIf(&HasFixedSize);
 	c.Field<&WidgetComponent::anchorLeft>("AnchorLeft", "Left anchor, as a fraction of the parent's width")
 		.Range(0.0f, 1.0f).Speed(0.01f).SetWith<&EditAnchorLeft>();

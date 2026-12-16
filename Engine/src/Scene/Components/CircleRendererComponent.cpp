@@ -7,7 +7,7 @@ void CircleRendererComponent::Describe(Reflection::Builder<CircleRendererCompone
 	c.Name("CircleRenderer").Category("Rendering 2D")
 		.Description("Draws a filled circle or a ring");
 
-	c.Field<&CircleRendererComponent::radius>("Radius", "Radius of the circle");
+	c.Field<&CircleRendererComponent::radius>("Radius", "Radius of the circle, in world units");
 	c.Field<&CircleRendererComponent::thickness>("Thickness", "1 draws a filled circle; smaller values draw a ring")
 		.Range(0.0f, 1.0f).Speed(0.025f);
 	c.Field<&CircleRendererComponent::fade>("Fade", "Softness of the circle's edge")

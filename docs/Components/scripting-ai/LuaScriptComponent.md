@@ -28,8 +28,6 @@ Saved as a `<LuaScript>` element inside the entity's `<Entity>` element. Attribu
 <LuaScript Filepath="Scripts/Player.lua"/>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Filepath` | attribute: project-relative path | path to a `.lua` file | none |
+--8<-- "LuaAPI/_fragments/LuaScriptComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/LuaScriptComponent.md"

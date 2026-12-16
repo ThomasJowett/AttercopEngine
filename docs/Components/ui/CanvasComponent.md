@@ -22,9 +22,7 @@ Saved as a `<Canvas>` element inside the entity's `<Entity>` element. Attributes
 </Entity>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `PixelPerUnit` | attribute | float | `1` |
+--8<-- "LuaAPI/_fragments/CanvasComponent.properties.md"
 
 `PixelPerUnit` is saved, but layout doesn't use it yet.
 

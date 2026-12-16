@@ -46,10 +46,6 @@ Saved as a `<AnimatedSprite>` element inside the entity's `<Entity>` element. At
 </AnimatedSprite>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Animation` | attribute | string, an animation name in the sprite sheet | empty |
-| `SpriteSheet` | child `Filepath` | path to a `.spritesheet` | none |
-| `Tint` | child `R` `G` `B` `A` | float, 0-1 | 1, 1, 1, 1 |
+--8<-- "LuaAPI/_fragments/AnimatedSpriteComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/AnimatedSpriteComponent.md"

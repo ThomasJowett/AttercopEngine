@@ -13,8 +13,6 @@ Saved as a `<BehaviourTree>` element inside the entity's `<Entity>` element. Att
 <BehaviourTree Filepath="AI/Enemy.behaviourtree"/>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Filepath` | attribute: project-relative path | path to a `.behaviourtree` | none |
+--8<-- "LuaAPI/_fragments/BehaviourTreeComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/BehaviourTreeComponent.md"

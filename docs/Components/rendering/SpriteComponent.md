@@ -16,12 +16,6 @@ Saved as a `<Sprite>` element inside the entity's `<Entity>` element. Attributes
 </Sprite>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `TilingFactor` | attribute | float, how many times the texture repeats | `1` |
-| `FilterMethod` | attribute | `Linear` or `Nearest` | `Nearest` |
-| `WrapMethod` | attribute | `Clamp`, `Mirror` or `Repeat` | `Repeat` |
-| `Tint` | child `R` `G` `B` `A` | float, 0-1 | 1, 1, 1, 1 |
-| `Texture` | child `Filepath`, optional | path to an image | none |
+--8<-- "LuaAPI/_fragments/SpriteComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/SpriteComponent.md"
