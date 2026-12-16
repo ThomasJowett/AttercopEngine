@@ -48,7 +48,7 @@ struct VertexOutput
 	nointerpolation float2 previousSize;
 	nointerpolation float4 next;
 	nointerpolation float2 nextSize;
-	nointerpolation float3 texture; // slot, u at the start, u per pixel
+	nointerpolation float4 texture; // slot, u at the start, u per pixel, and -1 where the pixels are mirrored from the world
 	nointerpolation int flags;
 	nointerpolation int entityId;
 };
@@ -155,6 +155,10 @@ VertexOutput vs_main(VertexInput input)
 	float4 clip = mul(u_Camera.viewProjection, float4(atEnd ? input.end : input.start, 1.0));
 
 	float worldLength = length(input.end - input.start);
+	// The texture's top is on the line's left in the world, whichever way up the backend's pixels are
+	float2 worldAlong = input.end.xy - input.start.xy;
+	float3 worldLeft = dot(worldAlong, worldAlong) > 0.0 ? float3(normalize(float2(-worldAlong.y, worldAlong.x)), 0.0) : float3(0.0, 1.0, 0.0);
+	float side = dot(ToPixels(input.start + worldLeft, halfViewport) - segment.start, across) < 0.0 ? -1.0 : 1.0;
 
 	VertexOutput output;
 	output.position = float4(pixel / halfViewport * clip.w, clip.z, clip.w);
@@ -166,7 +170,7 @@ VertexOutput vs_main(VertexInput input)
 	output.previousSize = float2(previous.length, previous.halfWidth);
 	output.next = float4(next.start, next.along);
 	output.nextSize = float2(next.length, next.halfWidth);
-	output.texture = float3(input.texIndex, input.textureStart, segment.length > 0.0001 ? input.texturePerWorld * worldLength / segment.length : 0.0);
+	output.texture = float4(input.texIndex, input.textureStart, segment.length > 0.0001 ? input.texturePerWorld * worldLength / segment.length : 0.0, side);
 	output.flags = input.flags;
 	output.entityId = input.entityId;
 	return output;
@@ -220,7 +224,7 @@ FragmentOutput fs_main(VertexOutput input)
 	int slot = int(input.texture.x);
 	float halfTexel = 0.5 / max(SlotSize(slot).y, 1.0);
 	float2 uv = float2(input.texture.y + along * input.texture.z,
-		clamp(0.5 - local.y / (2.0 * max(segment.halfWidth, 0.0001)), halfTexel, 1.0 - halfTexel));
+		clamp(0.5 + input.texture.w * local.y / (2.0 * max(segment.halfWidth, 0.0001)), halfTexel, 1.0 - halfTexel));
 	float4 colour = SampleSlot(slot, uv) * input.colour;
 
 	if (colour.a * alpha <= 0.0001)
