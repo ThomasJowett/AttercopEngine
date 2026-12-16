@@ -6,6 +6,7 @@
 #include "Scene/Components/HierarchyComponent.h"
 #include "Scene/Components/Joint2D.h"
 #include "Scene/Components/RigidBody2DComponent.h"
+#include "Scene/Components/Rope2DComponent.h"
 #include "Scene/Components/TilemapComponent.h"
 #include "Scene/Components/TransformComponent.h"
 #include "Scene/Entity.h"
@@ -163,6 +164,7 @@ namespace JointGizmoDrawing
 
 	void DrawExtras(const Gizmo&, const WeldJoint2DComponent&) {}
 	void DrawExtras(const Gizmo&, const DistanceJoint2DComponent&) {}
+	void DrawExtras(const Gizmo&, const Rope2DComponent&) {}
 
 	// The body's angle, and the arc it can turn through if the limits are on
 	void DrawExtras(const Gizmo& gizmo, const RevoluteJoint2DComponent& revolute)
@@ -198,7 +200,7 @@ namespace JointGizmoDrawing
 		Line(gizmo, gizmo.connectedAnchor - Vector2f(0.0f, size), gizmo.connectedAnchor + Vector2f(0.0f, size), connectedColour);
 	}
 
-	// The distance joint's own point on the connected body; the others share the anchor
+	// The distance joint's and rope's own point on the connected body; the others share the anchor
 	bool ConnectedAnchor(const WeldJoint2DComponent&, Vector2f&) { return false; }
 	bool ConnectedAnchor(const RevoluteJoint2DComponent&, Vector2f&) { return false; }
 	bool ConnectedAnchor(const PrismaticJoint2DComponent&, Vector2f&) { return false; }
@@ -206,6 +208,11 @@ namespace JointGizmoDrawing
 	bool ConnectedAnchor(const DistanceJoint2DComponent& distance, Vector2f& local)
 	{
 		local = distance.connectedAnchor;
+		return true;
+	}
+	bool ConnectedAnchor(const Rope2DComponent& rope, Vector2f& local)
+	{
+		local = rope.connectedAnchor;
 		return true;
 	}
 	// The target, unless it starts at the anchor
@@ -257,4 +264,5 @@ void DrawJointGizmos(Entity entity)
 	DrawJoint<PrismaticJoint2DComponent>(entity, physics);
 	DrawJoint<WheelJoint2DComponent>(entity, physics);
 	DrawJoint<TargetJoint2DComponent>(entity, physics);
+	DrawJoint<Rope2DComponent>(entity, physics);
 }
