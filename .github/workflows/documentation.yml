@@ -11,6 +11,7 @@ on:
     paths:
       - "Engine/src/Scripting/Lua/**"
       - "Engine/src/Scene/Components/**"
+      - "Engine/src/Reflection/**"
       - "Editor/src/FileSystem/DocGenerator.*"
       - "docs/**"
       - "mkdocs.yml"
@@ -36,28 +37,54 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: "recursive"
+          fetch-depth: 0
+
+      # A pull request's paths filter matches its whole diff, so a push that changes none of those paths skips the rest
+      - name: Check for documentation changes
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.pull_request.head.sha }}
+        run: |
+          build=true
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.action }}" = "synchronize" ] \
+            && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BEFORE" "$AFTER" -- \
+              "Engine/src/Scripting/Lua/" "Engine/src/Scene/Components/" "Engine/src/Reflection/" \
+              "Editor/src/FileSystem/DocGenerator.*" "docs/" "mkdocs.yml" ".github/workflows/documentation.yml"; then
+              build=false
+              echo "Nothing the documentation is built from changed since $BEFORE, so the build is skipped"
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
+        if: steps.changes.outputs.build == 'true'
         run: |
           sudo apt-get update -y
           sudo apt-get install -y --fix-missing libx11-dev libxrandr-dev libxi-dev libxinerama-dev libgl1-mesa-dev libxcursor-dev mesa-common-dev
 
       - name: Configure CMake
+        if: steps.changes.outputs.build == 'true'
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DATTERCOP_ENABLE_UNITY_BUILD=ON -DATTERCOP_ENABLE_DOC_GENERATOR=ON -S .
 
       # Only builds what GenerateDocs depends on (Editor and its dependencies), not the
       # full multi-platform matrix the main CI workflow builds.
       - name: Generate Lua API reference
+        if: steps.changes.outputs.build == 'true'
         run: cmake --build build --target GenerateDocs
 
       - uses: actions/setup-python@v7
+        if: steps.changes.outputs.build == 'true'
         with:
           python-version: "3.12"
 
       - name: Install MkDocs
+        if: steps.changes.outputs.build == 'true'
         run: pip install -r docs/requirements.txt
 
       - name: Build site
+        if: steps.changes.outputs.build == 'true'
         run: mkdocs build --strict --site-dir site
 
       # Every deploy replaces the whole site, so the release's web Editor is added each time, at /editor/
