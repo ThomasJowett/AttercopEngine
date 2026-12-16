@@ -7,7 +7,8 @@ function OnFixedUpdate()
 		Test.Expect(CurrentScene:FindEntity("Hook"):GetRope2DComponent():Cut(8), "the hook's rope is cut")
 	elseif step == 60 then
 		local name = CurrentEntity:GetName()
-		Test.Screenshot(name)
+		-- Threshold is set to one for rounding differences between the backends in the sampled texture
+		Test.Screenshot(name, {PixelThreshold = 1})
 		Test.Pass("screenshot " .. name)
 	end
 end
