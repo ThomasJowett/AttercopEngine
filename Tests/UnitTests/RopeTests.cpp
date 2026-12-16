@@ -1,6 +1,8 @@
 #include "vendor/doctest.h"
 
+#include "Core/UUID.h"
 #include "Physics/PhysicsEngine2D.h"
+#include "Reflection/Reflection.h"
 #include "Scene/Components.h"
 #include "Scene/Components/BoxCollider2DComponent.h"
 #include "Scene/Components/RigidBody2DComponent.h"
@@ -14,6 +16,7 @@
 #include "math/Vector3f.h"
 
 #include <cmath>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -156,30 +159,38 @@ TEST_CASE("Cutting a rope leaves two ends, and the weight falls")
 	scene.OnRuntimeStop();
 }
 
-TEST_CASE("A rope with a free end is laid towards its other end and hangs loose")
+TEST_CASE("A rope with a free end is laid towards its point and hangs loose, whatever its connected entity")
 {
 	Scene scene("");
 	Entity ceiling = Box(scene, "Ceiling", Vector3f(0.0f, 10.0f, 0.0f), RigidBody2DComponent::BodyType::STATIC);
-	// Laid out to the right, towards a point in the world it isn't tied to
+	// Laid out to the right, towards a point in the ceiling's space
 	Rope2DComponent& ropeComp = Tie(ceiling, Entity(), 4.0f, 16);
-	ropeComp.connectedAnchor = Vector2f(10.0f, 10.0f);
+	ropeComp.connectedAnchor = Vector2f(1.0f, 0.0f);
 	ropeComp.freeEnd = true;
 	// Not tied to the weight, so it falls
 	Entity weight = Box(scene, "Weight", Vector3f(-3.0f, 6.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
 	Entity hook = Box(scene, "Hook", Vector3f(-3.0f, 10.0f, 0.0f), RigidBody2DComponent::BodyType::STATIC);
 	Rope2DComponent& weightRope = Tie(hook, weight, 3.0f, 10);
-	weightRope.connectedAnchor = Vector2f(0.0f, 1.0f);
+	weightRope.connectedAnchor = Vector2f(0.0f, -1.0f);
 	weightRope.freeEnd = true;
+	// Its connected entity isn't in the scene, which doesn't matter to a free end
+	Entity post = Box(scene, "Post", Vector3f(6.0f, 10.0f, 0.0f), RigidBody2DComponent::BodyType::STATIC);
+	Rope2DComponent& lostRope = post.AddComponent<Rope2DComponent>();
+	lostRope.connectedEntity = EntityReference{ Uuid() };
+	lostRope.freeEnd = true;
+	lostRope.length = 2.0f;
+	lostRope.segments = 4;
 	scene.OnRuntimeStart(false);
 
-	// Two hooks, the weight, the world the first rope would be tied to, and the segments
-	CHECK(World(scene).GetBodyCount() == 2 + 1 + 1 + 16 + 10);
 	std::vector<std::vector<Vector2f>> pieces = ropeComp.GetPoints(scene);
 	REQUIRE(pieces.size() == 1);
 	REQUIRE(pieces[0].size() == 17);
 	CHECK((pieces[0].back() - Vector2f(4.0f, 10.0f)).Magnitude() < 0.05f);
 	// Already free there
 	CHECK_FALSE(ropeComp.Cut(scene, 16));
+	// With its point at the anchor, it's laid straight down
+	REQUIRE(lostRope.GetPoints(scene).size() == 1);
+	CHECK((lostRope.GetPoints(scene)[0].back() - Vector2f(6.0f, 8.0f)).Magnitude() < 0.05f);
 
 	Step(scene, 600);
 	pieces = ropeComp.GetPoints(scene);
@@ -190,6 +201,70 @@ TEST_CASE("A rope with a free end is laid towards its other end and hangs loose"
 	CHECK(PieceLength(pieces[0]) == doctest::Approx(4.0f).epsilon(0.03));
 	CHECK(Position(weight).y < -20.0f);
 	scene.OnRuntimeStop();
+}
+
+TEST_CASE("A script ties a free rope end to its connected entity, and frees it again")
+{
+	Scene scene("");
+	Entity ceiling = Box(scene, "Ceiling", Vector3f(0.0f, 10.0f, 0.0f), RigidBody2DComponent::BodyType::STATIC);
+	Entity weight = Box(scene, "Weight", Vector3f(0.0f, 7.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	Rope2DComponent& ropeComp = Tie(ceiling, Entity(), 3.0f, 12);
+	ropeComp.connectedAnchor = Vector2f(0.0f, 0.5f);
+	ropeComp.freeEnd = true;
+	scene.OnRuntimeStart(false);
+	Step(scene, 1);
+
+	// Set as a script sets them, which makes the rope again
+	const Reflection::PropertyPath connectedEntity = *Reflection::PropertyPath::Parse("Rope2D.ConnectedEntity");
+	const Reflection::PropertyPath freeEnd = *Reflection::PropertyPath::Parse("Rope2D.FreeEnd");
+	REQUIRE(Reflection::Set(ceiling, connectedEntity, EntityReference{ weight.GetID() }, Reflection::ChangeSource::Lua));
+	REQUIRE(Reflection::Set(ceiling, freeEnd, false, Reflection::ChangeSource::Lua));
+	Step(scene, 600);
+	CHECK(Position(weight).y > 5.0f);
+	CHECK((ropeComp.GetPoints(scene)[0].back() - Position(weight)).Magnitude() < 0.6f);
+
+	REQUIRE(Reflection::Set(ceiling, freeEnd, true, Reflection::ChangeSource::Lua));
+	Step(scene, 120);
+	CHECK(Position(weight).y < 0.0f);
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("A rope shorter than its ends' distance is laid at its length, and pulls the connected body in")
+{
+	Scene scene("");
+	Entity ceiling = Box(scene, "Ceiling", Vector3f(0.0f, 10.0f, 0.0f), RigidBody2DComponent::BodyType::STATIC);
+	// Ten units away on a four unit rope
+	Entity weight = Box(scene, "Weight", Vector3f(10.0f, 10.0f, 0.0f), RigidBody2DComponent::BodyType::DYNAMIC);
+	Rope2DComponent& ropeComp = Tie(ceiling, weight, 4.0f, 16);
+	scene.OnRuntimeStart(false);
+
+	std::vector<std::vector<Vector2f>> pieces = ropeComp.GetPoints(scene);
+	REQUIRE(pieces.size() == 1);
+	CHECK(PieceLength(pieces[0]) == doctest::Approx(4.0f).epsilon(0.03));
+	CHECK((pieces[0].back() - Vector2f(4.0f, 10.0f)).Magnitude() < 0.05f);
+
+	Step(scene, 600);
+	pieces = ropeComp.GetPoints(scene);
+	CHECK(PieceLength(pieces[0]) == doctest::Approx(4.0f).epsilon(0.03));
+	CHECK((Position(weight) - Vector2f(0.0f, 10.0f)).Magnitude() <= 4.0f + 0.5f + 0.05f);
+	scene.OnRuntimeStop();
+}
+
+TEST_CASE("Laying a rope out sags it when it's longer than the span, and stops it short when it's shorter")
+{
+	const Vector2f down(0.0f, -9.81f);
+	auto length = [](const std::vector<Vector2f>& points) { return PieceLength(points); };
+
+	const std::vector<Vector2f> sagging = Rope2DComponent::Lay(Vector2f(0.0f, 0.0f), Vector2f(4.0f, 0.0f), 6.0f, 30, down);
+	REQUIRE(sagging.size() == 31);
+	CHECK(length(sagging) == doctest::Approx(6.0f).epsilon(0.02));
+	CHECK((sagging.back() - Vector2f(4.0f, 0.0f)).Magnitude() < 0.01f);
+	CHECK(sagging[15].y < -1.0f);
+
+	const std::vector<Vector2f> tooShort = Rope2DComponent::Lay(Vector2f(0.0f, 0.0f), Vector2f(10.0f, 0.0f), 4.0f, 8, down);
+	REQUIRE(tooShort.size() == 9);
+	CHECK((tooShort.back() - Vector2f(4.0f, 0.0f)).Magnitude() < 0.001f);
+	CHECK(length(tooShort) == doctest::Approx(4.0f));
 }
 
 TEST_CASE("A rope stays tied to a body that's rebuilt, and goes with its component or entity")

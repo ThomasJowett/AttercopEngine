@@ -41,6 +41,7 @@
 #include "Asset/SpriteSheet.h"
 #include "Asset/Tileset.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <exception>
 #include <iostream>
@@ -407,35 +408,52 @@ std::vector<Lighting::SceneLight> Scene::GatherLights()
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
-// While the scene runs, the rope's pieces from the physics world; otherwise straight between its anchors
+// While the scene runs, the rope's pieces from the physics world; otherwise laid out as it starts, sagging or short
 static std::vector<std::vector<Vector2f>> GetRopePieces(Scene& scene, entt::entity entity, const Matrix4x4& world, Rope2DComponent& ropeComp)
 {
 	if (scene.GetSystem<PhysicsSystem>().GetEngine())
 		return ropeComp.GetPoints(scene);
 
+	// The other end: a free end's point is in this entity's space, a tied end's in the connected entity's, or the world's
 	entt::registry& registry = scene.GetRegistry();
 	Vector2f end = ropeComp.connectedAnchor;
-	entt::entity connected = entt::null;
-	if (ropeComp.connectedEntity.IsSet())
+	const Matrix4x4* endSpace = nullptr;
+	if (ropeComp.freeEnd)
+		endSpace = &world;
+	else
 	{
-		connected = ropeComp.connectedEntity.Resolve(&scene).GetHandle();
-		if (connected == entt::null)
-			return {};
+		entt::entity connected = entt::null;
+		if (ropeComp.connectedEntity.IsSet())
+		{
+			connected = ropeComp.connectedEntity.Resolve(&scene).GetHandle();
+			if (connected == entt::null)
+				return {};
+		}
+		else if (const HierarchyComponent* hierarchyComp = registry.try_get<HierarchyComponent>(entity);
+			hierarchyComp && hierarchyComp->parent != entt::null && registry.any_of<RigidBody2DComponent, TilemapComponent>(hierarchyComp->parent))
+			connected = hierarchyComp->parent;
+		if (const TransformComponent* connectedTransform = connected != entt::null ? registry.try_get<TransformComponent>(connected) : nullptr)
+			endSpace = &connectedTransform->GetWorldMatrix();
 	}
-	else if (const HierarchyComponent* hierarchyComp = registry.try_get<HierarchyComponent>(entity);
-		hierarchyComp && hierarchyComp->parent != entt::null && registry.any_of<RigidBody2DComponent, TilemapComponent>(hierarchyComp->parent))
-		connected = hierarchyComp->parent;
-	if (const TransformComponent* connectedTransform = connected != entt::null ? registry.try_get<TransformComponent>(connected) : nullptr)
-		end = Vector2f(connectedTransform->GetWorldMatrix() * Vector3f(end.x, end.y, 0.0f));
+	if (endSpace)
+		end = Vector2f(*endSpace * Vector3f(end.x, end.y, 0.0f));
 	const Vector2f start(world * Vector3f(ropeComp.anchor.x, ropeComp.anchor.y, 0.0f));
-	// A free end runs its length towards the other end, or straight down if that's at the anchor
-	if (ropeComp.freeEnd && ropeComp.length > 0.0f)
+
+	Vector2f span = end - start;
+	const float distance = span.Magnitude();
+	const float length = ropeComp.length > 0.0f ? ropeComp.length : distance;
+	if (length <= 1e-6f)
+		return {};
+	// A free end hangs straight towards its point, or along gravity if that's at the anchor
+	if (ropeComp.freeEnd)
 	{
-		Vector2f span = end - start;
-		const float distance = span.Magnitude();
-		end = start + (distance > 1e-6f ? span * (1.0f / distance) : Vector2f(0.0f, -1.0f)) * ropeComp.length;
+		Vector2f direction = distance > 1e-6f ? span * (1.0f / distance) : scene.GetGravity().GetNormalized();
+		if (direction.SqrMagnitude() == 0.0f)
+			direction = Vector2f(0.0f, -1.0f);
+		end = start + direction * length;
 	}
-	return { { start, end } };
+	// Fewer points than a long rope has segments still draw the same curve
+	return { Rope2DComponent::Lay(start, end, length, std::clamp(ropeComp.segments, 1, 100), scene.GetGravity()) };
 }
 
 void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection, ViewportShadingMode shading)

@@ -7,13 +7,15 @@ The rope runs from `Anchor`, a point on this body in this entity's local space, 
 `ConnectedAnchor` on the rigid body or tilemap of its `ConnectedEntity`, in the connected entity's
 local space. With no `ConnectedEntity`, it's tied to its parent's rigid body or tilemap, or to a
 fixed point in the world if it has no parent, and `ConnectedAnchor` is that point in the world.
-With `FreeEnd` set, only this entity's end is tied: the rope is laid straight from `Anchor`
-towards where the other end would be tied, `Length` long, or straight down if that's at the
-anchor, and its far end hangs loose.
+With `FreeEnd` set, only this entity's end is tied and its far end hangs loose. `ConnectedEntity`
+is then unused and hidden in the Inspector, though a script can still set it and turn `FreeEnd`
+off to tie the rope. `ConnectedAnchor` becomes a point in this entity's local space that the rope
+starts laid towards; at the anchor, the default, it starts straight down.
 
 When Play starts, the rope is made from `Segments` small bodies, each `Length` divided by
 `Segments` long and `Width` thick, joined end to end so they can bend. A rope longer than the
-distance between its ends starts sagging down between them. The physics world owns these bodies,
+distance between its ends starts sagging down between them. A shorter one starts laid straight
+towards its far end and stops short of it, so the connected body is pulled in when Play starts. The physics world owns these bodies,
 so a rope doesn't add entities to the hierarchy. The ends are also held no more than `Length`
 apart, unless the far end is free, so a heavy weight can't stretch the rope. A `Length` of 0 is the anchors' distance when the
 rope is made.
@@ -25,8 +27,9 @@ unless `CollideConnected` is set.
 
 The rope is drawn each frame as a line through its segments, `Width` wide, in `Colour`. With a
 `Texture`, the texture repeats along the rope, its height fitted to the width so it keeps its
-shape, and `Colour` is multiplied over it. In the editor, the rope is drawn straight between its
-anchors until Play starts.
+shape, and `Colour` is multiplied over it. In the editor, the rope is drawn roughly as it will
+start when Play starts, and while the entity is selected its two anchors have handles in the
+viewport: drag one to move it, and hold Ctrl to snap it.
 
 A script can read the rope's points with `GetPoints`, and cut it with `Cut`. `Cut(segment)` cuts
 the rope after that segment, counting from 1 at this entity's end, so the rope falls apart into two
@@ -57,9 +60,9 @@ Saved as a `<Rope2D>` element inside the entity's `<Entity>` element. Attributes
 | --- | --- | --- | --- |
 | `ConnectedEntity` | child element | entity reference | none |
 | `Anchor` | child element | vector2, in this entity's local space | `0, 0` |
-| `ConnectedAnchor` | child element | vector2, in the connected entity's local space, or the world's | `0, 0` |
+| `ConnectedAnchor` | child element | vector2, in the connected entity's local space, or the world's; with `FreeEnd`, in this entity's | `0, 0` |
 | `CollideConnected` | attribute | bool, whether the rope collides with the bodies it's tied to | `false` |
-| `FreeEnd` | attribute | bool, whether the far end hangs loose instead of being tied | `false` |
+| `FreeEnd` | attribute | bool, whether the far end hangs loose instead of being tied to `ConnectedEntity` | `false` |
 | `Length` | attribute | float, in world units | `5` |
 | `Segments` | attribute | int, from 1 to 1000 | `20` |
 | `Width` | attribute | float, in world units | `0.1` |

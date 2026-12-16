@@ -330,28 +330,34 @@ namespace
 		return over;
 	}
 
-	// The rope's anchor on this body, and its other end on the connected body or a point in the world
+	// The rope's anchor on this body, and its other end on the connected body, a point in the world, or, for a
+	// free end, the point in this entity's space it's laid towards
 	bool RopeHandles(Entity entity, const Rope2DComponent& ropeComp, SceneHistory& history, const Viewport& viewport)
 	{
 		PointSpace own;
 		if (!SpaceOf(entity.GetComponent<TransformComponent>().GetWorldMatrix(), own))
 			return false;
-		Scene* scene = entity.GetScene();
-		Entity connected;
-		if (ropeComp.connectedEntity.IsSet())
-			connected = ropeComp.connectedEntity.Resolve(scene);
-		else if (const HierarchyComponent* hierarchyComp = entity.TryGetComponent<HierarchyComponent>();
-			hierarchyComp && hierarchyComp->parent != entt::null
-			&& scene->GetRegistry().any_of<RigidBody2DComponent, TilemapComponent>(hierarchyComp->parent))
-			connected = Entity(hierarchyComp->parent, scene);
 		PointSpace other;
 		bool hasOther = true;
-		if (ropeComp.connectedEntity.IsSet() && !connected)
-			hasOther = false;
-		else if (connected && connected.HasComponent<TransformComponent>())
-			hasOther = SpaceOf(connected.GetComponent<TransformComponent>().GetWorldMatrix(), other);
+		if (ropeComp.freeEnd)
+			other = own;
 		else
-			hasOther = SpaceOf(Matrix4x4(), other);
+		{
+			Scene* scene = entity.GetScene();
+			Entity connected;
+			if (ropeComp.connectedEntity.IsSet())
+				connected = ropeComp.connectedEntity.Resolve(scene);
+			else if (const HierarchyComponent* hierarchyComp = entity.TryGetComponent<HierarchyComponent>();
+				hierarchyComp && hierarchyComp->parent != entt::null
+				&& scene->GetRegistry().any_of<RigidBody2DComponent, TilemapComponent>(hierarchyComp->parent))
+				connected = Entity(hierarchyComp->parent, scene);
+			if (ropeComp.connectedEntity.IsSet() && !connected)
+				hasOther = false;
+			else if (connected && connected.HasComponent<TransformComponent>())
+				hasOther = SpaceOf(connected.GetComponent<TransformComponent>().GetWorldMatrix(), other);
+			else
+				hasOther = SpaceOf(Matrix4x4(), other);
+		}
 
 		static const std::optional<Reflection::PropertyPath> s_Anchor = Reflection::PropertyPath::Parse("Rope2D.Anchor");
 		static const std::optional<Reflection::PropertyPath> s_ConnectedAnchor = Reflection::PropertyPath::Parse("Rope2D.ConnectedAnchor");

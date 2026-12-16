@@ -16,14 +16,15 @@ class Scene;
 // fixed point in the world. The physics world owns the bodies, so they aren't entities
 struct Rope2DComponent : Joint2D
 {
-	// In the connected entity's local space, or in the world when joined to the world
+	// In the connected entity's local space, or in the world when joined to the world; with a free end, the point
+	// in this entity's local space the rope is laid towards
 	Vector2f connectedAnchor;
 	// 0 is the anchors' distance when the rope is made
 	float length = 5.0f;
 	int segments = 20;
 	float width = 0.1f;
 	float density = 1.0f;
-	// Ties only this entity's end, laid towards the other end's point; the rest hangs loose
+	// Ties only this entity's end, leaving the connected entity unused; the rest hangs loose
 	bool freeEnd = false;
 	Colour colour{ 1.0f, 1.0f, 1.0f, 1.0f };
 	// Repeats along the rope, its height fitted to the width
@@ -37,6 +38,10 @@ struct Rope2DComponent : Joint2D
 	// Cuts the rope after this segment, counting from 1 at this entity's end; 0 frees it from this body and Segments
 	// from the connected end. False if it's out of range, already cut or the rope isn't made
 	bool Cut(Scene& scene, int segment);
+
+	// Points evenly along a rope of this length from start towards end, sagging along down where it's longer than
+	// their distance, and stopping short of end where it's shorter
+	static std::vector<Vector2f> Lay(const Vector2f& start, const Vector2f& end, float length, int segments, Vector2f down);
 
 	static void Describe(Reflection::Builder<Rope2DComponent>& c);
 };
