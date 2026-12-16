@@ -1401,7 +1401,7 @@ void PhysicsEngine2D::CreateJoint(Entity entity)
 	ApplySettings(*joint, *jointComp);
 }
 
-bool PhysicsEngine2D::PlaceJoint(Entity entity, Joint2D& jointComp, const char* name, JointPlacement& placement)
+bool PhysicsEngine2D::PlaceJoint(Entity entity, Joint2D& jointComp, const char* name, JointPlacement& placement, bool connect)
 {
 	entt::registry& registry = m_Scene->GetRegistry();
 	const PhysicsBodyHandle bodyHandle = FindBodyHandle(registry, entity.GetHandle());
@@ -1414,7 +1414,7 @@ bool PhysicsEngine2D::PlaceJoint(Entity entity, Joint2D& jointComp, const char* 
 	jointComp.body = bodyHandle;
 	jointComp.connectedBody = PhysicsBodyHandle();
 
-	if (jointComp.connectedEntity.IsSet())
+	if (connect && jointComp.connectedEntity.IsSet())
 	{
 		Entity target = jointComp.connectedEntity.Resolve(m_Scene);
 		if (!target)
@@ -1438,7 +1438,7 @@ bool PhysicsEngine2D::PlaceJoint(Entity entity, Joint2D& jointComp, const char* 
 			return false;
 		}
 	}
-	else if (jointComp.parent != entt::null && registry.valid(jointComp.parent))
+	else if (connect && jointComp.parent != entt::null && registry.valid(jointComp.parent))
 	{
 		if (RigidBody2DComponent* rigidBodyComp = registry.try_get<RigidBody2DComponent>(jointComp.parent))
 			jointComp.connectedBody = rigidBodyComp->runtimeBody;
@@ -1496,78 +1496,14 @@ INSTANTIATE_JOINT(TargetJoint2DComponent)
 
 namespace
 {
-	// The rope's other end in the world
+	// The rope's other end in the world; a free end's is the point it's laid towards, in this entity's space
 	b2Vec2 RopeEnd(const Rope2DComponent& ropeComp, const PhysicsEngine2D::JointPlacement& placement)
 	{
+		if (ropeComp.freeEnd)
+			return placement.body->GetWorldPoint(
+				b2Vec2(ropeComp.connectedAnchor.x * placement.scale.x, ropeComp.connectedAnchor.y * placement.scale.y));
 		return placement.connected->GetWorldPoint(
 			b2Vec2(ropeComp.connectedAnchor.x * placement.connectedScale.x, ropeComp.connectedAnchor.y * placement.connectedScale.y));
-	}
-
-	// Points evenly along a curve from start to end of the given length, sagging along gravity; straight if it's too
-	// short to sag
-	std::vector<b2Vec2> LayRope(const b2Vec2& start, const b2Vec2& end, float length, int segments, b2Vec2 down)
-	{
-		std::vector<b2Vec2> points(segments + 1);
-		const b2Vec2 span = end - start;
-		const float distance = span.Length();
-		if (length <= distance + b2_linearSlop)
-		{
-			for (int i = 0; i <= segments; ++i)
-				points[i] = start + ((float)i / segments) * span;
-			return points;
-		}
-
-		// Sags across the span, so a rope hanging straight down bows to the side
-		b2Vec2 along = distance > b2_epsilon ? (1.0f / distance) * span : b2Vec2(1.0f, 0.0f);
-		if (down.Normalize() < b2_epsilon)
-			down.Set(0.0f, -1.0f);
-		b2Vec2 sag = down - b2Dot(down, along) * along;
-		if (sag.Normalize() < 0.1f)
-			sag = b2Vec2(-along.y, along.x);
-
-		const int samples = std::max(64, segments * 4);
-		auto pointAt = [&](float t, float depth) { return start + t * span + (4.0f * depth * t * (1.0f - t)) * sag; };
-		auto curveLength = [&](float depth)
-			{
-				float total = 0.0f;
-				for (int i = 0; i < samples; ++i)
-					total += (pointAt((float)(i + 1) / samples, depth) - pointAt((float)i / samples, depth)).Length();
-				return total;
-			};
-
-		float low = 0.0f;
-		float high = length;
-		for (int i = 0; i < 40; ++i)
-		{
-			const float middle = 0.5f * (low + high);
-			if (curveLength(middle) < length)
-				low = middle;
-			else
-				high = middle;
-		}
-		const float depth = 0.5f * (low + high);
-
-		// Walks the curve, placing a point at every segment's length along it
-		const float segmentLength = length / segments;
-		points[0] = start;
-		int placed = 1;
-		float walked = 0.0f;
-		b2Vec2 previous = start;
-		for (int i = 1; i <= samples && placed < segments; ++i)
-		{
-			const b2Vec2 next = pointAt((float)i / samples, depth);
-			const float step = (next - previous).Length();
-			while (placed < segments && walked + step >= placed * segmentLength)
-			{
-				const float t = step > 0.0f ? (placed * segmentLength - walked) / step : 0.0f;
-				points[placed++] = previous + t * (next - previous);
-			}
-			walked += step;
-			previous = next;
-		}
-		for (; placed <= segments; ++placed)
-			points[placed] = end;
-		return points;
 	}
 }
 
@@ -1579,11 +1515,11 @@ void PhysicsEngine2D::CreateRope(Entity entity)
 	JointPlacement placement;
 	if (Rope* rope = m_Ropes.Get(ropeComp->runtimeRope))
 	{
-		if (PlaceJoint(entity, *ropeComp, "Rope 2D", placement))
+		if (PlaceJoint(entity, *ropeComp, "Rope 2D", placement, !ropeComp->freeEnd))
 			JoinRopeEnds(*rope, *ropeComp, placement, entity.GetHandle());
 		return;
 	}
-	if (!PlaceJoint(entity, *ropeComp, "Rope 2D", placement))
+	if (!PlaceJoint(entity, *ropeComp, "Rope 2D", placement, !ropeComp->freeEnd))
 		return;
 
 	const int segments = std::clamp(ropeComp->segments, 1, 1000);
@@ -1595,7 +1531,7 @@ void PhysicsEngine2D::CreateRope(Entity entity)
 		ENGINE_WARN("{0}'s Rope 2D has no length, so it has no rope", entity.GetName());
 		return;
 	}
-	// A free end is laid straight towards the other end, or down along gravity if that's at the anchor
+	// A free end is laid straight towards its point, or down along gravity if that's at the anchor
 	if (ropeComp->freeEnd)
 	{
 		b2Vec2 direction = end - start;
@@ -1619,7 +1555,11 @@ void PhysicsEngine2D::CreateRope(Entity entity)
 	rope->length = length;
 	rope->segmentLength = length / segments;
 	const float halfLength = 0.5f * rope->segmentLength;
-	const std::vector<b2Vec2> points = LayRope(start, end, length, segments, m_Box2DWorld->GetGravity());
+	const b2Vec2 gravity = m_Box2DWorld->GetGravity();
+	std::vector<b2Vec2> points;
+	for (const Vector2f& point : Rope2DComponent::Lay(Vector2f(start.x, start.y), Vector2f(end.x, end.y), length, segments,
+		Vector2f(gravity.x, gravity.y)))
+		points.emplace_back(point.x, point.y);
 
 	b2PolygonShape shape;
 	shape.SetAsBox(halfLength, 0.5f * std::max(ropeComp->width, 0.001f));

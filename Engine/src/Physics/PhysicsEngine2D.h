@@ -206,8 +206,8 @@ private:
 	// The entities whose joints are attached to the body, so they can be made again once it's rebuilt
 	std::vector<entt::entity> GetJointOwners(b2Body* body) const;
 
-	// Finds the joint's bodies, warning and returning false if it can't be made
-	bool PlaceJoint(Entity entity, Joint2D& jointComp, const char* name, JointPlacement& placement);
+	// Finds the joint's bodies, warning and returning false if it can't be made; without connect, it joins the world
+	bool PlaceJoint(Entity entity, Joint2D& jointComp, const char* name, JointPlacement& placement, bool connect = true);
 
 	struct Rope;
 	// Makes the entity's rope, or joins the ends of the one it has again to bodies that were rebuilt

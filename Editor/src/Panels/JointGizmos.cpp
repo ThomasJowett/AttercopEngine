@@ -122,6 +122,12 @@ namespace JointGizmoDrawing
 	template<typename T>
 	Entity ConnectedEntity(Entity entity, const T& joint) { return FindConnected(entity, joint); }
 	Entity ConnectedEntity(Entity, const TargetJoint2DComponent&) { return Entity(); }
+	Entity ConnectedEntity(Entity entity, const Rope2DComponent& rope) { return rope.freeEnd ? Entity() : FindConnected(entity, rope); }
+
+	// Whether the connected anchor is in this entity's space, as a free rope end's is
+	template<typename T>
+	bool ConnectedAnchorIsOwn(const T&) { return false; }
+	bool ConnectedAnchorIsOwn(const Rope2DComponent& rope) { return rope.freeEnd; }
 
 	// Lines from each body to its anchor and between the anchors, and a dot on each anchor
 	void DrawAnchors(const Gizmo& gizmo, Entity connected)
@@ -239,11 +245,14 @@ namespace JointGizmoDrawing
 			Vector2f local;
 			if (ConnectedAnchor(*jointComp, local))
 			{
-				// In the connected entity's space, or the world's
+				// In this entity's space, the connected entity's, or the world's
 				Entity connected = ConnectedEntity(entity, *jointComp);
-				gizmo.connectedAnchor = connected
-					? Vector2f(connected.GetComponent<TransformComponent>().GetWorldMatrix() * Vector3f(local.x, local.y, 0.0f))
-					: local;
+				if (ConnectedAnchorIsOwn(*jointComp))
+					gizmo.connectedAnchor = Vector2f(world * Vector3f(local.x, local.y, 0.0f));
+				else
+					gizmo.connectedAnchor = connected
+						? Vector2f(connected.GetComponent<TransformComponent>().GetWorldMatrix() * Vector3f(local.x, local.y, 0.0f))
+						: local;
 			}
 		}
 
