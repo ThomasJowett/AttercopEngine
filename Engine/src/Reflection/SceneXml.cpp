@@ -12,12 +12,14 @@
 #include "Reflection/ComponentType.h"
 #include "Reflection/Value.h"
 #include "Scene/EntityReference.h"
+#include "math/Quaternion.h"
 
 #include <array>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <unordered_map>
 #include <cstdint>
 #include <memory>
@@ -535,6 +537,85 @@ namespace Reflection
 		float DegreesToRadians(double degrees)
 		{
 			return (float)(degrees * (s_Pi / 180.0));
+		}
+
+		std::string DescribePlacement(const ComponentType& type, const FieldInfo& field)
+		{
+			if (!IsWritten(field))
+				return {};
+
+			// The element's name followed by its attributes, such as "`<Tint R G B A>`"
+			auto element = [](const std::string& name, ValueType valueType)
+				{
+					std::string text = "`<" + name;
+					for (int part = 0; part < PartCount(valueType); ++part)
+						text += std::string(" ") + PartName(valueType, part);
+					if (valueType == ValueType::Asset)
+						text += " Filepath";
+					else if (valueType == ValueType::Entity)
+						text += " ID Name";
+					else if (PartCount(valueType) == 0)
+						text += " Value";
+					return text + ">`";
+				};
+
+			std::string text;
+			switch (PlacementOf(field))
+			{
+			case Placement::Attribute: text = field.group >= 0 ? "`" + field.xmlName + "` attribute" : "attribute"; break;
+			case Placement::Text: text = "element text"; break;
+			case Placement::MainAsset: text = "`Filepath` attribute"; break;
+			case Placement::Element: text = element(field.xmlName, field.type); break;
+			case Placement::Items: text = element(field.itemName, field.itemType) + " for each item"; break;
+			case Placement::Custom: text = field.itemName.empty() ? "custom" : "`<" + field.itemName + ">` elements"; break;
+			}
+			if (field.group >= 0)
+				text = "in `<" + type.groups[field.group].name + ">`, " + text;
+			return text;
+		}
+
+		std::string DescribeValue(const FieldInfo& field, const Value& value)
+		{
+			const bool degrees = field.Has(FieldFlags::SavedInDegrees);
+			if (PartCount(value.Type()) > 0)
+			{
+				std::string text;
+				for (int part = 0; part < PartCount(value.Type()); ++part)
+					text += (part > 0 ? ", " : "") + NumberToText(*value.GetPart(part), degrees);
+				return text;
+			}
+			switch (value.Type())
+			{
+			case ValueType::Asset:
+			{
+				const AssetValue& asset = value.As<AssetValue>();
+				return asset.path.empty() ? "none" : "`" + asset.path.generic_string() + "`";
+			}
+			case ValueType::Entity:
+				return value.As<EntityReference>().IsSet() ? "set" : "none";
+			case ValueType::Quaternion:
+			{
+				const Quaternion& rotation = value.As<Quaternion>();
+				return FloatToText(rotation.x) + ", " + FloatToText(rotation.y) + ", " + FloatToText(rotation.z) + ", " + FloatToText(rotation.w);
+			}
+			case ValueType::List:
+			{
+				// A few vectors are listed, such as an edge's two points
+				const ValueList& items = value.As<ValueList>();
+				if (items.empty())
+					return "none";
+				if (items.size() > 4 || PartCount(items.front().Type()) == 0)
+					return std::to_string(items.size()) + " items";
+				std::string text;
+				for (const Value& item : items)
+					text += (text.empty() ? "(" : "), (") + DescribeValue(field, item);
+				return text + ")";
+			}
+			case ValueType::String:
+				return value.As<std::string>().empty() ? "empty" : "`" + value.As<std::string>() + "`";
+			default:
+				return "`" + ScalarToText(value, degrees) + "`";
+			}
 		}
 
 		std::string Where(const std::filesystem::path& file, int line)

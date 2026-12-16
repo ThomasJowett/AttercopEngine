@@ -22,14 +22,7 @@ Saved as a `<SpotLight>` element inside the entity's `<Entity>` element. Attribu
 </SpotLight>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Colour` | child `R` `G` `B` `A` | float, 0-1 | 1, 1, 1, 1 |
-| `Intensity` | attribute | float, lumens | `800` |
-| `Range` | attribute | float, metres (world units) where the light reaches zero | `10` |
-| `InnerAngle` | attribute | float, degrees from the axis; used as at most `OuterAngle` | `20` |
-| `OuterAngle` | attribute | float, degrees from the axis; used as at most 89 | `30` |
-| `CastShadows` | attribute | bool; saved, but shadows aren't drawn yet | `true` |
+--8<-- "LuaAPI/_fragments/SpotLightComponent.properties.md"
 
 In Lua, `InnerAngle` and `OuterAngle` are in radians.
 

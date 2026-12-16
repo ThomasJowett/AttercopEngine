@@ -128,7 +128,7 @@ void RigidBody2DComponent::Describe(Reflection::Builder<RigidBody2DComponent>& c
 	c.Name("RigidBody2D").Category("Physics 2D")
 		.Description("Makes the entity a Box2D body that moves under physics");
 
-	c.Field<&RigidBody2DComponent::type>("Type", "BodyType.Static, BodyType.Kinematic or BodyType.Dynamic").Label("Body Type");
+	c.Field<&RigidBody2DComponent::type>("Type", "How the body moves: static never moves, kinematic moves only at its set velocity, dynamic is moved by forces and collisions").Label("Body Type");
 	c.Field<&RigidBody2DComponent::fixedRotation>("FixedRotation", "Stop the body from rotating").ShowIf(&IsDynamic);
 	c.Field<&RigidBody2DComponent::gravityScale>("GravityScale", "Multiplier on the scene's gravity for this body")
 		.Range(-1.0f, 2.0f).Speed(0.01f).ShowIf(&IsDynamic);

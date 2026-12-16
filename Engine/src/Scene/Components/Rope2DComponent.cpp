@@ -133,13 +133,13 @@ void Rope2DComponent::Describe(Reflection::Builder<Rope2DComponent>& c)
 	c.Field<&Self::freeEnd>("FreeEnd",
 		"Whether the far end hangs loose instead of being tied to ConnectedEntity, which is then unused")
 		.OnChanged(&Rebuild);
-	c.Field<&Self::length>("Length", "How long the rope is; 0 is the anchors' distance when the rope is made")
+	c.Field<&Self::length>("Length", "How long the rope is, in world units; 0 is the anchors' distance when the rope is made")
 		.Range(0.0f, 1000.0f).Speed(0.01f).OnChanged(&Rebuild);
 	c.Field<&Self::segments>("Segments", "How many bodies the rope is made of; more bend more smoothly but cost more")
 		.Range(1.0f, 1000.0f).OnChanged(&Rebuild);
-	c.Field<&Self::width>("Width", "How thick the rope is, drawn and colliding")
+	c.Field<&Self::width>("Width", "How thick the rope is, drawn and colliding, in world units")
 		.Range(0.001f, 100.0f).Speed(0.01f).OnChanged(&Rebuild);
-	c.Field<&Self::density>("Density", "The mass of each square unit of rope")
+	c.Field<&Self::density>("Density", "The mass of each square unit of rope, in kilograms")
 		.Range(0.0f, 1000.0f).Speed(0.01f).OnChanged(&Rebuild);
 	c.Field<&Self::colour>("Colour", "The rope's colour, multiplied over its texture");
 	c.Field<&Self::texture>("Texture", "Drawn along the rope, its height fitted to the width; none draws a plain line");

@@ -21,17 +21,7 @@ Saved as a `<Tilemap>` element inside the entity's `<Entity>` element. Attribute
 </Tilemap>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Filepath` | attribute: project-relative path | path to a `.tileset` | none |
-| `TilesWide` / `TilesHigh` | attributes | int, grid size in tiles | `0` |
-| `TileWidth` / `TileHeight` | attributes | int, tile size in pixels | `32` |
-| `Orientation` | attribute | `Orthogonal`, `Isometric`, `Staggered` or `Hexagonal` | `Orthogonal` |
-| `IsTrigger` | attribute | bool, collision reports overlaps without blocking | `false` |
-| `Layer` | attribute | name of the [collision layer](../../collision-layers.md) the collider is on | `Default` |
-| `Mask` | attribute | names of the collision layers it collides with, separated by `, `, or `Everything` or `Nothing` | `Everything` |
-| `Tint` | child `R` `G` `B` `A` | float, 0-1 | 1, 1, 1, 1 |
-| text content | element text | comma-separated tile indices, top row first | all `0` |
+--8<-- "LuaAPI/_fragments/TilemapComponent.properties.md"
 
 Tile index `0` is an empty cell, and index `n` is tile `n - 1` in the tileset. The text must
 contain exactly `TilesWide × TilesHigh` numbers. Line breaks are only there for readability.

@@ -64,8 +64,8 @@ void SpriteComponent::Describe(Reflection::Builder<SpriteComponent>& c)
 
 	c.Field<&SpriteComponent::tilingFactor>("TilingFactor", "How many times the texture repeats across the sprite")
 		.Range(0.0f, 100.0f).ShowIf(&HasTexture).OnChanged(&LoadTexture);
-	c.Field<&SpriteComponent::filterMethod>("FilterMethod", "FilterMethod.Linear or FilterMethod.Nearest").ShowIf(&HasTexture);
-	c.Field<&SpriteComponent::wrapMethod>("WrapMethod", "WrapMethod.Clamp, WrapMethod.Mirror or WrapMethod.Repeat").ShowIf(&HasTexture);
+	c.Field<&SpriteComponent::filterMethod>("FilterMethod", "How the texture is sampled when it's scaled: Nearest keeps pixel art sharp, Linear smooths it").ShowIf(&HasTexture);
+	c.Field<&SpriteComponent::wrapMethod>("WrapMethod", "How the texture fills the sprite past its edges when TilingFactor is above 1").ShowIf(&HasTexture);
 	c.Field<&SpriteComponent::tint>("Tint", "Colour multiplied over the texture");
 	c.Property<&GetTextureValue, &SetTextureValue>("Texture", "The texture drawn on the sprite, or nil for a plain coloured quad")
 		.AssetType("Texture2D").OnChanged(&LoadTexture);

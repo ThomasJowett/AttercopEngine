@@ -22,8 +22,6 @@ Saved as a `<Billboard>` element inside the entity's `<Entity>` element. Attribu
 <Billboard Orientation="Camera"/>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Orientation` | attribute | `WorldUp` stays upright (turns around world up), `Camera` points at the camera | `Camera` |
+--8<-- "LuaAPI/_fragments/BillboardComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/BillboardComponent.md"

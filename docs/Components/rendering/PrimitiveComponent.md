@@ -17,16 +17,7 @@ Saved as a `<Primitive>` element inside the entity's `<Entity>` element. Attribu
 </Primitive>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Type` | attribute | `Cube`, `Sphere`, `Plane`, `Cylinder`, `Cone` or `Torus` | `Cube` |
-| `Material` | child `Filepath`, optional | path to a `.material` | default material |
-| `Cube` | child | `Width` `Height` `Depth` (float) | 1, 1, 1 |
-| `Sphere` | child | `Radius` (float), `LongitudeLines` `LatitudeLines` (int) | 0.5, 16, 32 |
-| `Plane` | child | `Width` `Length` `TileU` `TileV` (float), `WidthLines` `LengthLines` (int) | 1, 1, 1, 1, 2, 2 |
-| `Cylinder` | child | `BottomRadius` `TopRadius` `Height` (float), `SliceCount` `StackCount` (int) | 0.5, 0.5, 1, 32, 5 |
-| `Cone` | child | `BottomRadius` `Height` (float), `SliceCount` `StackCount` (int) | 0.5, 1, 32, 5 |
-| `Torus` | child | `OuterRadius` `InnerRadius` (float), `SliceCount` (int) | 1, 0.4, 32 |
+--8<-- "LuaAPI/_fragments/PrimitiveComponent.properties.md"
 
 In Lua, changing a size property such as `CubeWidth` doesn't rebuild the mesh. Call the matching
 function instead, for example `primitive:SetCube(width, depth, height)`.

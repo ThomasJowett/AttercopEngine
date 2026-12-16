@@ -25,9 +25,9 @@ void AudioSourceComponent::Describe(Reflection::Builder<AudioSourceComponent>& c
 	c.Field<&AudioSourceComponent::pitch>("Pitch", "Playback speed and pitch multiplier")
 		.Range(0.0f, 3.0f).Speed(0.01f);
 	c.Field<&AudioSourceComponent::loop>("Loop", "Restart the clip when it finishes");
-	c.Field<&AudioSourceComponent::minDistance>("MinDistance", "Distance from the listener within which the clip plays at full volume")
+	c.Field<&AudioSourceComponent::minDistance>("MinDistance", "Distance from the listener within which the clip plays at full volume, in world units")
 		.Range(0.0f, 100.0f).Speed(0.5f);
-	c.Field<&AudioSourceComponent::maxDistance>("MaxDistance", "Distance from the listener beyond which the clip stops getting quieter")
+	c.Field<&AudioSourceComponent::maxDistance>("MaxDistance", "Distance from the listener beyond which the clip stops getting quieter, in world units")
 		.Range(0.0f, 100.0f).Speed(0.5f);
 	c.Field<&AudioSourceComponent::rolloff>("Rolloff", "How quickly the volume falls off between MinDistance and MaxDistance")
 		.Range(0.0f, 100.0f).Speed(0.5f);

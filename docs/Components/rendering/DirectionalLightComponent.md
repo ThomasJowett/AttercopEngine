@@ -23,10 +23,6 @@ Saved as a `<DirectionalLight>` element inside the entity's `<Entity>` element. 
 </DirectionalLight>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Colour` | child `R` `G` `B` `A` | float, 0-1 | 1, 1, 1, 1 |
-| `Intensity` | attribute | float, lux | `100000` |
-| `CastShadows` | attribute | bool; saved, but shadows aren't drawn yet | `true` |
+--8<-- "LuaAPI/_fragments/DirectionalLightComponent.properties.md"
 
 --8<-- "LuaAPI/_fragments/DirectionalLightComponent.md"

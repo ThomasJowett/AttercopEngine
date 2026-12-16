@@ -21,11 +21,7 @@ Saved as a `<Transform>` element inside the entity's `<Entity>` element. Attribu
 </Transform>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Position` | child `X` `Y` `Z` | float | 0, 0, 0 |
-| `Rotation` | child `X` `Y` `Z` | float, Euler angles in degrees | 0, 0, 0 |
-| `Scale` | child `X` `Y` `Z` | float | 1, 1, 1 |
+--8<-- "LuaAPI/_fragments/TransformComponent.properties.md"
 
 Physics bodies take their starting position and Z rotation from the transform. While the
 game runs, an entity with a [Rigid Body 2D](../physics-2d/RigidBody2DComponent.md) or a collider is

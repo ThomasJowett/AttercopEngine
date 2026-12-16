@@ -21,13 +21,7 @@ Saved as a `<GridLayout>` element inside the entity's `<Entity>` element. Attrib
 </GridLayout>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Columns` | attribute | int, at least 1 | `2` |
-| `CellSpacing` | child `X` `Y` | float, pixels between columns and rows | 0, 0 |
-| `UniformCellSize` | attribute | bool | `true` |
-| `FixedRowHeight` | attribute | float, pixels; `0` sizes rows to their content | `0` |
-| `PaddingLeft` `PaddingTop` `PaddingRight` `PaddingBottom` | attributes | float, pixels | `0` |
+--8<-- "LuaAPI/_fragments/GridLayoutComponent.properties.md"
 
 Widgets are laid out on a virtual 1920×1080 screen, and all sizes, margins and positions are
 in pixels on that screen. The result is scaled to the real window size.

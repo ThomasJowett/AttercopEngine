@@ -5,15 +5,10 @@ spring along `Axis`, the suspension.
 
 The joint connects this entity's body to the rigid body or tilemap of its `ConnectedEntity`, which
 can be any entity in the scene. With no `ConnectedEntity`, it connects to its parent's rigid body
-or tilemap, or to the world if it has no parent. Put it on each wheel and connect it to the vehicle's body. `Anchor` is the axle, in this entity's local space, and `Axis` the direction the suspension moves in, also in this entity's local space; it's fixed to the connected body, so it turns as that body does.
+or tilemap, or to the world if it has no parent. Put it on each wheel and connect it to the vehicle's body. `Axis` is fixed to the connected body, so it turns as that body does.
 
-`Frequency` is how many times a second the suspension bounces, and `DampingRatio` how quickly the
-bouncing dies away: 1 stops it without overshooting. With a `Frequency` of 0 there's no spring and
-the wheel is free to move along the axis, so set one for a vehicle; 4 and 0.7 are a good start.
-With `EnableLimit`, the wheel only moves between `LowerTranslation` and `UpperTranslation` along the
-axis. With `EnableMotor`, the joint turns the wheel at `MotorSpeed`, anticlockwise for positive
-speeds, using up to `MaxMotorTorque`. Speeds are in degrees per second in the Properties panel and
-scene files, and in radians per second in Lua.
+Set a `Frequency` for a vehicle, or the wheel is free to move along the axis; a `Frequency` of 4 and
+a `DampingRatio` of 0.7 are a good start.
 
 If this entity is flipped, with a negative scale on one axis, its motor turns the other way.
 
@@ -35,20 +30,7 @@ Saved as a `<WheelJoint2D>` element inside the entity's `<Entity>` element. Attr
 </WheelJoint2D>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `ConnectedEntity` | child element | entity, see [Scene Files](../../scene-files.md#values) | none: the parent, or the world |
-| `Anchor` | child element | vector2, in this entity's local space | `0, 0` |
-| `CollideConnected` | attribute | bool, whether the two bodies collide with each other | `false` |
-| `Axis` | child element | vector2, in this entity's local space | `1, 0` |
-| `Frequency` | attribute | float, in hertz; 0 for no spring | `0` |
-| `DampingRatio` | attribute | float | `0` |
-| `EnableLimit` | attribute | bool | `false` |
-| `LowerTranslation` | attribute | float | `0` |
-| `UpperTranslation` | attribute | float | `0` |
-| `EnableMotor` | attribute | bool | `false` |
-| `MotorSpeed` | attribute | float, in degrees per second | `0` |
-| `MaxMotorTorque` | attribute | float | `0` |
+--8<-- "LuaAPI/_fragments/WheelJoint2DComponent.properties.md"
 
 The entity also needs a [Rigid Body 2D](RigidBody2DComponent.md) or a collider for the joint to
 attach to.

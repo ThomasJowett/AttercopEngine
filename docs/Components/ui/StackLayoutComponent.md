@@ -20,12 +20,7 @@ Saved as a `<StackLayout>` element inside the entity's `<Entity>` element. Attri
              PaddingLeft="10" PaddingTop="10" PaddingRight="10" PaddingBottom="10"/>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Horizontal` | attribute | bool, `true` for a row, `false` for a column | `false` |
-| `Spacing` | attribute | float, pixels | `0` |
-| `StretchCrossAxis` | attribute | bool | `true` |
-| `PaddingLeft` `PaddingTop` `PaddingRight` `PaddingBottom` | attributes | float, pixels | `0` |
+--8<-- "LuaAPI/_fragments/StackLayoutComponent.properties.md"
 
 Widgets are laid out on a virtual 1920×1080 screen, and all sizes, margins and positions are
 in pixels on that screen. The result is scaled to the real window size.

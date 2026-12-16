@@ -16,10 +16,7 @@ Saved as a `<StaticMesh>` element inside the entity's `<Entity>` element. Attrib
 </StaticMesh>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Filepath` | attribute: project-relative path | path to a `.staticmesh` | none |
-| `Material` | child `Slot` `Filepath`, one per overridden slot | the mesh's material slot, and the path to a `.material` that replaces it | the model's own materials |
+--8<-- "LuaAPI/_fragments/StaticMeshComponent.properties.md"
 
 Slots without an override aren't written.
 

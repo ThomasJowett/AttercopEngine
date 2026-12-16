@@ -22,14 +22,7 @@ Saved as a `<RigidBody2D>` element inside the entity's `<Entity>` element. Attri
              AngularDamping="0" LinearDamping="0" Interpolate="true"/>
 ```
 
-| Name | Where | Type | Default |
-| --- | --- | --- | --- |
-| `Type` | attribute | `Static`, `Kinematic` or `Dynamic` | `Static` |
-| `FixedRotation` | attribute | bool | `false` |
-| `GravityScale` | attribute | float, multiplier on the scene's `Gravity` | `1` |
-| `AngularDamping` | attribute | float | `0` |
-| `LinearDamping` | attribute | float | `0` |
-| `Interpolate` | attribute | bool | `true` |
+--8<-- "LuaAPI/_fragments/RigidBody2DComponent.properties.md"
 
 `FixedRotation`, `GravityScale` and both damping values only affect Dynamic bodies. Entities
 with a rigid body are detached from their parent when the game starts or they are spawned,
