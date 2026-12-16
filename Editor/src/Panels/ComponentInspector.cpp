@@ -22,7 +22,7 @@
 #include "Viewers/ViewerManager.h"
 
 #include "IconsFontAwesome6.h"
-#include "Fonts/IconsMaterialDesignIcons.h"
+#include "IconsMaterialDesignIcons.h"
 
 #include "imgui/imgui.h"
 #include "imgui/imgui_internal.h"

@@ -25,7 +25,16 @@ void Fonts::LoadFonts(float fontSize)
 
 	static const ImWchar s_FaIconRanges[] = { (ImWchar)ICON_MIN_FA, (ImWchar)ICON_MAX_16_FA, 0 };
 	static const ImWchar s_MdIconRanges[] = { (ImWchar)ICON_MIN_MD, (ImWchar)ICON_MAX_16_MD, 0 };
-	static const ImWchar s_MdiIconRanges[] = { (ImWchar)ICON_MIN_MDI, (ImWchar)ICON_MAX_MDI, 0 };
+	// Only the Material Design icons the Editor uses, as the whole set doubles the atlas; add an icon here to use it
+	static const char* const s_MdiIcons[] = {
+		ICON_MDI_AXIS_ARROW, ICON_MDI_CIRCLE_OUTLINE, ICON_MDI_CROP_ROTATE, ICON_MDI_JUMP_ROPE, ICON_MDI_RESIZE,
+		ICON_MDI_ROTATE_ORBIT, ICON_MDI_SPOTLIGHT_BEAM, ICON_MDI_WIDGETS };
+	ImFontGlyphRangesBuilder mdiIcons;
+	for (const char* icon : s_MdiIcons)
+		mdiIcons.AddText(icon);
+	static ImVector<ImWchar> s_MdiIconRanges;
+	s_MdiIconRanges.clear();
+	mdiIcons.BuildRanges(&s_MdiIconRanges);
 	ImFontConfig icons_config;
 	icons_config.MergeMode = true;
 	icons_config.PixelSnapH = true;
@@ -38,7 +47,7 @@ void Fonts::LoadFonts(float fontSize)
 
 	icons_config.GlyphOffset.y = 2.0f;
 	icons_config.SizePixels = fontSize + 4.0f;
-	io.Fonts->AddFontFromMemoryCompressedTTF(md_webfont_compressed_data, md_webfont_compressed_size, fontSize + 4.0f, &icons_config, s_MdiIconRanges);
+	io.Fonts->AddFontFromMemoryCompressedTTF(md_webfont_compressed_data, md_webfont_compressed_size, fontSize + 4.0f, &icons_config, s_MdiIconRanges.Data);
 
 	//icons_config.GlyphOffset.y += 4.0f;
 	//io.Fonts->AddFontFromMemoryCompressedTTF(md_regular_compressed_data, md_regular_compressed_size, fontSize + 4.0f, &icons_config, s_MdIconRanges);
