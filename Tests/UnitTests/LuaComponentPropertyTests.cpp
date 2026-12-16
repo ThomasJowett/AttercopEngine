@@ -58,6 +58,7 @@ namespace
 		{ "PrismaticJoint2DComponent", "Anchor:Vec2 Axis:Vec2 CollideConnected:boolean ConnectedEntity:Entity EnableLimit:boolean EnableMotor:boolean LowerTranslation:number MaxMotorForce:number MotorSpeed:number UpperTranslation:number" },
 		{ "WheelJoint2DComponent", "Anchor:Vec2 Axis:Vec2 CollideConnected:boolean ConnectedEntity:Entity DampingRatio:number EnableLimit:boolean EnableMotor:boolean Frequency:number LowerTranslation:number MaxMotorTorque:number MotorSpeed:number UpperTranslation:number" },
 		{ "TargetJoint2DComponent", "Anchor:Vec2 DampingRatio:number Frequency:number MaxForce:number StartAtAnchor:boolean Target:Vec2" },
+		{ "Rope2DComponent", "Anchor:Vec2 CollideConnected:boolean Colour:Colour ConnectedAnchor:Vec2 ConnectedEntity:Entity Density:number FreeEnd:boolean Length:number Segments:integer Texture:Texture2D Width:number" },
 		{ "WidgetComponent", "AnchorBottom:number AnchorLeft:number AnchorRight:number AnchorTop:number Disabled:boolean FixedHeight:boolean FixedWidth:boolean MarginBottom:number MarginLeft:number MarginRight:number MarginTop:number Position:Vec2 Rotation:number Size:Vec2" },
 	};
 
@@ -144,8 +145,8 @@ TEST_CASE("Assigning a Lua property its own value leaves the component unchanged
 			continue;
 		CAPTURE(entry.component);
 		CAPTURE(entry.name);
-		// The joints are on the child
-		const bool onChild = entry.component.find("Joint2DComponent") != std::string::npos;
+		// The joints and rope are on the child
+		const bool onChild = entry.component.find("Joint2DComponent") != std::string::npos || entry.component == "Rope2DComponent";
 		Entity owner = onChild ? lua.root.GetChild() : lua.root;
 		const char* ownerName = onChild ? "child" : "root";
 		std::string before = SavedForm(entry.component, owner);

@@ -159,6 +159,13 @@ namespace
             <Anchor X="0.25" Y="0.5"/>
             <Target X="3" Y="4"/>
         </TargetJoint2D>
+        <Rope2D CollideConnected="true" FreeEnd="true" Length="8" Segments="12" Width="0.25" Density="2">
+            <ConnectedEntity ID="1001-2002" Name="Root"/>
+            <Anchor X="0.5" Y="0.25"/>
+            <ConnectedAnchor X="-1" Y="2"/>
+            <Colour R="0.75" G="0.5" B="0.25" A="1"/>
+            <Texture Filepath="Textures/Rope.png"/>
+        </Rope2D>
     </Entity>
 </Entity>)xml";
 
@@ -166,7 +173,7 @@ namespace
 	const char* emptyElements = R"xml(<Entity Name="Defaults" ID="5005-6006">
     <Transform/><Camera/><Sprite/><AnimatedSprite/><StaticMesh/><Primitive><Cube/></Primitive><Tilemap/><Text/><RigidBody2D/>
     <BoxCollider2D/><CircleCollider2D/><PolygonCollider2D/><CapsuleCollider2D/><EdgeCollider2D/><WeldJoint2D/><DistanceJoint2D/><RevoluteJoint2D/>
-    <PrismaticJoint2D/><WheelJoint2D/><TargetJoint2D/><CircleRenderer/>
+    <PrismaticJoint2D/><WheelJoint2D/><TargetJoint2D/><Rope2D/><CircleRenderer/>
     <BehaviourTree/><StateMachine/><LuaScript/><DirectionalLight/><PointLight/><SpotLight/><Billboard/><Canvas/><Widget/><Button/><StackLayout/>
     <GridLayout/><ScrollBox/><Hidden/><AudioSource/><AudioListener/>
 </Entity>)xml";
@@ -455,6 +462,7 @@ TEST_CASE("A component saved with nothing set loads with its defaults")
 	CheckDefault<PrismaticJoint2DComponent>(entity, "PrismaticJoint2D");
 	CheckDefault<WheelJoint2DComponent>(entity, "WheelJoint2D");
 	CheckDefault<TargetJoint2DComponent>(entity, "TargetJoint2D");
+	CheckDefault<Rope2DComponent>(entity, "Rope2D");
 	CheckDefault<CircleRendererComponent>(entity, "CircleRenderer");
 	CheckDefault<BehaviourTreeComponent>(entity, "BehaviourTree");
 	CheckDefault<StateMachineComponent>(entity, "StateMachine");

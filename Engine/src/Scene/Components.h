@@ -21,6 +21,7 @@
 #include "Components/PrismaticJoint2DComponent.h"
 #include "Components/WheelJoint2DComponent.h"
 #include "Components/TargetJoint2DComponent.h"
+#include "Components/Rope2DComponent.h"
 #include "Components/CircleRendererComponent.h"
 #include "Components/HierarchyComponent.h"
 #include "Components/LuaScriptComponent.h"
