@@ -62,6 +62,9 @@ function(group_files_by_directory FILE_LIST)
     endforeach()
 endfunction()
 
+# ImGui takes code points above U+FFFF, where Material Design Icons are; every target that includes imgui.h must agree
+add_compile_definitions(IMGUI_USE_WCHAR32)
+
 # Include paths and compile options every target built here gets, applied by attercop_apply_common_settings below
 set(ATTERCOP_INCLUDE_DIRECTORIES ${CMAKE_SOURCE_DIR}/Engine/src)
 set(ATTERCOP_SYSTEM_INCLUDE_DIRECTORIES

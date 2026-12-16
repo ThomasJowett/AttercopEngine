@@ -5,7 +5,7 @@
 #include "MainDockSpace.h"
 
 #include "IconsFontAwesome6.h"
-#include "Fonts/IconsMaterialDesignIcons.h"
+#include "IconsMaterialDesignIcons.h"
 #include "Fonts/Fonts.h"
 
 #include "Renderer/FrameBuffer.h"
