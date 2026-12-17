@@ -205,8 +205,26 @@ void Scene::StartRuntimeState(const std::vector<Entity>& roots)
 	if (!m_IsRunning)
 		return;
 
+	// Collected first, as physics unparents rigid bodies, which would then be missed by the walks below the roots
+	std::vector<Entity> added = roots;
+	for (size_t i = 0; i < added.size(); ++i)
+	{
+		std::vector<Entity> children = SceneGraph::GetChildren(added[i]);
+		added.insert(added.end(), children.begin(), children.end());
+	}
+
+	std::vector<Entity> current = roots;
 	for (SceneSystem* system : m_AddedOrder)
-		system->OnEntitiesAdded(roots);
+	{
+		system->OnEntitiesAdded(current);
+		// Any added entity that is now a root is walked from too
+		for (size_t i = roots.size(); i < added.size(); ++i)
+		{
+			if (added[i].GetParent() || std::find(current.begin(), current.end(), added[i]) != current.end())
+				continue;
+			current.push_back(added[i]);
+		}
+	}
 }
 
 bool Scene::RemoveEntity(Entity& entity)
