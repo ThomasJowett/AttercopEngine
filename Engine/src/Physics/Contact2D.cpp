@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-void ContactMap2D::Begin(const ContactShape& a, const ContactShape& b)
+void ContactMap2D::Begin(const ContactShape& a, const ContactShape& b, bool solid)
 {
 	// Box2D has one contact per pair, so one still keyed is over
 	if (Record* existing = Find(a.id, b.id))
@@ -30,12 +30,17 @@ void ContactMap2D::Begin(const ContactShape& a, const ContactShape& b)
 	record.contact.entityB = b.entity;
 	record.sides[0].shape = a;
 	record.sides[1].shape = b;
+	record.solid = solid;
 	++m_Count;
 
 	m_ByShapes[Key(a.id, b.id)] = id;
 	m_ByEntity[a.entity].push_back(id);
 	m_ByEntity[b.entity].push_back(id);
-	m_Begun.push_back(id);
+	if (!solid)
+	{
+		record.begun = true;
+		m_Begun.push_back(id);
+	}
 }
 
 void ContactMap2D::End(uint32_t shapeA, uint32_t shapeB)
@@ -50,6 +55,19 @@ void ContactMap2D::Update(uint32_t shapeA, uint32_t shapeB, Vector2f normal, Vec
 	{
 		record->contact.normal = normal;
 		record->contact.point = point;
+	}
+}
+
+void ContactMap2D::SetEnabled(uint32_t shapeA, uint32_t shapeB, bool enabled)
+{
+	Record* record = Find(shapeA, shapeB);
+	if (!record)
+		return;
+	record->enabled = enabled;
+	if (enabled && !record->begun)
+	{
+		record->begun = true;
+		m_Begun.push_back((uint32_t)(record - m_Records.data()));
 	}
 }
 
