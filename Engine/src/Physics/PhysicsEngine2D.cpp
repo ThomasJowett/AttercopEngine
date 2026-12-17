@@ -192,7 +192,8 @@ public:
 	{
 		const ContactShape a = m_Engine.GetShape(contact->GetFixtureA());
 		const ContactShape b = m_Engine.GetShape(contact->GetFixtureB());
-		m_Engine.m_Contacts.Begin(a, b);
+		// Box2D only presolves solid contacts, which may still turn out to pass through a one-way tile
+		m_Engine.m_Contacts.Begin(a, b, !contact->GetFixtureA()->IsSensor() && !contact->GetFixtureB()->IsSensor());
 		UpdatePoints(a.id, b.id, contact);
 	}
 
@@ -206,7 +207,10 @@ public:
 	{
 		if (m_Engine.PassesThroughOneWay(contact))
 			contact->SetEnabled(false);
-		UpdatePoints(m_Engine.GetShape(contact->GetFixtureA()).id, m_Engine.GetShape(contact->GetFixtureB()).id, contact);
+		const uint32_t shapeA = m_Engine.GetShape(contact->GetFixtureA()).id;
+		const uint32_t shapeB = m_Engine.GetShape(contact->GetFixtureB()).id;
+		UpdatePoints(shapeA, shapeB, contact);
+		m_Engine.m_Contacts.SetEnabled(shapeA, shapeB, contact->IsEnabled());
 	}
 
 private:

@@ -212,8 +212,8 @@ TEST_CASE("The contact map sends begins in the order they were reported, then en
 	Sent sent;
 
 	// Both sides of each, A first; the normal is turned round for B
-	contacts.Begin(Shape(11, self), Shape(20, wall));
-	contacts.Begin(Shape(10, self), Shape(30, floor));
+	contacts.Begin(Shape(11, self), Shape(20, wall), false);
+	contacts.Begin(Shape(10, self), Shape(30, floor), false);
 	contacts.Update(10, 30, Vector2f(1.0f, 0.0f), Vector2f());
 	sent.Dispatch(contacts);
 	CHECK(sent.events == std::vector<std::string>{ "1 begin 2 0", "2 begin 1 0", "1 begin 3 1", "3 begin 1 -1" });
@@ -225,7 +225,7 @@ TEST_CASE("The contact map sends begins in the order they were reported, then en
 
 	// A step's ends come after its begins
 	contacts.End(11, 20);
-	contacts.Begin(Shape(12, self), Shape(40, crate));
+	contacts.Begin(Shape(12, self), Shape(40, crate), false);
 	sent.Dispatch(contacts);
 	CHECK(sent.events == std::vector<std::string>{ "1 begin 4 0", "4 begin 1 0", "1 end 2", "2 end 1" });
 	// As each step does after the scripts
@@ -253,7 +253,7 @@ TEST_CASE("The contact map only begins for an entity that exists, and only ends 
 	Sent sent;
 	sent.deaf = { gone };
 
-	contacts.Begin(Shape(1, self), Shape(2, gone));
+	contacts.Begin(Shape(1, self), Shape(2, gone), false);
 	contacts.End(1, 2);
 	sent.Dispatch(contacts, gone);
 	CHECK(sent.events.empty());
@@ -262,9 +262,38 @@ TEST_CASE("The contact map only begins for an entity that exists, and only ends 
 	// A shape whose body was made before its script listened sends nothing
 	ContactShape quiet = Shape(3, self);
 	quiet.reportsContacts = false;
-	contacts.Begin(quiet, Shape(4, gone));
+	contacts.Begin(quiet, Shape(4, gone), false);
 	sent.Dispatch(contacts);
 	CHECK(sent.events.empty());
+}
+
+TEST_CASE("The contact map begins a solid contact when it first collides, and only ends one that began")
+{
+	ContactMap2D contacts;
+	const entt::entity self = (entt::entity)1, platform = (entt::entity)2, floor = (entt::entity)3;
+	Sent sent;
+
+	// Turned off by the step that found it, as passing up through a one-way tile is, then gone
+	contacts.Begin(Shape(1, self), Shape(2, platform), true);
+	contacts.SetEnabled(1, 2, false);
+	sent.Dispatch(contacts);
+	CHECK(sent.events.empty());
+	contacts.End(1, 2);
+	sent.Dispatch(contacts);
+	CHECK(sent.events.empty());
+	contacts.RemoveEnded();
+
+	// Begins on the first step it collides
+	contacts.Begin(Shape(1, self), Shape(3, floor), true);
+	contacts.SetEnabled(1, 3, false);
+	contacts.SetEnabled(1, 3, true);
+	contacts.SetEnabled(1, 3, true);
+	sent.Dispatch(contacts);
+	CHECK(sent.events == std::vector<std::string>{ "1 begin 3 0", "3 begin 1 0" });
+	sent.events.clear();
+	contacts.End(1, 3);
+	sent.Dispatch(contacts);
+	CHECK(sent.events == std::vector<std::string>{ "1 end 3", "3 end 1" });
 }
 
 TEST_CASE("A scene with no 2D physics components runs without a world, and its queries find nothing")

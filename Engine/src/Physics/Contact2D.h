@@ -28,14 +28,18 @@ struct ContactShape
 };
 
 // The world's contacts, keyed by the pair of shapes and indexed by entity. A contact that ends stays until
-// RemoveEnded, so its end can still be sent
+// RemoveEnded, so its end can still be sent. A solid contact's begin is only sent once a step first collides it,
+// so one a one-way tile turns off before then is never sent
 class ContactMap2D
 {
 public:
-	void Begin(const ContactShape& a, const ContactShape& b);
+	// A sensor's contact begins at once; a solid one waits for SetEnabled
+	void Begin(const ContactShape& a, const ContactShape& b, bool solid);
 	void End(uint32_t shapeA, uint32_t shapeB);
 	// Sets a contact's normal and point
 	void Update(uint32_t shapeA, uint32_t shapeB, Vector2f normal, Vector2f point);
+	// Whether a solid contact collides this step; the first time it does, it begins
+	void SetEnabled(uint32_t shapeA, uint32_t shapeB, bool enabled);
 	// The entity's body and its shapes are going: ends their contacts at once
 	void OnBodyDestroyed(entt::entity entity);
 	void RemoveEnded();
@@ -61,6 +65,10 @@ private:
 	{
 		Contact2D contact;
 		Side sides[2];
+		bool solid = true;
+		// Collided in the last step that updated it
+		bool enabled = false;
+		bool begun = false;
 		bool ended = false;
 		// Still found by its pair of shapes
 		bool keyed = true;
