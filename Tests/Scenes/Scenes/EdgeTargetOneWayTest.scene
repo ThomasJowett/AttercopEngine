@@ -220,6 +220,7 @@
         </Sprite>
         <RigidBody2D Type="Dynamic"/>
         <BoxCollider2D/>
+        <LuaScript Filepath="Scripts/Physics/OneWayHopper.lua"/>
     </Entity>
     <Entity Name="Sitter" ID="7482-7483">
         <Transform>

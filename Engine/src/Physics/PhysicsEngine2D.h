@@ -101,6 +101,9 @@ public:
 	void ApplyTorque(const PhysicsBodyHandle& handle, float torque);
 	void SetLinearVelocity(const PhysicsBodyHandle& handle, Vector2f velocity);
 	Vector2f GetLinearVelocity(const PhysicsBodyHandle& handle) const;
+	// Whether a contact holds the body up: one that collides, with its normal within maxSlope radians of up, against
+	// the gravity the body feels. False without gravity
+	bool IsGrounded(const PhysicsBodyHandle& handle, float maxSlope) const;
 	void SetAngularVelocity(const PhysicsBodyHandle& handle, float velocity);
 	float GetAngularVelocity(const PhysicsBodyHandle& handle) const;
 	// Wakes the body, moves it and its transform there, and stops it

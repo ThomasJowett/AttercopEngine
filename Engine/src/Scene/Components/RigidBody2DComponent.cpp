@@ -60,6 +60,12 @@ Vector2f RigidBody2DComponent::GetLinearVelocity(Scene& scene)
 	return physics ? physics->GetLinearVelocity(runtimeBody) : Vector2f(0.0f, 0.0f);
 }
 
+bool RigidBody2DComponent::IsGrounded(Scene& scene, float maxSlope)
+{
+	PhysicsEngine2D* physics = Physics(scene);
+	return physics && physics->IsGrounded(runtimeBody, maxSlope);
+}
+
 void RigidBody2DComponent::SetAngularVelocity(Scene& scene, float velocity)
 {
 	if (PhysicsEngine2D* physics = Physics(scene))
@@ -104,6 +110,9 @@ namespace RigidBody2DComponentReflection
 		REFLECT_LUA_SCENE_FUNCTION(SetLinearVelocity, "Set the body's velocity")
 		REFLECT_LUA_SCENE_FUNCTION(GetAngularVelocity, "Get the body's spin speed, in radians per second")
 		REFLECT_LUA_SCENE_FUNCTION(SetAngularVelocity, "Set the body's spin speed, in radians per second")
+		REFLECT_LUA_SCENE_FUNCTION_CUSTOM("IsGrounded", "Whether the body stands on something: a contact pushing it up, against the gravity it feels, no steeper than an optional slope in radians, default pi / 4. Contacts a one-way tile lets it pass through don't count", [](Self& c, Scene& scene, sol::optional<float> maxSlope) {
+			return c.IsGrounded(scene, maxSlope.value_or(Self::s_DefaultMaxSlope));
+		})
 		REFLECT_LUA_SCENE_FUNCTION(SetTransform, "Teleport the body to a position and angle (radians)")
 		REFLECT_LUA_SCENE_FUNCTION_CUSTOM("GetTransform", "Get the body's position and angle (radians) as two return values", [](Self& c, Scene& scene) {
 			Vector2f position;

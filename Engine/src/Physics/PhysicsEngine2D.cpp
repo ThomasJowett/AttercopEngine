@@ -2232,6 +2232,20 @@ Vector2f PhysicsEngine2D::GetLinearVelocity(const PhysicsBodyHandle& handle) con
 	return Vector2f(velocity.x, velocity.y);
 }
 
+bool PhysicsEngine2D::IsGrounded(const PhysicsBodyHandle& handle, float maxSlope) const
+{
+	const b2Body* body = GetBody(handle);
+	if (!body)
+		return false;
+	b2Vec2 up = -m_Box2DWorld->GetGravity();
+	if (body->GetGravityScale() < 0.0f)
+		up = -up;
+	if (up.Normalize() < b2_epsilon)
+		return false;
+	const float minDot = std::cos(std::clamp(maxSlope, 0.0f, b2_pi));
+	return m_Contacts.HasSupport(m_BodyStates[handle.index].entity, Vector2f(up.x, up.y), minDot);
+}
+
 void PhysicsEngine2D::SetAngularVelocity(const PhysicsBodyHandle& handle, float velocity)
 {
 	if (b2Body* body = GetBody(handle))
