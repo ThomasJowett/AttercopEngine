@@ -31,6 +31,7 @@ private:
 	static void RenameLayersInScenes(const CollisionLayers::Names& oldNames, const CollisionLayers::Names& newNames);
 
 	void DrawIcon();
+	void DrawPhysics();
 	void DrawCollisionLayers();
 
 	bool OnOpenDocumentChanged(Event& event) { ReadProjectFile(); ReadCollisionLayersFile(); return false; }

@@ -5,8 +5,11 @@
 #include <mutex>
 #include <thread>
 #include <cstdlib>
+#include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <ostream>
 #include <string>
 #include <utility>
@@ -18,6 +21,7 @@
 #include "Input/InputActionSystem.h"
 #include "Input/InputMappings.h"
 #include "Physics/CollisionLayers.h"
+#include "Physics/PhysicsRate.h"
 #include "Renderer/RendererAPI.h"
 #include "Scene/SceneLayer.h"
 #include "Core/Settings.h"
@@ -107,6 +111,7 @@ int main(int argc, char* argv[])
 	input.AddOption("--project", "<file.proj>", "The project the scene belongs to");
 	input.AddOption("--scene", "<file.scene>", "The scene to run");
 	input.AddOption("--frames", "<count>", "Stop after this many frames (default 600)");
+	input.AddOption("--steps-per-second", "<count>", "Run physics at this rate instead of the project's");
 	input.AddOption("--timeout", "<seconds>", "Fail after this many seconds of real time (default 60)");
 	input.AddOption("--log", "<path>", "Write the log to this file");
 	input.AddOption("--frame-log", "<path>", "Write every frame's time to this file");
@@ -163,6 +168,7 @@ int main(int argc, char* argv[])
 	std::string log = option("--log");
 	std::string frameLog = option("--frame-log");
 	std::string frames = option("--frames");
+	std::string stepsPerSecond = option("--steps-per-second");
 	std::string timeout = option("--timeout");
 	std::string expectErrors = option("--expect-errors");
 	options.requireVerdict = input.CmdOptionExists("--require-verdict");
@@ -266,6 +272,11 @@ int main(int argc, char* argv[])
 	std::filesystem::path projectDirectory = Application::GetOpenDocumentDirectory();
 	InputActionSystem::LoadMappings(projectDirectory / InputMappings::FilePath);
 	CollisionLayers::LoadNames(projectDirectory / CollisionLayers::s_FilePath);
+
+	// Applied as the scene starts running, as in the Editor and an exported game
+	std::ifstream projectFile(project, std::ios::binary);
+	const std::vector<uint8_t> projectData((std::istreambuf_iterator<char>(projectFile)), std::istreambuf_iterator<char>());
+	app->SetFixedUpdateRate(stepsPerSecond.empty() ? PhysicsRate::ReadFromData(projectData) : std::stoi(stepsPerSecond));
 
 	// SceneTestLayer draws the scene itself
 	app->GetLayerStack().PushLayer(CreateRef<SceneLayer>());

@@ -24,6 +24,8 @@ class AssetManager
 public:
 	// Where an exported game's icon is kept in its asset bundle
 	static constexpr const char* s_BundledIconPath = "Generated/Icon.png";
+	// A copy of the .proj, for the settings an exported game reads, such as its physics rate
+	static constexpr const char* s_BundledProjectPath = "Generated/Project.proj";
 
 	static void LoadBundle(const void* zipData, size_t zipSize)
 	{

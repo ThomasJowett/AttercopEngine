@@ -31,13 +31,15 @@ attached and move with them.
 
 ## Interpolation
 
-Physics steps 100 times a second by default, which rarely matches the frame rate. With
-`Interpolate` on, a Dynamic or Kinematic body is drawn each frame between its pose before and
-after the last step, so it moves smoothly. It is drawn up to one step (10 ms) behind where
-physics has it. `OnUpdate` sees this drawn pose. `OnFixedUpdate` and contacts see the true pose.
-Turn it off for a body that a script steers from its own position every frame, so the script
-reads where physics put it. Moving the body from a script or the editor, or calling
-`SetTransform`, puts it straight there.
+Physics steps 100 times a second by default, which rarely matches the frame rate. Set the rate
+from 30 to 240 in **Project Settings → Physics → Steps Per Second**; it takes effect the next
+time Play or Simulate starts, and exported games use it too. With `Interpolate` on, a Dynamic or
+Kinematic body is drawn each frame between its pose before and after the last step, so it moves
+smoothly. It is drawn up to one step (10 ms at 100 steps a second) behind where physics has it.
+`OnUpdate` sees this drawn pose. `OnFixedUpdate` and contacts see the true pose. Turn it off
+for a body that a script steers from its own position every frame, so the script reads where
+physics put it. Moving the body from a script or the editor, or calling `SetTransform`, puts it
+straight there.
 
 ## Ground check
 

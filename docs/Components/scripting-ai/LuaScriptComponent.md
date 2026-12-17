@@ -8,7 +8,7 @@ The script can define any of these functions, and the engine calls the ones it f
 | --- | --- |
 | `OnCreate()` | once, when the game starts or the entity is spawned |
 | `OnUpdate(deltaTime)` | every frame. Interpolated [rigid bodies](../physics-2d/RigidBody2DComponent.md#interpolation) are where they are drawn, up to one physics step behind |
-| `OnFixedUpdate()` | every fixed physics step (100 times a second by default), after physics has moved the bodies |
+| `OnFixedUpdate()` | every fixed physics step (100 times a second by default, set in Project Settings → Physics), after physics has moved the bodies |
 | `OnDestroy()` | when the entity is destroyed or the game stops |
 | `OnDebugRender()` | every frame, for `Debug.Draw*` calls |
 | `OnBeginContact(other, normal, point)` / `OnEndContact(other)` | when a collider on this entity starts or stops touching another. `normal` points from this entity towards `other`, and `point` is where they touch, both in world space (both are zero for triggers). Sent after every script's `OnFixedUpdate` in the step |

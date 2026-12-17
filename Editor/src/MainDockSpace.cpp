@@ -687,6 +687,8 @@ void MainDockSpace::OpenProject(const std::filesystem::path& filename)
 
 	ProjectData data;
 	ProjectSerializer::Deserialize(data, filename);
+	Application::Get().SetFixedUpdateRate(data.physicsStepsPerSecond);
+	Application::Get().ApplyFixedUpdateRate();
 
 	std::filesystem::path projectDirectory = filename;
 	projectDirectory.remove_filename();

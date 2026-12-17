@@ -400,6 +400,9 @@ void AssetPacker::PackAssets()
 		m_Progress.store(static_cast<float>(filesPacked) / totalFiles);
 	}
 
+	if (!mz_zip_writer_add_file(&zip, AssetManager::s_BundledProjectPath, Application::GetOpenDocument().string().c_str(), nullptr, 0, MZ_BEST_SPEED))
+		ENGINE_ERROR("Failed to add the project file to zip: {0}", mz_zip_get_error_string(mz_zip_get_last_error(&zip)));
+
 	if (!m_Data.icon.empty())
 	{
 		std::filesystem::path iconPath = m_ProjectDirectory / m_Data.icon;

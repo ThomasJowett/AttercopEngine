@@ -36,6 +36,14 @@ foreach(scene ${TEST_SCENES})
     set_tests_properties(${name} PROPERTIES TIMEOUT 60 LABELS scene)
 endforeach()
 
+# One second of falling at two physics rates, which should fall the same distance
+foreach(rate 50 200)
+    add_test(NAME PhysicsRate${rate}Test
+        COMMAND SceneTest --project ${CMAKE_CURRENT_SOURCE_DIR}/Scenes/Tests.proj --scene ${CMAKE_CURRENT_SOURCE_DIR}/Scenes/Scenes/PhysicsRate.scene
+            --steps-per-second ${rate} --frames 600 --timeout 30 --require-verdict --log ${CMAKE_CURRENT_BINARY_DIR}/logs/PhysicsRate${rate}Test.txt)
+    set_tests_properties(PhysicsRate${rate}Test PROPERTIES TIMEOUT 60 LABELS scene)
+endforeach()
+
 # Every scene in Scenes/Scenes ending in RenderTest.scene is drawn on each backend and compared with the same image in Render/Golden
 file(GLOB RENDER_SCENES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Scenes/Scenes/*RenderTest.scene)
 option(ATTERCOP_STRICT_RENDER_TESTS "Fail render tests on any difference from the goldens, as on the reference CI runner" OFF)

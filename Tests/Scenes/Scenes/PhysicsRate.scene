@@ -1,0 +1,24 @@
+<Scene FormatVersion="2">
+    <Gravity X="0" Y="-9.8100004"/>
+    <Entity Name="Main Camera" ID="9182736450918273645-1029384756102938475">
+        <Transform>
+            <Position X="0" Y="5" Z="20"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Camera Primary="true" FixedAspectRatio="false" Projection="Orthographic" OrthoSize="22" OrthoNear="-1" OrthoFar="-28" PerspectiveNear="0.0099999998" PerspectiveFar="1000" Fov="45"/>
+    </Entity>
+    <Entity Name="Faller" ID="5647382910564738291-8091726354809172635">
+        <Transform>
+            <Position X="0" Y="10" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1">
+            <Tint R="1" G="1" B="1" A="1"/>
+        </Sprite>
+        <RigidBody2D Type="Dynamic"/>
+        <BoxCollider2D/>
+        <LuaScript Filepath="Scripts/Physics/PhysicsRate.lua"/>
+    </Entity>
+</Scene>
