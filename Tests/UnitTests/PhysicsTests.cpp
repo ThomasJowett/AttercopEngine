@@ -6,6 +6,7 @@
 #include "Physics/Contact2D.h"
 #include "Physics/HitResult2D.h"
 #include "Physics/PhysicsEngine2D.h"
+#include "Physics/PhysicsRate.h"
 #include "Physics/PhysicsHandle.h"
 #include "Physics/PhysicsTable.h"
 #include "Reflection/Reflection.h"
@@ -676,18 +677,47 @@ TEST_CASE("Contacts are sent after every script's OnFixedUpdate in the step")
 	scene.OnRuntimeStop();
 }
 
-TEST_CASE("A long frame runs at most ten fixed steps and drops the rest of its time")
+TEST_CASE("A long frame catches up at most a tenth of a second, whatever the rate, and drops the rest of its time")
 {
 	const double interval = (double)0.01f;
 	double accumulator = 0.0;
 	CHECK(Application::TakeFixedSteps(accumulator, 2.5 * interval, interval) == 2);
 	CHECK(accumulator == doctest::Approx(0.5 * interval));
 
-	CHECK(Application::TakeFixedSteps(accumulator, 5.0, interval) == Application::s_MaxFixedStepsPerFrame);
+	CHECK(Application::TakeFixedSteps(accumulator, 5.0, interval) == 10);
 	CHECK(accumulator == doctest::Approx(0.5 * interval));
+
+	// The slowest and fastest rates a project can have
+	double slow = 0.0;
+	CHECK(Application::TakeFixedSteps(slow, 5.0, 1.0 / 30.0) == 3);
+	double fast = 0.0;
+	CHECK(Application::TakeFixedSteps(fast, 5.0, 1.0 / 240.0) == 24);
 
 	// What --fixed-step adds each frame
 	accumulator = 0.0;
 	CHECK(Application::TakeFixedSteps(accumulator, interval, interval) == 1);
 	CHECK(accumulator == 0.0);
+}
+
+TEST_CASE("A project's physics rate is 100 without one, kept from 30 to 240, and set from the next runtime start")
+{
+	auto read = [](const std::string& xml) { return PhysicsRate::ReadFromData(std::vector<uint8_t>(xml.begin(), xml.end())); };
+	CHECK(read("") == 100);
+	CHECK(read("<Project FormatVersion=\"2\"/>") == 100);
+	CHECK(read("<Project><Physics StepsPerSecond=\"60\"/></Project>") == 60);
+	CHECK(read("<Project><Physics StepsPerSecond=\"5\"/></Project>") == 30);
+	CHECK(read("<Project><Physics StepsPerSecond=\"1000\"/></Project>") == 240);
+
+	Application& app = Application::Get();
+	const float before = app.GetFixedUpdateInterval();
+	app.SetFixedUpdateRate(50);
+	CHECK(app.GetFixedUpdateInterval() == before);
+	Scene scene("");
+	scene.OnRuntimeStart(false);
+	CHECK(app.GetFixedUpdateInterval() == doctest::Approx(0.02f));
+	scene.OnRuntimeStop();
+
+	app.SetFixedUpdateRate(PhysicsRate::s_Default);
+	app.ApplyFixedUpdateRate();
+	CHECK(app.GetFixedUpdateInterval() == 0.01f);
 }

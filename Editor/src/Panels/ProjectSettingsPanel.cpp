@@ -13,6 +13,7 @@
 #include "ImGui/ImGuiAssetEdit.h"
 #include "Scene/AssetManager.h"
 #include "Migration/Migration.h"
+#include "Physics/PhysicsRate.h"
 #include "Reflection/SceneXml.h"
 
 #include "Events/ApplicationEvent.h"
@@ -95,6 +96,7 @@ void ProjectSettingsPanel::OnImGuiRender()
 			m_ProjectData.spriteAtlasPageSize = (uint32_t)std::clamp(pageSize, 256, 8192);
 		ImGui::Tooltip("Dimensions (square, pixels) of each packed sprite atlas page. Larger pages\nmean fewer pages but more VRAM per page - changing this only takes effect\non the next atlas rebuild.");
 
+		DrawPhysics();
 		DrawCollisionLayers();
 
 		if (ImGui::Button(ICON_FA_FLOPPY_DISK" Save"))
@@ -186,6 +188,7 @@ void ProjectSettingsPanel::SaveProjectFile()
 		m_ProjectData.engineVersion = onDisk.engineVersion;
 
 	ProjectSerializer::Serialize(m_ProjectData, Application::GetOpenDocument());
+	Application::Get().SetFixedUpdateRate(m_ProjectData.physicsStepsPerSecond);
 
 	WebProject::Sync();
 }
@@ -302,6 +305,19 @@ void ProjectSettingsPanel::DrawIcon()
 		}
 		ImGui::EndDragDropTarget();
 	}
+}
+
+void ProjectSettingsPanel::DrawPhysics()
+{
+	if (!ImGui::CollapsingHeader("Physics"))
+		return;
+
+	int stepsPerSecond = m_ProjectData.physicsStepsPerSecond;
+	if (ImGui::InputInt("Steps Per Second", &stepsPerSecond, 10, 50))
+		m_ProjectData.physicsStepsPerSecond = PhysicsRate::Clamp(stepsPerSecond);
+	ImGui::Tooltip("How many times a second physics steps and scripts' OnFixedUpdate run, from 30 to 240.\n"
+		"More is smoother and more precise but costs more. A body moves at most 2 units a step,\n"
+		"so 60 units a second at 30 steps. Takes effect the next time Play or Simulate starts.");
 }
 
 void ProjectSettingsPanel::DrawCollisionLayers()

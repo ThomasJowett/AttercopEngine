@@ -318,6 +318,8 @@ void Scene::OnRuntimeStart(bool createSnapshot)
 		SceneSerializer::WriteSnapshot(this, *m_Snapshot);
 	}
 
+	// A rate changed in the project settings takes effect from here
+	Application::Get().ApplyFixedUpdateRate();
 	for (SceneSystem* system : m_StartOrder)
 		system->OnRuntimeStart();
 

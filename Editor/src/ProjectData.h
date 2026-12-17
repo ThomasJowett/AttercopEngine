@@ -5,6 +5,7 @@
 
 #include "Core/Version.h"
 #include "Migration/Migration.h"
+#include "Physics/PhysicsRate.h"
 
 struct ProjectData
 {
@@ -16,6 +17,8 @@ struct ProjectData
 	std::string icon;
 
 	uint32_t spriteAtlasPageSize = 2048;
+
+	int physicsStepsPerSecond = PhysicsRate::s_Default;
 
 	// The .proj's FormatVersion as read, so one from a newer Attercop isn't saved over
 	int formatVersion = Migration::CurrentVersion(Migration::FileType::Project);

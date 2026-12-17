@@ -4,6 +4,7 @@
 #include "Utilities/SerializationUtils.h"
 #include "Logging/Logger.h"
 #include "Migration/Migration.h"
+#include "Physics/PhysicsRate.h"
 #include "ProjectData.h"
 
 #include <cstdint>
@@ -44,6 +45,7 @@ namespace ProjectSerializer
 
 		pRoot->InsertNewChildElement("Description")->SetText(data.description.c_str());
 		pRoot->InsertNewChildElement("SpriteAtlasPageSize")->SetText(data.spriteAtlasPageSize);
+		PhysicsRate::Write(pRoot, data.physicsStepsPerSecond);
 
 		return doc.SaveFile(filepath.string().c_str()) == tinyxml2::XML_SUCCESS;
 	}
@@ -94,6 +96,7 @@ namespace ProjectSerializer
 			data.description = pDescription->GetText();
 
 		data.spriteAtlasPageSize = pRoot->FirstChildElement("SpriteAtlasPageSize") ? (uint32_t)pRoot->FirstChildElement("SpriteAtlasPageSize")->IntText(2048) : 2048;
+		data.physicsStepsPerSecond = PhysicsRate::Read(pRoot);
 
 		return true;
 	}

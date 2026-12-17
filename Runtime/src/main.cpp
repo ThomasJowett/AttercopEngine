@@ -9,6 +9,7 @@
 #include "Input/InputActionSystem.h"
 #include "Input/InputMappings.h"
 #include "Physics/CollisionLayers.h"
+#include "Physics/PhysicsRate.h"
 
 #include "RuntimeLayer.h"
 #include "Core/Colour.h"
@@ -136,6 +137,11 @@ int main(int argc, char* argv[])
 	std::vector<uint8_t> collisionLayersData;
 	if (AssetManager::GetFileData(CollisionLayers::s_FilePath, collisionLayersData))
 		CollisionLayers::LoadNamesFromData(collisionLayersData);
+
+	// Applied when the first scene starts running; a game exported before the rate was saved has the default
+	std::vector<uint8_t> projectData;
+	AssetManager::GetFileData(AssetManager::s_BundledProjectPath, projectData);
+	app->SetFixedUpdateRate(PhysicsRate::ReadFromData(projectData));
 
 	Window* window = app->CreateDesktopWindow(WindowProps(gameTitle, 1920, 1080, 100, 100));
 

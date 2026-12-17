@@ -25,6 +25,7 @@
 #include "Logging/Logger.h"
 #include "Input/Input.h"
 #include "Input/InputActionSystem.h"
+#include "Physics/PhysicsRate.h"
 
 #include "Utilities/StringUtils.h"
 #include "Scripting/Lua/LuaManager.h"
@@ -292,8 +293,21 @@ Window* Application::CreateDesktopWindowImpl(const WindowProps& props)
 	return nullptr;
 }
 
+void Application::SetFixedUpdateRate(int stepsPerSecond)
+{
+	m_NextFixedUpdateInterval = 1.0f / (float)PhysicsRate::Clamp(stepsPerSecond);
+}
+
+void Application::ApplyFixedUpdateRate()
+{
+	if (m_FixedUpdateInterval == m_NextFixedUpdateInterval)
+		return;
+	m_FixedUpdateInterval = m_NextFixedUpdateInterval;
+	m_Accumulator = 0.0;
+}
+
 int Application::TakeFixedSteps(double& accumulator, double frameTime, double interval) {
-	accumulator += std::min(frameTime, interval * s_MaxFixedStepsPerFrame);
+	accumulator += std::min(frameTime, s_MaxFrameTime);
 	int steps = 0;
 	while (accumulator >= interval)
 	{

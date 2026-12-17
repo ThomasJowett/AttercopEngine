@@ -54,14 +54,18 @@ public:
 	// False after the main loop ends and once the application is destroyed
 	static bool IsRunning() { return s_Instance && s_Instance->m_Running; }
 
-	// fixed update delta time. Default of 10ms seconds (100 times a second)
+	// Seconds between fixed updates, from the project's physics steps per second
 	float GetFixedUpdateInterval() { return m_FixedUpdateInterval; }
 	// How far this frame is from the last fixed update to the next, from 0 to 1
 	static float GetFixedUpdateFraction() { return (float)(Get().m_Accumulator / Get().m_FixedUpdateInterval); }
+	// Fixed updates per second from the next ApplyFixedUpdateRate, clamped to PhysicsRate's range
+	void SetFixedUpdateRate(int stepsPerSecond);
+	// Uses the rate last set, as a scene starts running, so it never changes mid-run
+	void ApplyFixedUpdateRate();
 
-	// Most fixed updates one frame runs; a longer frame drops the simulated time past this
-	static constexpr int s_MaxFixedStepsPerFrame = 10;
-	// Adds the frame time, capped at s_MaxFixedStepsPerFrame steps, to the accumulator and returns how many steps to run
+	// Most simulated seconds one frame catches up, whatever the rate; a longer frame drops the rest
+	static constexpr double s_MaxFrameTime = 0.1;
+	// Adds the frame time, capped at s_MaxFrameTime, to the accumulator and returns how many steps to run
 	static int TakeFixedSteps(double& accumulator, double frameTime, double interval);
 
 	// Sets the main document that the application has open, returns if successful
@@ -153,6 +157,7 @@ private:
 	bool m_QuitRequested = false;
 	bool m_Minimized = false;
 	float m_FixedUpdateInterval = 0.01f;
+	float m_NextFixedUpdateInterval = 0.01f;
 
 	static Application* s_Instance;
 	friend int ::main(int argc, char* argv[]);
