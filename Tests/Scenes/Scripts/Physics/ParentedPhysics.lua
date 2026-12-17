@@ -1,5 +1,5 @@
 -- At runtime start and when instantiating, rigid bodies leave the scene graph and keep their place in the world,
--- while everything else stays parented. Physics is set up before the first render, so this also checks that the
+-- while everything else stays parented. An instantiated rigid body child's behaviour tree and state machine still run. Physics is set up before the first render, so this also checks that the
 -- world position comes from the hierarchy rather than the cached world matrix.
 
 local Epsilon = 0.01
@@ -50,6 +50,13 @@ function OnUpdate(deltaTime)
 		Test.Equal(ParentName("Prefab Body"), "(none)", "an instantiated rigid body child leaves the scene graph")
 		Test.Equal(At(2, -20), "Prefab Body", "an instantiated rigid body child keeps its place")
 		Test.Equal(ParentName("Prefab Hat"), "Prefab Body", "an instantiated sprite stays under its rigid body")
+	elseif frame == 5 then
+		-- Both start by tinting their entity red
+		local treeTint = Find("Prefab Body"):GetSpriteComponent().Tint
+		Test.Expect(treeTint.g < 0.5, "an instantiated rigid body child's behaviour tree runs")
+		local machine = Find("Prefab Machine")
+		Test.Equal(machine:GetStateMachineComponent():GetCurrentStateName(), "Red", "an instantiated rigid body child's state machine runs")
+		Test.Expect(machine:GetSpriteComponent().Tint.g < 0.5, "an instantiated rigid body child's state machine entered its first state")
 
 		Test.Pass("ParentedPhysics: checked rigid bodies under parents")
 	end

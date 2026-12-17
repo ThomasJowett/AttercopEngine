@@ -309,6 +309,14 @@ void PhysicsEngine2D::InitializeScene()
 	PROFILE_FUNCTION();
 	auto& registry = m_Scene->GetRegistry();
 
+	for (auto [entity, rigidBodyComp, hierarchyComp] : registry.view<RigidBody2DComponent, HierarchyComponent>().each())
+	{
+		if (hierarchyComp.parent != entt::null && registry.valid(hierarchyComp.parent) && registry.all_of<TransformComponent>(entity))
+			ENGINE_WARN("{0} has a Rigid Body 2D and a parent, so while the scene runs it leaves {1}, keeping its place in the "
+				"world, and only physics moves it; its own children still follow it", Entity(entity, m_Scene).GetName(),
+				Entity(hierarchyComp.parent, m_Scene).GetName());
+	}
+
 	// Collected first, as initialising unparents rigid bodies
 	std::vector<entt::entity> roots;
 	for (auto entityHandle : registry.view<TransformComponent>())
