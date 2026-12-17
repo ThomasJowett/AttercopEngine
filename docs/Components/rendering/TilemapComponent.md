@@ -39,7 +39,10 @@ tilemap every tile is its own filled shape, so overlaps are reported tile by til
 
 A rectangle tile marked One Way in the tileset is a platform: bodies pass up through it from below
 and land on its top edge, and a body standing on it stays there. Next to each other in a row, one-way
-tiles make one platform. One Way is for orthogonal and hexagonal tilemaps; on an isometric tilemap a
+tiles make one platform. A body passing up through a platform doesn't touch it: its scripts get
+`OnBeginContact` only when it first lands, and `OnEndContact` only after that, and
+`IsGrounded` on its [Rigid Body 2D](../physics-2d/RigidBody2DComponent.md#ground-check) is false
+on the way through. One Way is for orthogonal and hexagonal tilemaps; on an isometric tilemap a
 one-way tile is solid, and the console says so.
 
 Changing tiles while the game is running, with `SetTile` or `Resize` from a script, rebuilds the

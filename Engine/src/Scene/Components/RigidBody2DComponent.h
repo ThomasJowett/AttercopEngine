@@ -40,6 +40,10 @@ struct RigidBody2DComponent
 	void SetLinearVelocity(Scene& scene, Vector2f velocity);
 	Vector2f GetLinearVelocity(Scene& scene);
 
+	// Whether the body stands on something no steeper than maxSlope radians, against the gravity it feels
+	bool IsGrounded(Scene& scene, float maxSlope = s_DefaultMaxSlope);
+	static constexpr float s_DefaultMaxSlope = 0.7853982f;
+
 	void SetAngularVelocity(Scene& scene, float velocity);
 	float GetAngularVelocity(Scene& scene);
 

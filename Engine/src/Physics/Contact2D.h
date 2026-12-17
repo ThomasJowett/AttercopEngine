@@ -40,6 +40,9 @@ public:
 	void Update(uint32_t shapeA, uint32_t shapeB, Vector2f normal, Vector2f point);
 	// Whether a solid contact collides this step; the first time it does, it begins
 	void SetEnabled(uint32_t shapeA, uint32_t shapeB, bool enabled);
+	// Whether the entity has a colliding contact whose normal, pointing out of the other shape, is at least minDot
+	// along up
+	bool HasSupport(entt::entity entity, Vector2f up, float minDot) const;
 	// The entity's body and its shapes are going: ends their contacts at once
 	void OnBodyDestroyed(entt::entity entity);
 	void RemoveEnded();

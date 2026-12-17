@@ -296,6 +296,38 @@ TEST_CASE("The contact map begins a solid contact when it first collides, and on
 	CHECK(sent.events == std::vector<std::string>{ "1 end 3", "3 end 1" });
 }
 
+TEST_CASE("The contact map finds support under an entity from either side of a contact, while it collides")
+{
+	ContactMap2D contacts;
+	const entt::entity body = (entt::entity)1, ground = (entt::entity)2, wall = (entt::entity)3, sensor = (entt::entity)4;
+	const Vector2f up(0.0f, 1.0f);
+
+	// The normal points from A to B: from the ground up into the body
+	contacts.Begin(Shape(2, ground), Shape(1, body), true);
+	contacts.Update(2, 1, Vector2f(0.0f, 1.0f), Vector2f());
+	CHECK_FALSE(contacts.HasSupport(body, up, 0.7f));
+	contacts.SetEnabled(2, 1, true);
+	CHECK(contacts.HasSupport(body, up, 0.7f));
+	// The ground is under nothing
+	CHECK_FALSE(contacts.HasSupport(ground, up, 0.7f));
+	// Turned off, as a one-way tile does
+	contacts.SetEnabled(2, 1, false);
+	CHECK_FALSE(contacts.HasSupport(body, up, 0.7f));
+	contacts.End(2, 1);
+	contacts.RemoveEnded();
+
+	// The body as A, against a wall to its right
+	contacts.Begin(Shape(1, body), Shape(3, wall), true);
+	contacts.Update(1, 3, Vector2f(1.0f, 0.0f), Vector2f());
+	contacts.SetEnabled(1, 3, true);
+	CHECK_FALSE(contacts.HasSupport(body, up, 0.7f));
+
+	// A sensor holds nothing up
+	contacts.Begin(Shape(4, sensor), Shape(1, body), false);
+	contacts.Update(4, 1, Vector2f(0.0f, 1.0f), Vector2f());
+	CHECK_FALSE(contacts.HasSupport(body, up, 0.7f));
+}
+
 TEST_CASE("A scene with no 2D physics components runs without a world, and its queries find nothing")
 {
 	Scene scene("");

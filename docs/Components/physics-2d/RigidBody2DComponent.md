@@ -39,6 +39,25 @@ Turn it off for a body that a script steers from its own position every frame, s
 reads where physics put it. Moving the body from a script or the editor, or calling
 `SetTransform`, puts it straight there.
 
+## Ground check
+
+`IsGrounded()` is true while something solid pushes the body up, where up is against the gravity
+it feels: the world's gravity, turned over if its `GravityScale` is negative. A contact counts if
+its surface is no steeper than a slope angle in radians, pi / 4 (45 degrees) unless given, so walls
+and ceilings don't. Triggers don't count, nor does a one-way tile the body is passing up through.
+With no gravity it is always false. It reads the contacts from the last physics step, so call it
+from `OnFixedUpdate`.
+
+```lua
+function OnFixedUpdate()
+    local body = CurrentEntity:GetRigidBody2DComponent()
+    -- Jump only from the ground, counting slopes up to 60 degrees
+    if Input.IsKeyPressed(' ') and body:IsGrounded(math.rad(60)) then
+        body:SetLinearVelocity(Vec2.new(body:GetLinearVelocity().x, 8))
+    end
+end
+```
+
 ## Sleeping
 
 A body that has come to rest goes to sleep. Physics then skips it until something touches it,

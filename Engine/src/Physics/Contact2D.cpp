@@ -71,6 +71,24 @@ void ContactMap2D::SetEnabled(uint32_t shapeA, uint32_t shapeB, bool enabled)
 	}
 }
 
+bool ContactMap2D::HasSupport(entt::entity entity, Vector2f up, float minDot) const
+{
+	auto found = m_ByEntity.find(entity);
+	if (found == m_ByEntity.end())
+		return false;
+	for (uint32_t id : found->second)
+	{
+		const Record& record = m_Records[id];
+		if (record.ended || !record.solid || !record.enabled)
+			continue;
+		// The normal points from A to B, so out of the other shape when this entity is B
+		const Vector2f normal = record.sides[1].shape.entity == entity ? record.contact.normal : record.contact.normal * -1.0f;
+		if (normal.x * up.x + normal.y * up.y >= minDot)
+			return true;
+	}
+	return false;
+}
+
 void ContactMap2D::OnBodyDestroyed(entt::entity entity)
 {
 	auto found = m_ByEntity.find(entity);
