@@ -41,7 +41,7 @@ public:
 	void Show();
 	void Hide();
 private:
-	void FloodFillTile(uint32_t x, uint32_t y, uint32_t tileIndex);
+	void FloodFillTile(uint32_t x, uint32_t y, bool erase);
 	uint32_t GetRandomSelectedTile();
 	void ApplyStamp(uint32_t startX, uint32_t startY, size_t topRightSelectionX, size_t topRightSelectionY);
 	// The quad a cell's tile image is drawn on
