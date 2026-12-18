@@ -59,6 +59,9 @@ public:
 
 	Tileset(const std::filesystem::path& filepath);
 	Tileset(const std::filesystem::path& filepath, const std::vector<uint8_t>& data);
+	// A copy's bitmasks point into its own tiles
+	Tileset(const Tileset& other);
+	Tileset& operator=(const Tileset& other);
 	virtual bool Load(const std::filesystem::path& filepath) override;
 	virtual bool Load(const std::filesystem::path& filepath, const std::vector<uint8_t>& data) override;
 	bool Save() const;
@@ -97,6 +100,7 @@ public:
 
 private:
 	uint32_t CoordsToIndex(uint32_t x, uint32_t y) const;
+	void CopyBitmasks(const Tileset& other);
 	bool LoadXML(tinyxml2::XMLDocument* doc);
 	void SaveXML(tinyxml2::XMLDocument& doc) const;
 	Ref<SubTexture2D> m_Texture;
