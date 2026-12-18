@@ -26,6 +26,37 @@ Tileset::Tileset(const std::filesystem::path& filepath, const std::vector<uint8_
 	Load(filepath, data);
 }
 
+Tileset::Tileset(const Tileset& other)
+	: Asset(other), m_Texture(other.m_Texture), m_FilterMethod(other.m_FilterMethod), m_WrapMethod(other.m_WrapMethod),
+	m_Tiles(other.m_Tiles), m_HasCollision(other.m_HasCollision)
+{
+	CopyBitmasks(other);
+}
+
+Tileset& Tileset::operator=(const Tileset& other)
+{
+	if (this == &other)
+		return *this;
+	Asset::operator=(other);
+	m_Texture = other.m_Texture;
+	m_FilterMethod = other.m_FilterMethod;
+	m_WrapMethod = other.m_WrapMethod;
+	m_Tiles = other.m_Tiles;
+	m_HasCollision = other.m_HasCollision;
+	CopyBitmasks(other);
+	return *this;
+}
+
+void Tileset::CopyBitmasks(const Tileset& other)
+{
+	m_BitmaskMap.assign(other.m_BitmaskMap.size(), {});
+	for (size_t i = 0; i < other.m_BitmaskMap.size(); ++i)
+	{
+		for (const Tile* tile : other.m_BitmaskMap[i])
+			m_BitmaskMap[i].insert(&m_Tiles[(size_t)(tile - other.m_Tiles.data())]);
+	}
+}
+
 bool Tileset::Load(const std::filesystem::path& filepath)
 {
 	PROFILE_FUNCTION();

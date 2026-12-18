@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -232,5 +233,23 @@ namespace TilemapCellTests
 			CHECK(tileset.HasCollision());
 			CHECK(tileset.GetTile(1).GetCollisionShape() == Tile::CollisionShape::Rect);
 		}
+	}
+
+	TEST_CASE("A copied tileset's bitmasks point into its own tiles")
+	{
+		Ref<Tileset> original = CreateRef<Tileset>();
+		original->SetSubTexture(CreateRef<SubTexture2D>(CreateRef<NullTexture2D>(32, 16, Texture::Format::RGBA), 16, 16));
+		original->AddBitmask(Tileset::Bitmask::TwoByTwo);
+		original->SetTileBitmask(&original->GetTile(1, 0), 3);
+
+		Tileset copy(*original);
+		const std::set<Tile*>* tiles = copy.GetTilesForBitmask(3);
+		REQUIRE(tiles);
+		REQUIRE(tiles->size() == 1);
+		CHECK(*tiles->begin() == &copy.GetTile(1, 0));
+
+		Tileset assigned;
+		assigned = *original;
+		CHECK(*assigned.GetTilesForBitmask(3)->begin() == &assigned.GetTile(1, 0));
 	}
 }
