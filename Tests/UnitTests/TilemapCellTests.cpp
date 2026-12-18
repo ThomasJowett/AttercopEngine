@@ -4,6 +4,7 @@
 #include "AI/Astar.h"
 #include "Asset/Texture.h"
 #include "Asset/Tileset.h"
+#include "Core/Application.h"
 #include "Core/core.h"
 #include "Physics/TileOutlines.h"
 #include "Platform/Null/NullTexture.h"
@@ -14,6 +15,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -51,6 +54,26 @@ namespace TilemapCellTests
 			area += a.x * b.y - b.x * a.y;
 		}
 		return area;
+	}
+
+	std::vector<uint8_t> Bytes(const std::string& text) { return std::vector<uint8_t>(text.begin(), text.end()); }
+
+	// Loads a tileset of two 16 x 16 tiles, with the repository's Orthogonal_Tile.png in a temporary project
+	bool LoadTileset(Tileset& tileset, const std::string& tiles)
+	{
+		const std::filesystem::path directory = std::filesystem::temp_directory_path() / "AttercopTilemapCellTests";
+		std::filesystem::remove_all(directory);
+		std::filesystem::create_directories(directory);
+		std::ofstream(directory / "Level.scene") << "<Scene/>";
+		std::filesystem::copy_file(RepositoryPath("Tests/Scenes/Sprites/Tiles/Orthogonal_Tile.png"), directory / "Tiles.png");
+
+		const std::filesystem::path previous = Application::GetOpenDocument();
+		Application::SetOpenDocument(directory / "Level.scene");
+		const bool loaded = tileset.Load("Test.tileset", Bytes(R"(<Tileset TileWidth="16" TileHeight="16"><Texture Filepath="Tiles.png"/>)" + tiles + "</Tileset>"));
+		if (!previous.empty())
+			Application::SetOpenDocument(previous);
+		std::filesystem::remove_all(directory);
+		return loaded;
 	}
 
 	TEST_CASE("Tilemap cells: every cell maps to local space and back, in every layout and tile size")
@@ -172,6 +195,42 @@ namespace TilemapCellTests
 		{
 			const TilemapComponent tilemap = Map(Orientation::orthogonal, 32, 16);
 			CHECK(Near(tilemap.GetTileImageSize(), Vector2f(1.0f, 0.5f)));
+		}
+	}
+
+	TEST_CASE("Tileset files: tiles with a missing or out-of-range Id are skipped, and Shape 0 has no collision")
+	{
+		SUBCASE("A missing Id")
+		{
+			Tileset tileset;
+			WarningCapture warnings;
+			REQUIRE(LoadTileset(tileset, R"(<Tile Probability="2" Shape="1"/>)"));
+			CHECK(tileset.GetNumberOfTiles() == 2);
+			CHECK_FALSE(tileset.HasCollision());
+			CHECK(warnings.Text().find("no Id") != std::string::npos);
+		}
+		SUBCASE("An Id past the last tile, or below the first")
+		{
+			Tileset tileset;
+			WarningCapture warnings;
+			REQUIRE(LoadTileset(tileset, R"(<Tile Id="2" Shape="1"/><Tile Id="-1" Shape="1"/><Tile Id="1" Probability="3"/>)"));
+			CHECK_FALSE(tileset.HasCollision());
+			CHECK(tileset.GetTile(1).GetProbability() == 3.0);
+			CHECK(warnings.Text().find("tile 2 isn't one of the tileset's 2 tiles") != std::string::npos);
+		}
+		SUBCASE("Shape 0 is no shape")
+		{
+			Tileset tileset;
+			REQUIRE(LoadTileset(tileset, R"(<Tile Id="1" Probability="2" Shape="0"/>)"));
+			CHECK_FALSE(tileset.HasCollision());
+			CHECK(tileset.GetTile(1).GetProbability() == 2.0);
+		}
+		SUBCASE("Shape 1 has collision")
+		{
+			Tileset tileset;
+			REQUIRE(LoadTileset(tileset, R"(<Tile Id="1" Shape="1"/>)"));
+			CHECK(tileset.HasCollision());
+			CHECK(tileset.GetTile(1).GetCollisionShape() == Tile::CollisionShape::Rect);
 		}
 	}
 }

@@ -91,7 +91,7 @@ public:
 	void SetTileBitmask(Tile* tile, uint16_t bitmask);
 
 	void SetHasCollision(bool hasCollision) { m_HasCollision = hasCollision; };
-	bool HasCollision() { return m_HasCollision; }
+	bool HasCollision() const { return m_HasCollision; }
 
 	size_t GetNumberOfTiles() { return m_Tiles.size(); }
 
