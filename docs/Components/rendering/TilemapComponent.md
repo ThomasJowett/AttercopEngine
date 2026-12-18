@@ -28,6 +28,23 @@ contain exactly `TilesWide × TilesHigh` numbers. Line breaks are only there for
 Put the tile indices first in the element, before `<Tint>`. Only the text before the first child
 element is read.
 
+## Tile size
+
+`TileWidth` and `TileHeight` are the map's grid cell in pixels, as in Tiled. A cell is 1 unit wide
+and `TileHeight / TileWidth` units high:
+
+- **Orthogonal:** a rectangle, so a 32 × 16 map has cells twice as wide as they are high.
+- **Isometric:** a diamond 1 wide and `TileHeight / TileWidth` high. Isometric art is usually
+  drawn for 2:1 diamonds, so its maps are usually 2:1 too (for example 32 × 16).
+- **Hexagonal:** a flat-top hex 1 wide and `TileHeight / TileWidth` high, odd columns half a hex
+  lower.
+
+The tileset's tile size is the size of its images. Each image is drawn at its pixels divided by the
+map's `TileWidth`, with its bottom-left corner on the bottom-left of the cell's bounds. An image
+taller or wider than the cell overhangs upwards and to the right, which suits trees and walls; tiles
+lower down the map are drawn over the ones above them. The grid, the Tilemap Editor's brush,
+collision and pathfinding all use the same cells.
+
 ## Collision
 
 Collision comes from each tile's collision shape in the tileset, which you set in the tileset
@@ -44,6 +61,10 @@ tiles make one platform. A body passing up through a platform doesn't touch it: 
 `IsGrounded` on its [Rigid Body 2D](../physics-2d/RigidBody2DComponent.md#ground-check) is false
 on the way through. One Way is for orthogonal and hexagonal tilemaps; on an isometric tilemap a
 one-way tile is solid, and the console says so.
+
+A rectangle shape fills the tile's cell, and the merged outlines follow the cells, so they match the
+grid whatever the tile size. A polygon shape is drawn over the tile's image, 0 to 1 across it, so it
+scales with the image, not the cell.
 
 Changing tiles while the game is running, with `SetTile` or `Resize` from a script, rebuilds the
 collision before the next physics step. Staggered tilemaps have no collision yet, and the console

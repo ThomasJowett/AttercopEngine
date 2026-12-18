@@ -989,47 +989,19 @@ void PhysicsEngine2D::CreateTilemapShapes(Entity entity, TilemapComponent& tilem
 	const bool mirrored = scaleX * scaleY < 0.0f;
 	const bool isometric = tilemapComp.orientation == TilemapComponent::Orientation::isometric;
 	const bool hexagonal = tilemapComp.orientation == TilemapComponent::Orientation::hexagonal;
-	const Vector2f hexSize = tilemapComp.GetHexSize();
-	const Vector2f hexSpriteSize = tilemapComp.GetHexSpriteSize();
 	Ref<PhysicsMaterial> defaultPhysicsMaterial = PhysicsMaterial::GetDefaultPhysicsMaterial();
 
-	// Grid space (column, row; 1 unit per tile) to body space; isometric matches TilemapComponent::CellToLocal
-	auto gridToBody = [&](float x, float y)
+	auto localToBody = [&](const Vector2f& local) { return b2Vec2(local.x * scaleX, local.y * scaleY); };
+
+	// Tileset polygon vertices are 0-1 across the tile's image, y down from its top left
+	auto imageToBody = [&](uint32_t column, uint32_t row, const Vector2f& vertex)
 		{
-			if (isometric)
-				return b2Vec2((x - y) * 0.5f * scaleX, -(x + y) * 0.25f * scaleY);
-			return b2Vec2(x * scaleX, -y * scaleY);
+			return localToBody(tilemapComp.TileImageToLocal(Astar::GridCoord((int)column, (int)row), vertex));
 		};
 
-	auto hexCentre = [&](uint32_t column, uint32_t row)
-		{
-			Vector2f centre = tilemapComp.HexToWorld(column, row);
-			return b2Vec2(centre.x * scaleX, centre.y * scaleY);
-		};
+	auto latticeToBody = [&](const TileOutlines::Point& point) { return localToBody(tilemapComp.LatticeToLocal(point)); };
 
-	// Tileset polygon vertices are 0-1 across the tile's sprite, y down from its top left
-	auto spriteToBody = [&](uint32_t column, uint32_t row, const Vector2f& vertex)
-		{
-			if (hexagonal)
-			{
-				b2Vec2 spriteTopLeft = hexCentre(column, row) + b2Vec2(-0.5f * hexSpriteSize.x * scaleX, (hexSpriteSize.y - 0.5f * hexSize.y) * scaleY);
-				return spriteTopLeft + b2Vec2(vertex.x * hexSpriteSize.x * scaleX, -vertex.y * hexSpriteSize.y * scaleY);
-			}
-			if (isometric)
-			{
-				b2Vec2 spriteTopLeft = gridToBody((float)column, (float)row) + b2Vec2(-0.5f * scaleX, 0.5f * scaleY);
-				return spriteTopLeft + b2Vec2(vertex.x * scaleX, -vertex.y * scaleY);
-			}
-			return gridToBody(column + vertex.x, row + vertex.y);
-		};
-
-	// TileOutlines' lattice, which has y up, in body space
-	auto latticeToBody = [&](const TileOutlines::Point& point)
-		{
-			if (hexagonal)
-				return b2Vec2(point.x * 0.25f * hexSize.x * scaleX, point.y * 0.5f * hexSize.y * scaleY);
-			return gridToBody((float)point.x, -(float)point.y);
-		};
+	auto cellLattice = [&](uint32_t column, uint32_t row) { return tilemapComp.GetCellLattice(Astar::GridCoord((int)column, (int)row)); };
 
 	auto addFixture = [&](const b2Shape& shape, bool oneWay)
 		{
@@ -1048,10 +1020,10 @@ void PhysicsEngine2D::CreateTilemapShapes(Entity entity, TilemapComponent& tilem
 			body->CreateFixture(&fixtureDef);
 		};
 
-	// The whole tile: its square, its ground diamond on isometric maps, or its hex
+	// The whole cell: its rectangle, its ground diamond on isometric maps, or its hex
 	auto addFilledTile = [&](uint32_t column, uint32_t row)
 		{
-			const TileOutlines::Cell cell = hexagonal ? TileOutlines::Hex((int32_t)column, (int32_t)row) : TileOutlines::Square((int32_t)column, (int32_t)row);
+			const TileOutlines::Cell cell = cellLattice(column, row);
 			std::vector<b2Vec2> corners;
 			for (const TileOutlines::Point& point : cell)
 				corners.push_back(latticeToBody(point));
@@ -1111,7 +1083,7 @@ void PhysicsEngine2D::CreateTilemapShapes(Entity entity, TilemapComponent& tilem
 				else if (oneWay && hexagonal)
 				{
 					// A hex's flat top, right to left
-					const TileOutlines::Cell hex = TileOutlines::Hex((int32_t)column, (int32_t)row);
+					const TileOutlines::Cell hex = cellLattice(column, row);
 					addOpenChain({ latticeToBody(hex[1]), latticeToBody(hex[2]) });
 				}
 				else if (oneWay)
@@ -1120,7 +1092,7 @@ void PhysicsEngine2D::CreateTilemapShapes(Entity entity, TilemapComponent& tilem
 						oneWayStart = (int32_t)column;
 				}
 				else
-					solidCells.push_back(hexagonal ? TileOutlines::Hex((int32_t)column, (int32_t)row) : TileOutlines::Square((int32_t)column, (int32_t)row));
+					solidCells.push_back(cellLattice(column, row));
 			}
 			else if (shape == Tile::CollisionShape::Polygon)
 			{
@@ -1132,7 +1104,7 @@ void PhysicsEngine2D::CreateTilemapShapes(Entity entity, TilemapComponent& tilem
 					{
 						b2Vec2 triangle[3];
 						for (size_t l = 0; l < 3; l++)
-							triangle[l] = spriteToBody(column, row, vertices[polygonIndices[k + l]]);
+							triangle[l] = imageToBody(column, row, vertices[polygonIndices[k + l]]);
 
 						b2PolygonShape polygonShape;
 						polygonShape.Set(triangle, 3);
