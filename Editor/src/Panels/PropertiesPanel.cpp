@@ -37,6 +37,7 @@
 #include <cstdint>
 #include <string>
 #include <system_error>
+#include <unordered_map>
 
 namespace PropertiesPanelOverrides
 {
@@ -52,20 +53,23 @@ namespace PropertiesPanelOverrides
 			inspector.Set({ entity }, *path, scale);
 	}
 
-	// Reloads an asset when its file changes on disk
+	// Reloads an asset when its file changes on disk; true if it was reloaded
 	template<typename A>
-	void ReloadIfChanged(const Ref<A>& asset, std::filesystem::file_time_type& lastWriteTime, bool& reloaded)
+	bool ReloadIfChanged(const Ref<A>& asset)
 	{
-		reloaded = false;
+		// The last write time seen of each file
+		static std::unordered_map<std::string, std::filesystem::file_time_type> s_WriteTimes;
 		std::error_code error;
 		const std::filesystem::path path = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / asset->GetFilepath());
 		const std::filesystem::file_time_type writeTime = std::filesystem::last_write_time(path, error);
-		if (!error && writeTime != lastWriteTime)
-		{
-			asset->Reload();
-			lastWriteTime = writeTime;
-			reloaded = true;
-		}
+		if (error)
+			return false;
+		auto [it, added] = s_WriteTimes.try_emplace(path.string(), writeTime);
+		if (!added && it->second == writeTime)
+			return false;
+		it->second = writeTime;
+		asset->Reload();
+		return true;
 	}
 }
 
@@ -91,10 +95,7 @@ void PropertiesPanel::RegisterOverrides()
 			tilemap.UpdateRebuild();
 			if (tilemap.tileset)
 			{
-				static std::filesystem::file_time_type s_TilesetWriteTime;
-				bool reloaded = false;
-				ReloadIfChanged(tilemap.tileset, s_TilesetWriteTime, reloaded);
-				if (reloaded)
+				if (ReloadIfChanged(tilemap.tileset))
 					tilemap.Rebuild();
 			}
 
@@ -196,9 +197,7 @@ void PropertiesPanel::RegisterOverrides()
 			AnimatedSpriteComponent& sprite = entity.GetComponent<AnimatedSpriteComponent>();
 			if (!sprite.spriteSheet)
 				return;
-			static std::filesystem::file_time_type s_SpriteSheetWriteTime;
-			bool reloaded = false;
-			ReloadIfChanged(sprite.spriteSheet, s_SpriteSheetWriteTime, reloaded);
+			ReloadIfChanged(sprite.spriteSheet);
 
 			if (ImGui::Button(ICON_FA_EXPAND " Pixel Perfect"))
 			{
