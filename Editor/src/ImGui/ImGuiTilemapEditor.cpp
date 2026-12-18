@@ -258,23 +258,11 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 	Vector3f localPosition = mousePosition * Matrix4x4::Inverse(m_TransformComp->GetWorldMatrix());
 	Matrix4x4 tileTransform;
 
-	if (m_TilemapComp->orientation == TilemapComponent::Orientation::orthogonal)
-	{
-		m_HoveredCoords[0] = (int)std::floor(localPosition.x);
-		m_HoveredCoords[1] = (int)std::floor(-localPosition.y);
-	}
-	else if (m_TilemapComp->orientation == TilemapComponent::Orientation::isometric)
-	{
-		Vector2f coords = m_TilemapComp->WorldToIso(Vector2f(localPosition.x, localPosition.y));
-		m_HoveredCoords[0] = (int)std::floor(coords.x);
-		m_HoveredCoords[1] = (int)std::floor(coords.y);
-	}
-	else if (m_TilemapComp->orientation == TilemapComponent::Orientation::hexagonal)
-	{
-		Vector2f coords = m_TilemapComp->WorldToHex(Vector2f(localPosition.x, localPosition.y));
-		m_HoveredCoords[0] = (int)std::floor(coords.x);
-		m_HoveredCoords[1] = (int)std::floor(coords.y);
-	}
+	// Set even off the map, so a rectangle can be dragged from outside it; a staggered map has no cells
+	Astar::GridCoord hovered(-1, -1);
+	m_TilemapComp->LocalToCell(Vector2f(localPosition.x, localPosition.y), hovered);
+	m_HoveredCoords[0] = hovered.x;
+	m_HoveredCoords[1] = hovered.y;
 
 	size_t topLeftSelectionIndex = 0;
 	size_t topLeftSelectionX = std::numeric_limits<size_t>::max();
@@ -315,8 +303,7 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 			}
 			else
 			{
-				tileTransform = GetTileTransform(m_HoveredCoords[0], m_HoveredCoords[1]);
-				Renderer2D::DrawQuad(tileTransform, Colour(1.0f, 0.0f, 0.0f, 0.6f));
+				Renderer2D::DrawQuad(GetTileTransform(m_HoveredCoords[0], m_HoveredCoords[1]), Colour(1.0f, 0.0f, 0.0f, 0.6f));
 			}
 		}
 		else if (HasSelection())
@@ -587,29 +574,12 @@ void TilemapEditor::ApplyStamp(uint32_t startX, uint32_t startY, size_t topRight
 
 Matrix4x4 TilemapEditor::GetTileTransform(int x, int y)
 {
-	switch (m_TilemapComp->orientation)
-	{
-	case TilemapComponent::Orientation::orthogonal:
-	{
-		return m_TransformComp->GetWorldMatrix()
-			* Matrix4x4::Translate(Vector3f((float)x + 0.5f, -(float)y - 0.5f, 0.01f));
-	}
-	case TilemapComponent::Orientation::isometric:
-	{
-		Vector2f isoPosition = m_TilemapComp->IsoToWorld(x, y);
-
-		return m_TransformComp->GetWorldMatrix()
-			* Matrix4x4::Translate(Vector3f(isoPosition.x, isoPosition.y, 0.01f));
-	}
-	case TilemapComponent::Orientation::hexagonal:
-	{
-		Vector2f hexPosition = m_TilemapComp->HexToWorld(x, y);
-		return m_TransformComp->GetWorldMatrix()
-			* Matrix4x4::Translate(Vector3f(hexPosition.x, hexPosition.y, 0.01f));
-	}
-	default:
-		return Matrix4x4();
-	}
+	// The tile image's quad, a little in front of the map
+	const Vector2f size = m_TilemapComp->GetTileImageSize();
+	const Vector2f origin = m_TilemapComp->GetTileImageOrigin(Astar::GridCoord(x, y));
+	return m_TransformComp->GetWorldMatrix()
+		* Matrix4x4::Translate(Vector3f(origin.x + size.x * 0.5f, origin.y + size.y * 0.5f, 0.01f))
+		* Matrix4x4::Scale(Vector3f(size.x, size.y, 1.0f));
 }
 
 void TilemapEditor::SetTilemapEntity(Entity tilemapEntity)

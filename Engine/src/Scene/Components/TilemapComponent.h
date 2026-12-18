@@ -5,6 +5,7 @@
 #include "AI/Astar.h"
 #include "Physics/CollisionLayers.h"
 #include "Physics/PhysicsHandle.h"
+#include "Physics/TileOutlines.h"
 
 #include <mutex>
 #include <vector>
@@ -154,30 +155,33 @@ struct TilemapComponent
 	// Built on first use from the tileset's collision shapes, with regions labelled; cleared whenever the tiles change
 	const Astar::AstarGrid& GetPathfindingGrid();
 
-	// Tile containing a point in the tilemap's local space; false if off the map or the orientation isn't supported
+	// A cell is 1 unit wide and TileHeight / TileWidth high: a rectangle, a diamond or a flat-top hex
+	Vector2f GetCellSize() const;
+
+	// Tile containing a point in the tilemap's local space, set even off the map; false if off the map or the layout has no cells
 	bool LocalToCell(Vector2f local, Astar::GridCoord& cell) const;
 
-	// Centre of a tile's ground (its diamond or hex, not the whole sprite) in local space
+	// Centre of a tile's ground (its cell, not the whole image) in local space
 	Vector2f CellToLocal(Astar::GridCoord cell) const;
+
+	// A cell's corners on TileOutlines' lattice, anticlockwise
+	TileOutlines::Cell GetCellLattice(Astar::GridCoord cell) const;
+	Vector2f LatticeToLocal(const TileOutlines::Point& point) const;
+	// A cell's corners in local space, anticlockwise
+	std::vector<Vector2f> GetCellOutline(Astar::GridCoord cell) const;
+
+	// A tile image's size in local space: its pixels / TileWidth
+	Vector2f GetTileImageSize() const;
+	// Bottom-left of a cell's bounds, where its tile image's bottom-left is drawn; larger images overhang up and right
+	Vector2f GetTileImageOrigin(Astar::GridCoord cell) const;
+	// A point in a cell's tile image (0 to 1 across, y down from its top left) in local space
+	Vector2f TileImageToLocal(Astar::GridCoord cell, Vector2f point) const;
 
 	bool SupportsPathfinding() const { return orientation != Orientation::staggered; }
 	// Call after changing the tiles, so pathfinding and collision are made again from them
 	void TilesChanged() { m_PathfindingGrid.reset(); collisionChanged = true; }
 
 	static void Describe(Reflection::Builder<TilemapComponent>& c);
-
-	Vector2f IsoToWorld(uint32_t x, uint32_t y) const;
-	Vector2f WorldToIso(Vector2f v) const;
-
-	// Hexes are flat-top and 1 unit wide, odd columns shifted down half a hex; Tile Size sets the proportions
-	Vector2f GetHexSize() const;
-
-	// Size a hex tile's sprite is drawn at, bottom-aligned to its hex
-	Vector2f GetHexSpriteSize() const;
-	Vector2f HexToWorld(uint32_t q, uint32_t r) const;
-
-	// Column and row of the hex containing a local-space point
-	Vector2f WorldToHex(Vector2f v) const;
 
 private:
 	Ref<Astar::AstarGrid> m_PathfindingGrid;

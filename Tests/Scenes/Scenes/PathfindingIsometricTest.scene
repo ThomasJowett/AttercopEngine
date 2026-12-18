@@ -14,7 +14,7 @@
             <Rotation X="0" Y="0" Z="0"/>
             <Scale X="1" Y="1" Z="1"/>
         </Transform>
-        <Tilemap Filepath="Tilesets/Isometric.tileset" TilesWide="24" TilesHigh="14" TileWidth="32" TileHeight="32" Orientation="Isometric" IsTrigger="false">
+        <Tilemap Filepath="Tilesets/Isometric.tileset" TilesWide="24" TilesHigh="14" TileWidth="32" TileHeight="16" Orientation="Isometric" IsTrigger="false">
 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,
 2,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,
 2,1,1,1,1,1,1,2,1,1,1,1,1,1,1,2,2,2,2,2,1,1,1,2,

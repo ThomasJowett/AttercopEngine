@@ -611,6 +611,24 @@ namespace MigrationTests
 				}
 				CHECK(drawn == 2);
 			}
+			// TilemapsRenderTest's tile sizes were set to match its tilesets after the upgrade
+			if (name == "TilemapsRenderTest.scene")
+			{
+				int matched = 0;
+				tinyxml2::XMLElement* entity = old.RootElement()->FirstChildElement("Entity");
+				const tinyxml2::XMLElement* upgraded = current.RootElement()->FirstChildElement("Entity");
+				for (; entity && upgraded; entity = entity->NextSiblingElement("Entity"), upgraded = upgraded->NextSiblingElement("Entity"))
+				{
+					tinyxml2::XMLElement* tilemap = entity->FirstChildElement("Tilemap");
+					const tinyxml2::XMLElement* upgradedTilemap = upgraded->FirstChildElement("Tilemap");
+					if (!tilemap || !upgradedTilemap)
+						continue;
+					tilemap->SetAttribute("TileWidth", upgradedTilemap->Attribute("TileWidth"));
+					tilemap->SetAttribute("TileHeight", upgradedTilemap->Attribute("TileHeight"));
+					++matched;
+				}
+				CHECK(matched == 3);
+			}
 			Migration::Report oldReport, currentReport;
 			CHECK(Migration::Upgrade(type, old, path, oldReport) != Result::Failed);
 			CHECK(Migration::Upgrade(type, current, counterpart, currentReport) == Result::UpToDate);

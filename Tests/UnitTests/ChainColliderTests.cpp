@@ -182,6 +182,29 @@ TEST_CASE("Solid tiles become one outline per shape, with holes and one-way tops
 	scene.OnRuntimeStop();
 }
 
+TEST_CASE("A body rests on the drawn top of a tile row on a non-square tilemap")
+{
+	// The crate is 1 x 1, so its centre rests half a unit above the row's top
+	for (const std::pair<uint32_t, bool>& map : { std::pair<uint32_t, bool>{ 8, false }, { 32, false }, { 8, true }, { 32, true } })
+	{
+		const uint32_t tileHeight = map.first;
+		const bool oneWay = map.second;
+		CAPTURE(tileHeight);
+		CAPTURE(oneWay);
+		Scene scene("");
+		Entity tilemap = Tilemap(scene, TwoTiles(oneWay), { { 1, 1, 1, 1, 1 }, { 2, 2, 2, 2, 2 } });
+		TilemapComponent& tilemapComp = tilemap.GetComponent<TilemapComponent>();
+		tilemapComp.tileWidth = 16;
+		tilemapComp.tileHeight = tileHeight;
+		const float rowTop = -(float)tileHeight / 16.0f;
+		Entity crate = Crate(scene, "Crate", Vector3f(2.5f, rowTop + 2.0f, 0.0f));
+		scene.OnRuntimeStart(false);
+		Step(scene, 300);
+		CHECK(Height(crate) == doctest::Approx(rowTop + 0.5f).epsilon(0.02));
+		scene.OnRuntimeStop();
+	}
+}
+
 TEST_CASE("Changed tiles rebuild the tilemap's collision before the next step")
 {
 	Scene scene("");

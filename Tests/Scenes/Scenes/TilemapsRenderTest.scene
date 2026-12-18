@@ -14,7 +14,7 @@
             <Rotation X="0" Y="0" Z="0"/>
             <Scale X="1" Y="1" Z="1"/>
         </Transform>
-        <Tilemap Filepath="Tilesets/Orthogonal.tileset" TilesWide="8" TilesHigh="8" TileWidth="10" TileHeight="10" Orientation="Orthogonal" IsTrigger="false">
+        <Tilemap Filepath="Tilesets/Orthogonal.tileset" TilesWide="8" TilesHigh="8" TileWidth="16" TileHeight="16" Orientation="Orthogonal" IsTrigger="false">
 0,2,1,2,1,0,1,2,
 2,1,2,1,0,1,2,1,
 1,2,1,0,1,2,1,2,
@@ -31,7 +31,7 @@
             <Rotation X="0" Y="0" Z="0"/>
             <Scale X="3.2" Y="3.2" Z="1"/>
         </Transform>
-        <Tilemap Filepath="Tilesets/Isometric.tileset" TilesWide="3" TilesHigh="3" TileWidth="32" TileHeight="32" Orientation="Isometric" IsTrigger="false">
+        <Tilemap Filepath="Tilesets/Isometric.tileset" TilesWide="3" TilesHigh="3" TileWidth="32" TileHeight="16" Orientation="Isometric" IsTrigger="false">
 1,2,1,
 2,0,2,
 1,2,1

@@ -263,116 +263,48 @@ void ViewportPanel::OnUpdate(float deltaTime)
 			TilemapComponent& tilemapComp = selectedEntity.GetComponent<TilemapComponent>();
 
 			Colour gridLineColour(0.2f, 0.2f, 0.2f, 0.5f);
+			const Matrix4x4& tilemapMatrix = transformComp.GetWorldMatrix();
+			auto drawGridLine = [&](const TileOutlines::Point& from, const TileOutlines::Point& to)
+				{
+					const Vector2f start = tilemapComp.LatticeToLocal(from);
+					const Vector2f end = tilemapComp.LatticeToLocal(to);
+					Renderer2D::DrawHairLine(tilemapMatrix * Vector3f(start.x, start.y, 0.001f), tilemapMatrix * Vector3f(end.x, end.y, 0.001f), gridLineColour, selectedEntity);
+				};
+
 			switch (tilemapComp.orientation)
 			{
 			case TilemapComponent::Orientation::orthogonal:
-
-				for (size_t i = 0; i < tilemapComp.tilesHigh + 1; i++)
-				{
-					Vector3f start(0.0f, -(float)i, 0.001f);
-					Vector3f end((float)(tilemapComp.tilesWide), -(float)i, 0.001f);
-
-					start = transformComp.GetWorldMatrix() * start;
-					end = transformComp.GetWorldMatrix() * end;
-
-					Renderer2D::DrawHairLine(start, end, gridLineColour, selectedEntity);
-				}
-				for (size_t i = 0; i < tilemapComp.tilesWide + 1; i++)
-				{
-					Vector3f start((float)i, 0.0f, 0.001f);
-					Vector3f end((float)i, -(float)(tilemapComp.tilesHigh), 0.001f);
-
-					start = transformComp.GetWorldMatrix() * start;
-					end = transformComp.GetWorldMatrix() * end;
-
-					Renderer2D::DrawHairLine(start, end, gridLineColour, selectedEntity);
-				}
-				break;
 			case TilemapComponent::Orientation::isometric:
-				for (uint32_t i = 0; i < tilemapComp.tilesHigh + 1; i++)
-				{
-					Vector2f startIso = tilemapComp.IsoToWorld(0, i);
-					Vector2f endIso = tilemapComp.IsoToWorld(tilemapComp.tilesWide, i);
-					Vector3f start(startIso.x, startIso.y, 0.001f);
-					Vector3f end(endIso.x, endIso.y, 0.001f);
-
-					start = transformComp.GetWorldMatrix() * start;
-					end = transformComp.GetWorldMatrix() * end;
-
-					Renderer2D::DrawHairLine(start, end, gridLineColour, selectedEntity);
-				}
-				for (uint32_t i = 0; i < tilemapComp.tilesWide + 1; i++)
-				{
-					Vector2f startIso = tilemapComp.IsoToWorld(i, 0);
-					Vector2f endIso = tilemapComp.IsoToWorld(i, tilemapComp.tilesHigh);
-					Vector3f start(startIso.x, startIso.y, 0.001f);
-					Vector3f end(endIso.x, endIso.y, 0.001f);
-
-					start = transformComp.GetWorldMatrix() * start;
-					end = transformComp.GetWorldMatrix() * end;
-
-					Renderer2D::DrawHairLine(start, end, gridLineColour, selectedEntity);
-				}
+			{
+				// Lattice points are column, -row
+				const int32_t wide = (int32_t)tilemapComp.tilesWide;
+				const int32_t high = (int32_t)tilemapComp.tilesHigh;
+				for (int32_t row = 0; row <= high; row++)
+					drawGridLine({ 0, -row }, { wide, -row });
+				for (int32_t column = 0; column <= wide; column++)
+					drawGridLine({ column, 0 }, { column, -high });
 				break;
+			}
 			case TilemapComponent::Orientation::hexagonal:
 			{
-				Vector2f hexSize = tilemapComp.GetHexSize();
-				float halfWidth = hexSize.x / 2.0f;
-				float halfHeight = hexSize.y / 2.0f;
-				float quarterWidth = halfWidth * 0.5f;
-
-				std::vector<Vector2f> cornerOffsets = {
-					{-halfWidth, 0.0f},                // Left
-					{-quarterWidth, -halfHeight},      // Bottom-left
-					{quarterWidth, -halfHeight},       // Bottom-right
-					{halfWidth, 0.0f},                 // Right
-					{quarterWidth, halfHeight},        // Top-right
-					{-quarterWidth, halfHeight}        // Top-left
-				};
-
-				/*      5 ----- 4
-					   /         \
-					  /           \
-					0 ------------ 3
-					  \           /
-					   \         /
-					    1 ----- 2
-				*/
-
-				for (uint32_t r = 0; r < tilemapComp.tilesHigh; ++r)
-				{
-					for (uint32_t q = 0; q < tilemapComp.tilesWide; ++q)
+				// Each hex draws its lower three edges, and its upper ones where no hex above shares them
+				auto inMap = [&](int32_t column, int32_t row)
 					{
-						Vector2f centerHex = tilemapComp.HexToWorld(q, r);
-
-						std::vector<Vector3f> transformedCorners(cornerOffsets.size());
-
-						for (size_t i = 0; i < cornerOffsets.size(); ++i)
+						return column >= 0 && row >= 0 && column < (int32_t)tilemapComp.tilesWide && row < (int32_t)tilemapComp.tilesHigh;
+					};
+				for (int32_t row = 0; row < (int32_t)tilemapComp.tilesHigh; ++row)
+				{
+					for (int32_t column = 0; column < (int32_t)tilemapComp.tilesWide; ++column)
+					{
+						// Corners from the right, anticlockwise; odd columns are half a hex lower
+						const TileOutlines::Cell corners = tilemapComp.GetCellLattice(Astar::GridCoord(column, row));
+						const int32_t upperRow = (column & 1) ? row : row - 1;
+						const bool shared[6] = { inMap(column + 1, upperRow), inMap(column, row - 1), inMap(column - 1, upperRow), false, false, false };
+						for (size_t i = 0; i < corners.size(); ++i)
 						{
-							Vector2f corner = centerHex + cornerOffsets[i];
-							transformedCorners[i] = transformComp.GetWorldMatrix() * Vector3f(corner.x, corner.y, 0.001f);
+							if (!shared[i])
+								drawGridLine(corners[i], corners[(i + 1) % corners.size()]);
 						}
-
-						for (size_t i : {0, 1, 2})
-						{
-							Renderer2D::DrawHairLine(transformedCorners[i], transformedCorners[i + 1], gridLineColour, selectedEntity);
-						}
-
-						if (q == tilemapComp.tilesWide - 1 || (q % 2 == 0 && r == 0))
-						{
-							Renderer2D::DrawHairLine(transformedCorners[3], transformedCorners[4], gridLineColour, selectedEntity);
-						}
-
-						if (r == 0)
-						{
-							Renderer2D::DrawHairLine(transformedCorners[4], transformedCorners[5], gridLineColour, selectedEntity);
-						}
-
-						if (q == 0 || (q % 2 == 0 && r == 0))
-						{
-							Renderer2D::DrawHairLine(transformedCorners[0], transformedCorners[5], gridLineColour, selectedEntity);
-						}
-
 					}
 				}
 				break;
