@@ -171,16 +171,20 @@ void TilemapEditor::OnImGuiRender()
 				{
 					s_BeginClickPosX = ImGui::GetMousePos().x - p.x;
 					s_BeginClickPosY = ImGui::GetMousePos().y - p.y;
-					size_t cellX = (size_t)std::floor(s_BeginClickPosX / spriteSize.x);
-					size_t cellY = (size_t)std::floor(s_BeginClickPosY / spriteSize.y);
-					if (!ImGui::GetIO().KeyCtrl)
+					// The image can be wider than its whole tiles
+					const int cellX = (int)std::floor(s_BeginClickPosX / spriteSize.x);
+					const int cellY = (int)std::floor(s_BeginClickPosY / spriteSize.y);
+					if (cellX >= 0 && cellY >= 0 && cellX < (int)m_Columns && cellY < (int)m_Rows)
 					{
-						for (auto& row : m_SelectedTiles)
+						if (!ImGui::GetIO().KeyCtrl)
 						{
-							std::fill(row.begin(), row.end(), false);
+							for (auto& row : m_SelectedTiles)
+							{
+								std::fill(row.begin(), row.end(), false);
+							}
 						}
+						m_SelectedTiles[cellY][cellX] = !m_SelectedTiles[cellY][cellX];
 					}
-					m_SelectedTiles[cellY][cellX] = !m_SelectedTiles[cellY][cellX];
 				}
 
 				if (ImGui::IsMouseDragging(ImGuiMouseButton_Left))
@@ -188,11 +192,11 @@ void TilemapEditor::OnImGuiRender()
 					float currentClickPosX = ImGui::GetMousePos().x - p.x;
 					float currentClickPosY = ImGui::GetMousePos().y - p.y;
 
-					size_t cellXMin = (size_t)std::floor(std::min(s_BeginClickPosX, currentClickPosX) / spriteSize.x);
-					size_t cellYMin = (size_t)std::floor(std::min(s_BeginClickPosY, currentClickPosY) / spriteSize.y);
+					size_t cellXMin = (size_t)std::max(0.0f, std::floor(std::min(s_BeginClickPosX, currentClickPosX) / spriteSize.x));
+					size_t cellYMin = (size_t)std::max(0.0f, std::floor(std::min(s_BeginClickPosY, currentClickPosY) / spriteSize.y));
 
-					size_t cellXMax = (size_t)std::ceil(std::max(s_BeginClickPosX, currentClickPosX) / spriteSize.x);
-					size_t cellYMax = (size_t)std::ceil(std::max(s_BeginClickPosY, currentClickPosY) / spriteSize.y);
+					size_t cellXMax = std::min((size_t)m_Columns, (size_t)std::max(0.0f, std::ceil(std::max(s_BeginClickPosX, currentClickPosX) / spriteSize.x)));
+					size_t cellYMax = std::min((size_t)m_Rows, (size_t)std::max(0.0f, std::ceil(std::max(s_BeginClickPosY, currentClickPosY) / spriteSize.y)));
 
 					if (!ImGui::GetIO().KeyCtrl)
 					{
@@ -264,7 +268,6 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 	m_HoveredCoords[0] = hovered.x;
 	m_HoveredCoords[1] = hovered.y;
 
-	size_t topLeftSelectionIndex = 0;
 	size_t topLeftSelectionX = std::numeric_limits<size_t>::max();
 	size_t topLeftSelectionY = std::numeric_limits<size_t>::max();
 
@@ -322,7 +325,6 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 				}
 			}
 
-			topLeftSelectionIndex = (topLeftSelectionY * m_SelectedTiles[topLeftSelectionY].size() + topLeftSelectionX) + 1;
 			if (m_TilemapComp->tileset) {
 				if (m_DrawMode == TilemapEditor::DrawMode::Stamp)
 				{
@@ -371,9 +373,9 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 			{
 				uint32_t pickedTile = m_TilemapComp->tiles[m_HoveredCoords[1]][m_HoveredCoords[0]];
 
-				if (pickedTile > 0)
+				if (pickedTile > 0 && m_Columns > 0 && pickedTile <= m_Rows * m_Columns)
 				{
-					div_t div = std::div((int)pickedTile - 1, m_Columns);
+					div_t div = std::div((int)pickedTile - 1, (int)m_Columns);
 					for (auto& row : m_SelectedTiles)
 					{
 						std::fill(row.begin(), row.end(), false);
@@ -390,7 +392,7 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 					m_TilemapComp->tiles[m_HoveredCoords[1]][m_HoveredCoords[0]] = 0;
 					break;
 				case TilemapEditor::DrawMode::Fill:
-					FloodFillTile(m_HoveredCoords[0], m_HoveredCoords[1], 0);
+					FloodFillTile(m_HoveredCoords[0], m_HoveredCoords[1], true);
 					break;
 				case TilemapEditor::DrawMode::Rect:
 					break;
@@ -409,7 +411,7 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 					m_TilemapComp->tiles[m_HoveredCoords[1]][m_HoveredCoords[0]] = GetRandomSelectedTile();
 					break;
 				case TilemapEditor::DrawMode::Fill:
-					FloodFillTile(m_HoveredCoords[0], m_HoveredCoords[1], (uint32_t)topLeftSelectionIndex);
+					FloodFillTile(m_HoveredCoords[0], m_HoveredCoords[1], false);
 					break;
 				case TilemapEditor::DrawMode::Rect:
 					break;
@@ -469,10 +471,10 @@ void TilemapEditor::Hide()
 	m_TilemapComp = nullptr;
 }
 
-void TilemapEditor::FloodFillTile(uint32_t x, uint32_t y, uint32_t newTileType)
+void TilemapEditor::FloodFillTile(uint32_t x, uint32_t y, bool erase)
 {
 	uint32_t originalTileType = m_TilemapComp->tiles[y][x];
-	if (originalTileType == newTileType && newTileType == 0) // Only skip if erasing and already 0
+	if (erase && originalTileType == 0)
 		return;
 
 	// Use iterative approach to avoid stack overflow
@@ -482,8 +484,6 @@ void TilemapEditor::FloodFillTile(uint32_t x, uint32_t y, uint32_t newTileType)
 	std::vector<bool> visited(m_TilemapComp->tilesWide * m_TilemapComp->tilesHigh, false);
 	visited[y * m_TilemapComp->tilesWide + x] = true;
 
-	bool isErase = (newTileType == 0);
-
 	while (!queue.empty())
 	{
 		auto [currX, currY] = queue.front();
@@ -492,7 +492,7 @@ void TilemapEditor::FloodFillTile(uint32_t x, uint32_t y, uint32_t newTileType)
 		if (m_TilemapComp->tiles[currY][currX] != originalTileType)
 			continue;
 
-		m_TilemapComp->tiles[currY][currX] = isErase ? 0 : GetRandomSelectedTile();
+		m_TilemapComp->tiles[currY][currX] = erase ? 0 : GetRandomSelectedTile();
 
 		auto addNeighbor = [&](int nx, int ny) {
 			if (nx >= 0 && nx < (int)m_TilemapComp->tilesWide && ny >= 0 && ny < (int)m_TilemapComp->tilesHigh)
