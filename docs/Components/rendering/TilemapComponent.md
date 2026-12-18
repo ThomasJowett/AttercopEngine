@@ -67,7 +67,7 @@ grid whatever the tile size. A polygon shape is drawn over the tile's image, 0 t
 scales with the image, not the cell.
 
 Changing tiles while the game is running, with `SetTile` or `Resize` from a script, rebuilds the
-collision before the next physics step. Staggered tilemaps have no collision yet, and the console
-warns when one is used.
+collision before the next physics step, and the tilemap's mesh when it's next drawn. Staggered
+tilemaps have no collision yet, and the console warns when one is used.
 
 --8<-- "LuaAPI/_fragments/TilemapComponent.md"

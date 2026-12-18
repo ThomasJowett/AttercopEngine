@@ -67,6 +67,8 @@ struct TilemapComponent
 	OwnedPhysicsHandle<PhysicsBodyHandle> runtimeBody;
 	// The tiles changed since the body was made, so it's rebuilt before the next physics step
 	bool collisionChanged = false;
+	// The tiles changed from Lua, so the mesh is rebuilt when the scene is next drawn
+	bool meshChanged = false;
 
 	Ref<RebuildState> rebuildState;
 
