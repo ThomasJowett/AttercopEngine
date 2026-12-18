@@ -158,6 +158,7 @@ std::vector<Vector2f> TilemapComponent::GetCellOutline(Astar::GridCoord cell) co
 void TilemapComponent::Rebuild()
 {
 	TilesChanged();
+	meshChanged = false;
 
 	if (!tileset || !tileset->GetSubTexture())
 	{
@@ -441,10 +442,11 @@ namespace TilemapComponentReflection
 	REFLECT_LUA_BEGIN(TilemapComponent)
 		REFLECT_LUA_COLLISION_FILTER()
 		REFLECT_LUA_FUNCTION(Rebuild, "Regenerate the tilemap's mesh from the current tile grid (runs in the background; call UpdateRebuild to pick up the result)")
-		REFLECT_LUA_FUNCTION_CUSTOM("SetTile", "Set the tile index at the given column/row, if within bounds", [](Self& c, uint32_t x, uint32_t y, uint32_t tileId) {
+		REFLECT_LUA_FUNCTION_CUSTOM("SetTile", "Set the tile index at the given column/row, if within bounds; the mesh is rebuilt when the scene is next drawn", [](Self& c, uint32_t x, uint32_t y, uint32_t tileId) {
 			if (y < c.tiles.size() && x < c.tiles[y].size()) {
 				c.tiles[y][x] = tileId;
 				c.TilesChanged();
+				c.meshChanged = true;
 			}
 		});
 		REFLECT_LUA_FUNCTION_CUSTOM("GetTile", "Get the tile index at the given column/row, or 0 if out of bounds", [](Self& c, uint32_t x, uint32_t y) -> uint32_t {
@@ -453,7 +455,7 @@ namespace TilemapComponentReflection
 			}
 			return 0;
 		});
-		REFLECT_LUA_FUNCTION_CUSTOM("Resize", "Resize the tile grid to the given width/height in tiles, preserving existing tile data", [](Self& c, uint32_t width, uint32_t height) {
+		REFLECT_LUA_FUNCTION_CUSTOM("Resize", "Resize the tile grid to the given width/height in tiles, preserving existing tile data; the mesh is rebuilt when the scene is next drawn", [](Self& c, uint32_t width, uint32_t height) {
 			c.tilesWide = width;
 			c.tilesHigh = height;
 			c.tiles.resize(height);
@@ -461,6 +463,7 @@ namespace TilemapComponentReflection
 				row.resize(width);
 			}
 			c.TilesChanged();
+			c.meshChanged = true;
 		});
 	REFLECT_LUA_END()
 }

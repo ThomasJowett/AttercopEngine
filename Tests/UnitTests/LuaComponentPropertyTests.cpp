@@ -325,3 +325,26 @@ TEST_CASE("Lua can't add a component beside one it excludes")
 	}
 	CHECK_FALSE(lua.root.GetChild().HasComponent<WidgetComponent>());
 }
+
+TEST_CASE("Lua's SetTile and Resize ask for one mesh rebuild, made when the scene is next drawn")
+{
+	LuaFixture lua;
+	TilemapComponent& tilemap = lua.root.GetComponent<TilemapComponent>();
+	tilemap.Rebuild();
+	CHECK_FALSE(tilemap.meshChanged);
+
+	REQUIRE(lua.Run("local tilemap = root:GetTilemapComponent() tilemap:SetTile(0, 0, 2) tilemap:SetTile(1, 0, 2)"));
+	CHECK(tilemap.tiles[0][1] == 2);
+	CHECK(tilemap.meshChanged);
+	CHECK(tilemap.collisionChanged);
+	tilemap.Rebuild();
+	CHECK_FALSE(tilemap.meshChanged);
+
+	REQUIRE(lua.Run("root:GetTilemapComponent():Resize(4, 4)"));
+	CHECK(tilemap.meshChanged);
+	tilemap.Rebuild();
+
+	// Out of bounds changes nothing
+	REQUIRE(lua.Run("root:GetTilemapComponent():SetTile(40, 40, 2)"));
+	CHECK_FALSE(tilemap.meshChanged);
+}

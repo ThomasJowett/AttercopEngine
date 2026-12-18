@@ -616,6 +616,8 @@ void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection
 	for (auto entity : tilemapGroup)
 	{
 		auto&& [transformComp, tilemapComp] = tilemapGroup.get(entity);
+		if (tilemapComp.meshChanged)
+			tilemapComp.Rebuild();
 		tilemapComp.UpdateRebuild();
 		if (m_Registry.all_of<HiddenInHierarchyMarker>(entity))
 			continue;
