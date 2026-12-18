@@ -264,37 +264,47 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc)
 	else
 		m_Texture = CreateRef<SubTexture2D>();
 
-	tinyxml2::XMLElement* pTile = pRoot->FirstChildElement("Tile");
-
-	while (pTile)
+	for (const tinyxml2::XMLElement* pTile = pRoot->FirstChildElement("Tile"); pTile; pTile = pTile->NextSiblingElement("Tile"))
 	{
-		int tileId = atoi(pTile->Attribute("Id"));
-		const char* probability = pTile->Attribute("Probability");
-		if (probability != nullptr)
-			m_Tiles[tileId].SetProbability(atof(probability));
-		const char* shape = pTile->Attribute("Shape");
-		if (shape)
+		int64_t tileId = -1;
+		if (pTile->QueryInt64Attribute("Id", &tileId) != tinyxml2::XML_SUCCESS)
 		{
-			m_Tiles[tileId].SetCollisionShape((Tile::CollisionShape)atoi(shape));
-			m_Tiles[tileId].SetOneWay(pTile->BoolAttribute("OneWay"));
-			m_HasCollision = true;
-
-			if (m_Tiles[tileId].GetCollisionShape() == Tile::CollisionShape::Polygon)
-			{
-				std::vector<Vector2f> vertices;
-				tinyxml2::XMLElement* pVertex = pTile->FirstChildElement("Vertex");
-				while (pVertex)
-				{
-					Vector2f vertex;
-					SerializationUtils::Decode(pVertex, vertex);
-					vertices.push_back(vertex);
-					pVertex = pVertex->NextSiblingElement("Vertex");
-				}
-				m_Tiles[tileId].SetVertices(vertices);
-			}
+			ENGINE_WARN("Tileset: a Tile has no Id, so it's skipped");
+			continue;
+		}
+		if (tileId < 0 || (uint64_t)tileId >= m_Tiles.size())
+		{
+			ENGINE_WARN("Tileset: tile {0} isn't one of the tileset's {1} tiles, so it's skipped", tileId, m_Tiles.size());
+			continue;
 		}
 
-		pTile = pTile->NextSiblingElement("Tile");
+		Tile& tile = m_Tiles[(size_t)tileId];
+		const char* probability = pTile->Attribute("Probability");
+		if (probability != nullptr)
+			tile.SetProbability(atof(probability));
+
+		const int shape = pTile->IntAttribute("Shape", (int)Tile::CollisionShape::None);
+		if (shape < (int)Tile::CollisionShape::None || shape > (int)Tile::CollisionShape::Polygon)
+		{
+			ENGINE_WARN("Tileset: tile {0} has an unknown Shape {1}, so it has no collision", tileId, shape);
+			continue;
+		}
+		tile.SetCollisionShape((Tile::CollisionShape)shape);
+		tile.SetOneWay(pTile->BoolAttribute("OneWay"));
+		if (tile.GetCollisionShape() != Tile::CollisionShape::None)
+			m_HasCollision = true;
+
+		if (tile.GetCollisionShape() == Tile::CollisionShape::Polygon)
+		{
+			std::vector<Vector2f> vertices;
+			for (const tinyxml2::XMLElement* pVertex = pTile->FirstChildElement("Vertex"); pVertex; pVertex = pVertex->NextSiblingElement("Vertex"))
+			{
+				Vector2f vertex;
+				SerializationUtils::Decode(pVertex, vertex);
+				vertices.push_back(vertex);
+			}
+			tile.SetVertices(vertices);
+		}
 	}
 	return true;
 }
