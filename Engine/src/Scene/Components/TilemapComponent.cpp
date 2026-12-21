@@ -260,6 +260,11 @@ std::vector<Vector2f> TilemapComponent::GetCellOutline(Astar::GridCoord cell) co
 	return corners;
 }
 
+std::vector<Astar::GridCoord> TilemapComponent::GetCellNeighbours(Astar::GridCoord cell) const
+{
+	return Astar::Neighbours(orientation == Orientation::hexagonal ? Astar::Topology::Hex : Astar::Topology::Square, cell);
+}
+
 /* ------------------------------------------------------------------------------------------------------------------ */
 
 void TilemapComponent::Rebuild()

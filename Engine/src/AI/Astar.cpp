@@ -137,6 +137,24 @@ static void FloodFillRegions(const AstarGrid& grid, std::vector<uint32_t>& regio
 	}
 }
 
+std::vector<GridCoord> Neighbours(Topology topology, GridCoord cell)
+{
+	std::vector<GridCoord> neighbours;
+	if (topology == Topology::Hex)
+	{
+		const GridCoord* directions = Directions<Movement::Hex>(cell);
+		for (int i = 0; i < DirectionCount<Movement::Hex>(); ++i)
+			neighbours.push_back(cell + directions[i]);
+	}
+	else
+	{
+		const GridCoord* directions = Directions<Movement::Square4>(cell);
+		for (int i = 0; i < DirectionCount<Movement::Square4>(); ++i)
+			neighbours.push_back(cell + directions[i]);
+	}
+	return neighbours;
+}
+
 void AstarGrid::LabelRegions()
 {
 	if (topology == Topology::Hex)

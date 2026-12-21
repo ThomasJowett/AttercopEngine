@@ -332,6 +332,29 @@ namespace TilemapFlipTests
 		CHECK(grid.DetectCollision({ 2, 0 }));
 	}
 
+	TEST_CASE("Tilemap cells: neighbours are the 4 edge neighbours, or the hex's 6")
+	{
+		TilemapComponent square(Orientation::orthogonal, 4, 4);
+		CHECK(square.GetCellNeighbours({ 1, 1 }).size() == 4);
+
+		TilemapComponent hex(Orientation::hexagonal, 4, 4);
+		hex.tileWidth = 32;
+		hex.tileHeight = 28;
+		for (const Astar::GridCoord& cell : { Astar::GridCoord(1, 1), Astar::GridCoord(2, 1) })
+		{
+			INFO(cell.x);
+			const std::vector<Astar::GridCoord> neighbours = hex.GetCellNeighbours(cell);
+			REQUIRE(neighbours.size() == 6);
+			// Each shares an edge: its centre is one hex's height away from this one's
+			const Vector2f centre = hex.CellToLocal(cell);
+			for (const Astar::GridCoord& neighbour : neighbours)
+			{
+				const Vector2f offset = hex.CellToLocal(neighbour) - centre;
+				CHECK(std::sqrt(offset.x * offset.x + offset.y * offset.y) == doctest::Approx(28.0f / 32.0f).epsilon(0.1));
+			}
+		}
+	}
+
 	const char* s_TilesetVersion1 = R"(<Tileset EngineVersion="1" TileWidth="16" TileHeight="16">
     <Texture Filepath="Tiles.png" FilterMethod="1" WrapMethod="2"/>
     <Tile Id="0" Probability="1" Shape="0"/>

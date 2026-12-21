@@ -183,6 +183,8 @@ struct TilemapComponent
 	Vector2f LatticeToLocal(const TileOutlines::Point& point) const;
 	// A cell's corners in local space, anticlockwise
 	std::vector<Vector2f> GetCellOutline(Astar::GridCoord cell) const;
+	// The cells sharing an edge with one: 4, or 6 on hex maps, in or out of the map
+	std::vector<Astar::GridCoord> GetCellNeighbours(Astar::GridCoord cell) const;
 
 	// A tile image's size in local space: its pixels / TileWidth, width and height swapped by a diagonal flip
 	Vector2f GetTileImageSize(uint32_t flips = 0) const;
