@@ -14,17 +14,18 @@ Saved as a `<Tilemap>` element inside the entity's `<Entity>` element. Attribute
 ```xml
 <Tilemap Filepath="Tilesets/Dungeon.tileset" TilesWide="4" TilesHigh="3"
          TileWidth="16" TileHeight="16" Orientation="Orthogonal" IsTrigger="false" Layer="Default" Mask="Everything">
-1,2,2,3,
+1,2,2h,3,
 4,0,0,6,
-7,8,8,9
+7,8v,8hvd,9
 <Tint R="1" G="1" B="1" A="1"/>
 </Tilemap>
 ```
 
 --8<-- "LuaAPI/_fragments/TilemapComponent.properties.md"
 
-Tile index `0` is an empty cell, and index `n` is tile `n - 1` in the tileset. The text must
-contain exactly `TilesWide × TilesHigh` numbers. Line breaks are only there for readability.
+Tile index `0` is an empty cell, and index `n` is tile `n - 1` in the tileset. Letters after the
+number flip the tile (see [Flips](#flips)). The text must contain exactly `TilesWide × TilesHigh`
+cells. Line breaks are only there for readability.
 Put the tile indices first in the element, before `<Tint>`. Only the text before the first child
 element is read.
 
@@ -45,6 +46,27 @@ taller or wider than the cell overhangs upwards and to the right, which suits tr
 lower down the map are drawn over the ones above them. The grid, the Tilemap Editor's brush,
 collision and pathfinding all use the same cells.
 
+## Flips
+
+A cell's tile can be flipped and turned, as in Tiled. In the scene file the flips are letters after
+the tile index:
+
+- `h` flips it horizontally, `v` vertically, and `d` diagonally: it swaps the image's x and y, as if
+  mirrored across the line from its top-left to its bottom-right corner.
+- The diagonal flip is applied first, then the horizontal, then the vertical. Together they make the
+  eight flips and quarter turns: `hd` is a quarter turn clockwise, `hv` a half turn and `vd` a
+  quarter turn anticlockwise.
+- Write them in that order, for example `12hvd`. A number with Tiled's flip bits set, such as
+  `2147483660`, is read as flips too.
+
+A diagonally flipped image that isn't square lies on its side: a 16 × 32 image is drawn 32 wide and
+16 high, still from the bottom-left of its cell.
+
+In the Tilemap Editor, **X** flips the brush horizontally, **Y** vertically, **Z** turns it a
+quarter turn clockwise and **Shift+Z** anticlockwise. The buttons next to the brushes do the same,
+and show the brush's flips; click that button to clear them. A stamp of several tiles turns as a
+whole. Alt-clicking a cell picks up its tile and its flips.
+
 ## Collision
 
 Collision comes from each tile's collision shape in the tileset, which you set in the tileset
@@ -64,7 +86,12 @@ one-way tile is solid, and the console says so.
 
 A rectangle shape fills the tile's cell, and the merged outlines follow the cells, so they match the
 grid whatever the tile size. A polygon shape is drawn over the tile's image, 0 to 1 across it, so it
-scales with the image, not the cell.
+scales with the image, not the cell, and is flipped and turned with it. Flips don't change a
+rectangle, and a one-way tile is always a platform you land on from above, however it's flipped.
+
+`GetTile` returns a tile's index without its flips, and `GetTileFlips` its flips as letters, such
+as `"hv"`. `SetTile(column, row, tile, flips)` takes the flips the same way, and leaves the tile
+unflipped when they're left out.
 
 Changing tiles while the game is running, with `SetTile` or `Resize` from a script, rebuilds the
 collision before the next physics step, and the tilemap's mesh when it's next drawn. Staggered

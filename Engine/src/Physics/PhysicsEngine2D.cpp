@@ -993,10 +993,10 @@ void PhysicsEngine2D::CreateTilemapShapes(Entity entity, TilemapComponent& tilem
 
 	auto localToBody = [&](const Vector2f& local) { return b2Vec2(local.x * scaleX, local.y * scaleY); };
 
-	// Tileset polygon vertices are 0-1 across the tile's image, y down from its top left
-	auto imageToBody = [&](uint32_t column, uint32_t row, const Vector2f& vertex)
+	// Tileset polygon vertices are 0-1 across the tile's image, y down from its top left, and follow the cell's flips
+	auto imageToBody = [&](uint32_t column, uint32_t row, const Vector2f& vertex, uint32_t flips)
 		{
-			return localToBody(tilemapComp.TileImageToLocal(Astar::GridCoord((int)column, (int)row), vertex));
+			return localToBody(tilemapComp.TileImageToLocal(Astar::GridCoord((int)column, (int)row), vertex, flips));
 		};
 
 	auto latticeToBody = [&](const TileOutlines::Point& point) { return localToBody(tilemapComp.LatticeToLocal(point)); };
@@ -1061,7 +1061,7 @@ void PhysicsEngine2D::CreateTilemapShapes(Entity entity, TilemapComponent& tilem
 
 		for (uint32_t column = 0; column < tilemapComp.tiles[row].size(); column++)
 		{
-			uint32_t index = tilemapComp.tiles[row][column];
+			const uint32_t index = TilemapComponent::TileOf(tilemapComp.tiles[row][column]);
 			const Tile* tile = (index == 0 || index - 1 >= tilemapComp.tileset->GetNumberOfTiles()) ? nullptr : &tilemapComp.tileset->GetTile(index - 1);
 			const Tile::CollisionShape shape = tile ? tile->GetCollisionShape() : Tile::CollisionShape::None;
 			bool oneWay = shape == Tile::CollisionShape::Rect && tile->IsOneWay() && !tilemapComp.isTrigger;
@@ -1104,7 +1104,7 @@ void PhysicsEngine2D::CreateTilemapShapes(Entity entity, TilemapComponent& tilem
 					{
 						b2Vec2 triangle[3];
 						for (size_t l = 0; l < 3; l++)
-							triangle[l] = imageToBody(column, row, vertices[polygonIndices[k + l]]);
+							triangle[l] = imageToBody(column, row, vertices[polygonIndices[k + l]], TilemapComponent::FlipsOf(tilemapComp.tiles[row][column]));
 
 						b2PolygonShape polygonShape;
 						polygonShape.Set(triangle, 3);
