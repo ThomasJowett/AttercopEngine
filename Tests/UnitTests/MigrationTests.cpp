@@ -369,6 +369,22 @@ namespace MigrationTests
 		return "<Project EngineVersion=\"" + std::to_string(engineVersion) + "\" FormatVersion=\"2\">\n    <Description>Migration test</Description>\n</Project>\n";
 	}
 
+	TEST_CASE("Upgrading a project upgrades its tilesets too")
+	{
+		TemporaryProject project;
+		const std::filesystem::path projectFile = project.directory / "Test.proj";
+		WriteFile(projectFile, ProjectWithEngineVersion(1));
+		WriteFile(project.directory / "Tilesets/Ground.tileset",
+			"<Tileset EngineVersion=\"1\" TileWidth=\"16\" TileHeight=\"16\">\n    <Tile Id=\"0\" Probability=\"1\" Shape=\"1\" OneWay=\"true\"/>\n</Tileset>\n");
+
+		Migration::ProjectReport report = Migration::UpgradeProject(projectFile);
+		CHECK(report.failed.empty());
+		REQUIRE(report.upgraded.size() == 1);
+		CHECK(report.upgraded[0].path == std::filesystem::path("Tilesets/Ground.tileset"));
+		CHECK(ReadFile(project.directory / "Tilesets/Ground.tileset")
+			== "<Tileset FormatVersion=\"2\" TileWidth=\"16\" TileHeight=\"16\">\n    <Tile Id=\"0\" Probability=\"1\">\n        <Rect OneWay=\"true\"/>\n    </Tile>\n</Tileset>\n");
+	}
+
 	TEST_CASE("Upgrading a project from an older engine reports broken files, upgrades the rest and marks it last")
 	{
 		TemporaryProject project;

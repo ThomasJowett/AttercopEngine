@@ -70,4 +70,34 @@ Changing tiles while the game is running, with `SetTile` or `Resize` from a scri
 collision before the next physics step, and the tilemap's mesh when it's next drawn. Staggered
 tilemaps have no collision yet, and the console warns when one is used.
 
+## Tileset files
+
+A `.tileset` file is XML, written by the tileset viewer.
+
+```xml
+<Tileset FormatVersion="2" TileWidth="16" TileHeight="16">
+    <Texture Filepath="Sprites/Tiles/Ground.png" FilterMethod="1" WrapMethod="2"/>
+    <Tile Id="0" Probability="1">
+        <Rect/>
+    </Tile>
+    <Tile Id="1" Probability="1">
+        <Rect OneWay="true"/>
+    </Tile>
+    <Tile Id="2" Probability="0.5">
+        <Polygon>
+            <Vertex X="0" Y="1"/>
+            <Vertex X="1" Y="1"/>
+            <Vertex X="1" Y="0"/>
+        </Polygon>
+    </Tile>
+</Tileset>
+```
+
+- **`<Tile>`** sets a tile's options by its `Id`, counting from `0` along the rows of the image.
+  Tiles without one are not solid and have a `Probability` of `1`, the weight the Random brush
+  picks them by.
+- **`<Rect/>`** makes the tile solid across its cell. `OneWay="true"` makes it a platform.
+- **`<Polygon>`** makes the tile solid inside its `<Vertex>` points, which are 0 to 1 across the
+  tile's image, y down from its top left.
+
 --8<-- "LuaAPI/_fragments/TilemapComponent.md"

@@ -19,6 +19,7 @@
 #include "Scene/SceneSerializer.h"
 
 #include "TinyXml2/tinyxml2.h"
+#include <stb/stb_image_write.h>
 #include "AI/StateMachine.h"
 #include "Asset/Asset.h"
 #include "Core/UUID.h"
@@ -145,7 +146,16 @@ namespace ComponentDocsTests
 			const std::string extension = Extension(path);
 			const std::filesystem::path target = project / path;
 			if (extension == ".png")
+			{
+				// A tileset's image, big enough for its tiles
+				if (std::strcmp(root->Name(), "Tileset") == 0 && !std::filesystem::exists(target))
+				{
+					const std::vector<uint8_t> pixels(64 * 64 * 4, 255);
+					std::filesystem::create_directories(target.parent_path());
+					stbi_write_png(target.string().c_str(), 64, 64, 4, pixels.data(), 64 * 4);
+				}
 				held.push_back(AssetManager::GetTexture(path));
+			}
 			else if (extension == ".spritesheet")
 				held.push_back(AssetManager::GetAsset<SpriteSheet>(path));
 			else if (extension == ".staticmesh")
@@ -305,6 +315,14 @@ namespace ComponentDocsTests
 		differences = CompareWithSaved(expected.RootElement(), StateMachineSerializer::SerializeToString(stateMachine.get()));
 	}
 
+	// A whole .tileset file
+	void LoadTileset(const std::string& xml, const tinyxml2::XMLElement* root, std::string& differences)
+	{
+		Tileset tileset;
+		CHECK(tileset.Load("Example.tileset", std::vector<uint8_t>(xml.begin(), xml.end())));
+		differences = CompareWithSaved(root, tileset.SaveToText());
+	}
+
 	// An <Animation> from a .spritesheet, in a sprite sheet of its own
 	void LoadAnimation(const tinyxml2::XMLElement* root)
 	{
@@ -360,6 +378,8 @@ namespace ComponentDocsTests
 				LoadAsEntity(root, differences);
 			else if (rootName == "Animation")
 				LoadAnimation(root);
+			else if (rootName == "Tileset")
+				LoadTileset(example.xml, root, differences);
 			else
 			{
 				FAIL_CHECK("<" << rootName << "> isn't a component, an entity, or a file the test knows");

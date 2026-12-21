@@ -30,7 +30,7 @@ namespace Migration
 			return joined;
 		}
 
-		// Every .scene and .statemachine below the folder, skipping hidden folders, in path order
+		// Every .scene, .statemachine and .tileset below the folder, skipping hidden folders, in path order
 		std::vector<std::filesystem::path> FindFiles(const std::filesystem::path& directory)
 		{
 			std::vector<std::filesystem::path> files;
@@ -44,7 +44,7 @@ namespace Migration
 					if (path.filename().string().rfind('.', 0) == 0)
 						it.disable_recursion_pending();
 				}
-				else if (path.extension() == ".scene" || path.extension() == ".statemachine")
+				else if (path.extension() == ".scene" || path.extension() == ".statemachine" || path.extension() == ".tileset")
 					files.push_back(path);
 			}
 			std::sort(files.begin(), files.end());
@@ -58,9 +58,9 @@ namespace Migration
 	{
 		static const StepList s_Steps = []()
 			{
-				StepList list{ currentSceneVersion, currentStateMachineVersion, SceneSteps(), currentProjectVersion };
-				std::vector<Step> stateMachineSteps = StateMachineSteps();
-				list.steps.insert(list.steps.end(), stateMachineSteps.begin(), stateMachineSteps.end());
+				StepList list{ currentSceneVersion, currentStateMachineVersion, SceneSteps(), currentProjectVersion, currentTilesetVersion };
+				for (const std::vector<Step>& steps : { StateMachineSteps(), TilesetSteps() })
+					list.steps.insert(list.steps.end(), steps.begin(), steps.end());
 				return list;
 			}();
 		return s_Steps;
@@ -73,6 +73,7 @@ namespace Migration
 		case FileType::Scene: return steps.sceneVersion;
 		case FileType::StateMachine: return steps.stateMachineVersion;
 		case FileType::Project: return steps.projectVersion;
+		case FileType::Tileset: return steps.tilesetVersion;
 		}
 		return 1;
 	}
@@ -215,7 +216,8 @@ namespace Migration
 		for (const std::filesystem::path& path : FindFiles(directory))
 		{
 			const std::filesystem::path relative = path.lexically_relative(directory);
-			const FileType type = path.extension() == ".scene" ? FileType::Scene : FileType::StateMachine;
+			const FileType type = path.extension() == ".scene" ? FileType::Scene
+				: path.extension() == ".tileset" ? FileType::Tileset : FileType::StateMachine;
 
 			tinyxml2::XMLDocument document;
 			if (document.LoadFile(path.string().c_str()) != tinyxml2::XML_SUCCESS)

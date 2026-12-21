@@ -225,7 +225,7 @@ TEST_CASE("Changed tiles rebuild the tilemap's collision before the next step")
 TEST_CASE("A one-way tile is saved in the tileset")
 {
 	Ref<Tileset> tileset = TwoTiles(true);
-	CHECK(tileset->SaveToText().find(R"(Shape="1" OneWay="true")") != std::string::npos);
+	CHECK(tileset->SaveToText().find(R"(<Rect OneWay="true"/>)") != std::string::npos);
 	tileset->GetTile(1, 0).SetOneWay(false);
 	CHECK(tileset->SaveToText().find("OneWay") == std::string::npos);
 }

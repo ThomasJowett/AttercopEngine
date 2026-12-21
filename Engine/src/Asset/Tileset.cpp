@@ -5,6 +5,7 @@
 #include "Utilities/SerializationUtils.h"
 #include "Core/Application.h"
 #include "Logging/Logger.h"
+#include "Migration/Migration.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -28,7 +29,7 @@ Tileset::Tileset(const std::filesystem::path& filepath, const std::vector<uint8_
 
 Tileset::Tileset(const Tileset& other)
 	: Asset(other), m_Texture(other.m_Texture), m_FilterMethod(other.m_FilterMethod), m_WrapMethod(other.m_WrapMethod),
-	m_Tiles(other.m_Tiles), m_HasCollision(other.m_HasCollision)
+	m_Tiles(other.m_Tiles), m_HasCollision(other.m_HasCollision), m_NewerFormat(other.m_NewerFormat)
 {
 	CopyBitmasks(other);
 }
@@ -43,6 +44,7 @@ Tileset& Tileset::operator=(const Tileset& other)
 	m_WrapMethod = other.m_WrapMethod;
 	m_Tiles = other.m_Tiles;
 	m_HasCollision = other.m_HasCollision;
+	m_NewerFormat = other.m_NewerFormat;
 	CopyBitmasks(other);
 	return *this;
 }
@@ -71,7 +73,7 @@ bool Tileset::Load(const std::filesystem::path& filepath)
 
 	if (doc.LoadFile(absolutePath.string().c_str()) == tinyxml2::XML_SUCCESS)
 	{
-		if (!LoadXML(&doc))
+		if (!LoadXML(&doc, filepath))
 		{
 			ENGINE_ERROR("Could not load tileset file: {0}", absolutePath);
 			return false;
@@ -93,7 +95,7 @@ bool Tileset::Load(const std::filesystem::path& filepath, const std::vector<uint
 	tinyxml2::XMLDocument doc;
 	if (doc.Parse((const char*)data.data(), data.size()) == tinyxml2::XML_SUCCESS)
 	{
-		if (!LoadXML(&doc))
+		if (!LoadXML(&doc, filepath))
 		{
 			ENGINE_ERROR("Could not load tileset from memory: {0}", filepath);
 			return false;
@@ -118,6 +120,12 @@ bool Tileset::SaveAs(const std::filesystem::path& filepath) const
 {
 	PROFILE_FUNCTION();
 
+	if (m_NewerFormat)
+	{
+		ENGINE_ERROR("{0} was saved by a newer version of Attercop, so it isn't saved over", filepath);
+		return false;
+	}
+
 	tinyxml2::XMLDocument doc;
 	SaveXML(doc);
 
@@ -137,7 +145,7 @@ std::string Tileset::SaveToText() const
 void Tileset::SaveXML(tinyxml2::XMLDocument& doc) const
 {
 	tinyxml2::XMLElement* pRoot = doc.NewElement("Tileset");
-
+	pRoot->SetAttribute("FormatVersion", Migration::CurrentVersion(Migration::FileType::Tileset));
 
 	if (m_Texture)
 	{
@@ -159,15 +167,19 @@ void Tileset::SaveXML(tinyxml2::XMLDocument& doc) const
 			tinyxml2::XMLElement* pTile = pRoot->InsertNewChildElement("Tile");
 			pTile->SetAttribute("Id", (int64_t)i);
 			pTile->SetAttribute("Probability", m_Tiles[i].GetProbability());
-			pTile->SetAttribute("Shape", (int)m_Tiles[i].GetCollisionShape());
-			if (m_Tiles[i].IsOneWay())
-				pTile->SetAttribute("OneWay", true);
 
-			if (m_Tiles[i].GetCollisionShape() == Tile::CollisionShape::Polygon)
+			if (m_Tiles[i].GetCollisionShape() == Tile::CollisionShape::Rect)
 			{
+				tinyxml2::XMLElement* pRect = pTile->InsertNewChildElement("Rect");
+				if (m_Tiles[i].IsOneWay())
+					pRect->SetAttribute("OneWay", true);
+			}
+			else if (m_Tiles[i].GetCollisionShape() == Tile::CollisionShape::Polygon)
+			{
+				tinyxml2::XMLElement* pPolygon = pTile->InsertNewChildElement("Polygon");
 				for (const auto& vertex : m_Tiles[i].GetVertices())
 				{
-					SerializationUtils::Encode(pTile->InsertNewChildElement("Vertex"), vertex);
+					SerializationUtils::Encode(pPolygon->InsertNewChildElement("Vertex"), vertex);
 				}
 			}
 		}
@@ -263,17 +275,22 @@ uint32_t Tileset::CoordsToIndex(uint32_t x, uint32_t y) const
 	return 0;
 }
 
-bool Tileset::LoadXML(tinyxml2::XMLDocument* doc)
+bool Tileset::LoadXML(tinyxml2::XMLDocument* doc, const std::filesystem::path& filepath)
 {
-	tinyxml2::XMLElement* pRoot;
-
-	pRoot = doc->FirstChildElement("Tileset");
-
-	if (!pRoot)
+	if (!doc->FirstChildElement("Tileset"))
 	{
 		ENGINE_ERROR("Tileset does not have a Tileset node");
 		return false;
 	}
+
+	Migration::Report report;
+	m_NewerFormat = Migration::Upgrade(Migration::FileType::Tileset, *doc, filepath, report) == Migration::Result::TooNew;
+	for (const std::string& warning : report.warnings)
+		ENGINE_WARN("{0}: {1}", filepath, warning);
+
+	tinyxml2::XMLElement* pRoot = doc->FirstChildElement("Tileset");
+	if (!pRoot)
+		return false;
 
 	// Bitmasks point into the tiles, which are made again
 	m_Tiles.clear();
@@ -314,27 +331,34 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc)
 		if (probability != nullptr)
 			tile.SetProbability(atof(probability));
 
-		const int shape = pTile->IntAttribute("Shape", (int)Tile::CollisionShape::None);
-		if (shape < (int)Tile::CollisionShape::None || shape > (int)Tile::CollisionShape::Polygon)
+		// One collision shape: the first of <Rect/> or <Polygon>
+		for (const tinyxml2::XMLElement* pShape = pTile->FirstChildElement(); pShape; pShape = pShape->NextSiblingElement())
 		{
-			ENGINE_WARN("Tileset: tile {0} has an unknown Shape {1}, so it has no collision", tileId, shape);
-			continue;
-		}
-		tile.SetCollisionShape((Tile::CollisionShape)shape);
-		tile.SetOneWay(pTile->BoolAttribute("OneWay"));
-		if (tile.GetCollisionShape() != Tile::CollisionShape::None)
-			m_HasCollision = true;
-
-		if (tile.GetCollisionShape() == Tile::CollisionShape::Polygon)
-		{
-			std::vector<Vector2f> vertices;
-			for (const tinyxml2::XMLElement* pVertex = pTile->FirstChildElement("Vertex"); pVertex; pVertex = pVertex->NextSiblingElement("Vertex"))
+			const std::string name = pShape->Name();
+			if (name == "Rect")
 			{
-				Vector2f vertex;
-				SerializationUtils::Decode(pVertex, vertex);
-				vertices.push_back(vertex);
+				tile.SetCollisionShape(Tile::CollisionShape::Rect);
+				tile.SetOneWay(pShape->BoolAttribute("OneWay"));
 			}
-			tile.SetVertices(vertices);
+			else if (name == "Polygon")
+			{
+				std::vector<Vector2f> vertices;
+				for (const tinyxml2::XMLElement* pVertex = pShape->FirstChildElement("Vertex"); pVertex; pVertex = pVertex->NextSiblingElement("Vertex"))
+				{
+					Vector2f vertex;
+					SerializationUtils::Decode(pVertex, vertex);
+					vertices.push_back(vertex);
+				}
+				tile.SetCollisionShape(Tile::CollisionShape::Polygon);
+				tile.SetVertices(vertices);
+			}
+			else
+			{
+				ENGINE_WARN("Tileset: tile {0} has an unknown <{1}>, which is ignored", tileId, name);
+				continue;
+			}
+			m_HasCollision = true;
+			break;
 		}
 	}
 	return true;

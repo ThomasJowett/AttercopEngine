@@ -10,10 +10,10 @@ class XMLDocument;
 class XMLElement;
 }
 
-// Upgrades scene, state machine and project files from older formats
+// Upgrades scene, state machine, tileset and project files from older formats
 namespace Migration
 {
-	enum class FileType { Scene, StateMachine, Project };
+	enum class FileType { Scene, StateMachine, Project, Tileset };
 
 	// What an upgrade did
 	struct Report
@@ -38,6 +38,7 @@ namespace Migration
 		int stateMachineVersion = 1;
 		std::vector<Step> steps;	// scene steps first, each type's in version order
 		int projectVersion = 1;	// the .proj's own format, which has no steps
+		int tilesetVersion = 1;
 	};
 
 	const StepList& Steps();
@@ -82,7 +83,7 @@ namespace Migration
 		Always
 	};
 
-	// Upgrades and writes back every .scene and .statemachine file in the project, then, if none failed, sets the
+	// Upgrades and writes back every .scene, .statemachine and .tileset file in the project, then, if none failed, sets the
 	// .proj's EngineVersion to this engine's, which marks the project as upgraded by it
 	ProjectReport UpgradeProject(const std::filesystem::path& projectFile, const StepList& steps = Steps(), Sweep sweep = Sweep::WhenOlder);
 }

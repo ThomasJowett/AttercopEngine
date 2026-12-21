@@ -60,7 +60,7 @@ namespace TilemapCellTests
 	std::vector<uint8_t> Bytes(const std::string& text) { return std::vector<uint8_t>(text.begin(), text.end()); }
 
 	// Loads a tileset of two 16 x 16 tiles, with the repository's Orthogonal_Tile.png in a temporary project
-	bool LoadTileset(Tileset& tileset, const std::string& tiles)
+	bool LoadTileset(Tileset& tileset, const std::string& tiles, const std::string& rootAttributes = "")
 	{
 		const std::filesystem::path directory = std::filesystem::temp_directory_path() / "AttercopTilemapCellTests";
 		std::filesystem::remove_all(directory);
@@ -70,7 +70,7 @@ namespace TilemapCellTests
 
 		const std::filesystem::path previous = Application::GetOpenDocument();
 		Application::SetOpenDocument(directory / "Level.scene");
-		const bool loaded = tileset.Load("Test.tileset", Bytes(R"(<Tileset TileWidth="16" TileHeight="16"><Texture Filepath="Tiles.png"/>)" + tiles + "</Tileset>"));
+		const bool loaded = tileset.Load("Test.tileset", Bytes("<Tileset" + rootAttributes + R"( TileWidth="16" TileHeight="16"><Texture Filepath="Tiles.png"/>)" + tiles + "</Tileset>"));
 		if (!previous.empty())
 			Application::SetOpenDocument(previous);
 		std::filesystem::remove_all(directory);
@@ -233,6 +233,45 @@ namespace TilemapCellTests
 			CHECK(tileset.HasCollision());
 			CHECK(tileset.GetTile(1).GetCollisionShape() == Tile::CollisionShape::Rect);
 		}
+	}
+
+	TEST_CASE("Tileset files: a format 1 tileset loads with its shapes, and saves as format 2, which loads the same")
+	{
+		Tileset old;
+		REQUIRE(LoadTileset(old, R"(<Tile Id="0" Probability="0.5" Shape="1" OneWay="true"/>)"
+			R"(<Tile Id="1" Probability="1" Shape="2"><Vertex X="0" Y="1"/><Vertex X="1" Y="1"/><Vertex X="1" Y="0"/></Tile>)"));
+		CHECK(old.HasCollision());
+		CHECK(old.GetTile(0).GetCollisionShape() == Tile::CollisionShape::Rect);
+		CHECK(old.GetTile(0).IsOneWay());
+		CHECK(old.GetTile(0).GetProbability() == 0.5);
+		CHECK(old.GetTile(1).GetCollisionShape() == Tile::CollisionShape::Polygon);
+		CHECK(old.GetTile(1).GetVertices().size() == 3);
+
+		const std::string saved = old.SaveToText();
+		CHECK(saved.find(R"(<Tileset FormatVersion="2")") != std::string::npos);
+		CHECK(saved.find(R"(<Rect OneWay="true"/>)") != std::string::npos);
+		CHECK(saved.find("<Polygon>") != std::string::npos);
+		CHECK(saved.find("Shape=") == std::string::npos);
+
+		const size_t firstTile = saved.find("<Tile ");
+		REQUIRE(firstTile != std::string::npos);
+		Tileset current;
+		WarningCapture warnings;
+		REQUIRE(LoadTileset(current, saved.substr(firstTile, saved.find("</Tileset>") - firstTile), R"( FormatVersion="2")"));
+		CHECK(warnings.Text().empty());
+		CHECK(current.SaveToText() == saved);
+	}
+
+	TEST_CASE("Tileset files: one from a newer Attercop loads, but isn't saved over")
+	{
+		Tileset tileset;
+		REQUIRE(LoadTileset(tileset, R"(<Tile Id="1"><Rect/></Tile>)", R"( FormatVersion="3")"));
+		CHECK(tileset.IsNewerFormat());
+		CHECK(tileset.GetTile(1).GetCollisionShape() == Tile::CollisionShape::Rect);
+		CHECK_FALSE(tileset.SaveAs("Newer.tileset"));
+
+		Tileset copy(tileset);
+		CHECK(copy.IsNewerFormat());
 	}
 
 	TEST_CASE("A copied tileset's bitmasks point into its own tiles")
