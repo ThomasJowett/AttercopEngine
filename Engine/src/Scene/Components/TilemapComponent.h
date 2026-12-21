@@ -56,6 +56,7 @@ struct TilemapComponent
 
 	Ref<Tileset> tileset;
 	Colour tint{ 1.0f, 1.0f,1.0f,1.0f };
+	bool visible = true;
 
 	std::vector<std::vector<uint32_t>> tiles;
 	uint32_t tilesWide = 0;
@@ -83,7 +84,7 @@ struct TilemapComponent
 
 	TilemapComponent() = default;
 	TilemapComponent(const TilemapComponent& other)
-		: tileset(other.tileset), tint(other.tint), tiles(other.tiles),
+		: tileset(other.tileset), tint(other.tint), visible(other.visible), tiles(other.tiles),
 		  tilesWide(other.tilesWide), tilesHigh(other.tilesHigh),
 		  tileWidth(other.tileWidth), tileHeight(other.tileHeight),
 		  orientation(other.orientation), isTrigger(other.isTrigger), layer(other.layer), mask(other.mask),
@@ -98,6 +99,7 @@ struct TilemapComponent
 
 		tileset = other.tileset;
 		tint = other.tint;
+		visible = other.visible;
 		tiles = other.tiles;
 		tilesWide = other.tilesWide;
 		tilesHigh = other.tilesHigh;
@@ -117,7 +119,7 @@ struct TilemapComponent
 
 	// A move keeps rebuildState, which a copy nulls, so a moved tilemap still picks up its background rebuild
 	TilemapComponent(TilemapComponent&& other) noexcept
-		: tileset(std::move(other.tileset)), tint(other.tint), tiles(std::move(other.tiles)),
+		: tileset(std::move(other.tileset)), tint(other.tint), visible(other.visible), tiles(std::move(other.tiles)),
 		  tilesWide(other.tilesWide), tilesHigh(other.tilesHigh),
 		  tileWidth(other.tileWidth), tileHeight(other.tileHeight),
 		  orientation(other.orientation), isTrigger(other.isTrigger), layer(other.layer), mask(other.mask),
@@ -133,6 +135,7 @@ struct TilemapComponent
 
 		tileset = std::move(other.tileset);
 		tint = other.tint;
+		visible = other.visible;
 		tiles = std::move(other.tiles);
 		tilesWide = other.tilesWide;
 		tilesHigh = other.tilesHigh;

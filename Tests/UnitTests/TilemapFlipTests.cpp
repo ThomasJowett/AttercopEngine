@@ -104,28 +104,32 @@ namespace TilemapFlipTests
 		}
 	}
 
-	TEST_CASE("Tilemap flips: a scene keeps flipped cells, and an old scene loads unchanged")
+	TEST_CASE("Tilemap flips: a scene keeps flipped cells and Visible, and an old scene loads unchanged")
 	{
 		Scene scene("");
 		Entity entity = scene.CreateEntity("Map");
 		entity.AddComponent<TransformComponent>();
 		TilemapComponent& tilemap = entity.AddComponent<TilemapComponent>(Orientation::orthogonal, 4, 1);
 		tilemap.tiles = { { 1, 2 | s_H, 3 | s_V | s_D, 0 } };
+		tilemap.visible = false;
 
 		const std::string saved = SceneSerializer::SerializeEntity(entity);
 		CHECK(saved.find("1,2h,3vd,0") != std::string::npos);
+		CHECK(saved.find(R"(Visible="false")") != std::string::npos);
 
 		Scene loaded("");
 		const TilemapComponent& reloaded = SceneSerializer::DeserializeEntity(&loaded, saved).GetComponent<TilemapComponent>();
 		CHECK(reloaded.tiles == tilemap.tiles);
+		CHECK_FALSE(reloaded.visible);
 
-		// From before flips
+		// From before flips and Visible
 		const std::string old = R"(<Entity Name="Old" ID="77-78"><Tilemap TilesWide="3" TilesHigh="2" TileWidth="16" TileHeight="16" Orientation="Orthogonal">
 1,2,0,
 0,3,4
 </Tilemap></Entity>)";
 		const TilemapComponent& oldMap = SceneSerializer::DeserializeEntity(&loaded, old).GetComponent<TilemapComponent>();
 		CHECK(oldMap.tiles == std::vector<std::vector<uint32_t>>{ { 1, 2, 0 }, { 0, 3, 4 } });
+		CHECK(oldMap.visible);
 	}
 
 	TEST_CASE("Tilemap flips: diagonal first, then horizontal, then vertical, and Z turns them a quarter")

@@ -623,6 +623,7 @@ void TilemapComponent::Describe(Reflection::Builder<TilemapComponent>& c)
 	c.Field<&TilemapComponent::tileWidth>("TileWidth", "Width of a single tile, in pixels");
 	c.Field<&TilemapComponent::tileHeight>("TileHeight", "Height of a single tile, in pixels");
 	c.Field<&TilemapComponent::tint>("Tint", "Colour multiplied over every tile");
+	c.Field<&TilemapComponent::visible>("Visible", "Whether the tiles are drawn; a hidden tilemap still collides and finds paths");
 	c.Field<&TilemapComponent::orientation>("Orientation", "How tiles are laid out: orthogonal, isometric, staggered or hexagonal");
 	c.Field<&TilemapComponent::isTrigger>("IsTrigger", "Whether this tilemap's collision only reports overlaps instead of physically blocking");
 	c.Layer<&TilemapComponent::layer>("Layer", "The collision layer this tilemap is on");
