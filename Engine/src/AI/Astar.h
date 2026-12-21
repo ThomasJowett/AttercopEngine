@@ -45,6 +45,9 @@ namespace Astar
 		Hex
 	};
 
+	// A cell's 4 edge neighbours on square grids, or 6 on hex grids, in or out of bounds
+	std::vector<GridCoord> Neighbours(Topology topology, GridCoord cell);
+
 	// Cell (x, y) covers [origin + (x, y) * cellSize, origin + (x + 1, y + 1) * cellSize) on square grids
 	struct AstarGrid
 	{

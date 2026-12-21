@@ -501,7 +501,11 @@ void TilemapEditor::FloodFillTile(uint32_t x, uint32_t y, bool erase)
 
 		m_TilemapComp->tiles[currY][currX] = erase ? 0 : GetRandomSelectedTile();
 
-		auto addNeighbor = [&](int nx, int ny) {
+		// 4 neighbours, or 6 on hex maps
+		for (const Astar::GridCoord& neighbour : m_TilemapComp->GetCellNeighbours(Astar::GridCoord((int)currX, (int)currY)))
+		{
+			const int nx = neighbour.x;
+			const int ny = neighbour.y;
 			if (nx >= 0 && nx < (int)m_TilemapComp->tilesWide && ny >= 0 && ny < (int)m_TilemapComp->tilesHigh)
 			{
 				if (!visited[ny * m_TilemapComp->tilesWide + nx] && m_TilemapComp->tiles[ny][nx] == originalTileType)
@@ -510,12 +514,7 @@ void TilemapEditor::FloodFillTile(uint32_t x, uint32_t y, bool erase)
 					queue.push({ (uint32_t)nx, (uint32_t)ny });
 				}
 			}
-		};
-
-		addNeighbor((int)currX + 1, (int)currY);
-		addNeighbor((int)currX - 1, (int)currY);
-		addNeighbor((int)currX, (int)currY + 1);
-		addNeighbor((int)currX, (int)currY - 1);
+		}
 	}
 }
 
