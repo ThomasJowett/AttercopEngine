@@ -91,6 +91,7 @@ namespace ComponentFixture
 		tilemap.tileWidth = 16;
 		tilemap.tileHeight = 24;
 		tilemap.tint = Colour(0.75f, 0.5f, 0.25f, 1.0f);
+		tilemap.visible = false;
 		tilemap.orientation = TilemapComponent::Orientation::hexagonal;
 		tilemap.isTrigger = true;
 		tilemap.layer = 2;

@@ -13,7 +13,7 @@ Saved as a `<Tilemap>` element inside the entity's `<Entity>` element. Attribute
 
 ```xml
 <Tilemap Filepath="Tilesets/Dungeon.tileset" TilesWide="4" TilesHigh="3"
-         TileWidth="16" TileHeight="16" Orientation="Orthogonal" IsTrigger="false" Layer="Default" Mask="Everything">
+         TileWidth="16" TileHeight="16" Orientation="Orthogonal" Visible="true" IsTrigger="false" Layer="Default" Mask="Everything">
 1,2,2h,3,
 4,0,0,6,
 7,8v,8hvd,9
@@ -66,6 +66,11 @@ In the Tilemap Editor, **X** flips the brush horizontally, **Y** vertically, **Z
 quarter turn clockwise and **Shift+Z** anticlockwise. The buttons next to the brushes do the same,
 and show the brush's flips; click that button to clear them. A stamp of several tiles turns as a
 whole. Alt-clicking a cell picks up its tile and its flips.
+
+## Visible
+
+With `Visible` off the tilemap isn't drawn, but it still collides and finds paths: a hidden layer
+can hold a level's collision while other tilemaps show the art.
 
 ## Collision
 

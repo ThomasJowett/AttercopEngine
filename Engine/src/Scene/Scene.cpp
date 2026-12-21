@@ -619,7 +619,7 @@ void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection
 		if (tilemapComp.meshChanged)
 			tilemapComp.Rebuild();
 		tilemapComp.UpdateRebuild();
-		if (m_Registry.all_of<HiddenInHierarchyMarker>(entity))
+		if (m_Registry.all_of<HiddenInHierarchyMarker>(entity) || !tilemapComp.visible)
 			continue;
 		if (tilemapComp.tileset && tilemapComp.mesh)
 		{
