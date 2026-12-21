@@ -1,6 +1,7 @@
 #include "ImGuiTilemapEditor.h"
 
 #include "imgui/imgui.h"
+#include "imgui/imgui_internal.h"
 
 #include "IconsFontAwesome6.h"
 #include "Events/SceneEvent.h"
@@ -79,7 +80,12 @@ void TilemapEditor::OnImGuiRender()
 		windowSize.y = (float)texture->GetHeight() + 5.0f + ImGui::GetFrameHeight() + style.WindowPadding.y * 2.0f
 			+ ImGui::GetFrameHeightWithSpacing() * 2.0f + style.ItemSpacing.y;
 	}
-	ImGui::CentreNextWindowOnFirstUse(windowSize);
+	// Docked with the Hierarchy the first time, or centred if the Hierarchy isn't docked
+	const ImGuiWindow* hierarchy = ImGui::FindWindowByName(ICON_FA_SITEMAP " Hierarchy");
+	if (hierarchy && hierarchy->DockId != 0)
+		ImGui::SetNextWindowDockID(hierarchy->DockId, ImGuiCond_FirstUseEver);
+	else
+		ImGui::CentreNextWindowOnFirstUse(windowSize);
 	if (ImGui::Begin("Tilemap Editor", m_Show))
 	{
 		bool selected = false;
