@@ -1,0 +1,3 @@
+<Tileset FormatVersion="2" TileWidth="16" TileHeight="32">
+    <Texture Filepath="Sprites/Tiles/Flip_Tall_Tile.png" FilterMethod="1" WrapMethod="2"/>
+</Tileset>

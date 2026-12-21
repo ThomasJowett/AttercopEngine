@@ -43,7 +43,8 @@ bool ParseCsv(const std::string& data, TilemapComponent& tilemapComp)
 	{
 		for (size_t j = 0; j < tilemapComp.tilesWide; j++)
 		{
-			uint32_t index = (uint32_t)atoi(seperatedData[(i * (static_cast<size_t>(tilemapComp.tilesWide))) + j].c_str());
+			// Tiled's flip bits are the same as a cell's
+			uint32_t index = (uint32_t)std::strtoul(seperatedData[(i * (static_cast<size_t>(tilemapComp.tilesWide))) + j].c_str(), nullptr, 10);
 			tilemapComp.tiles[i][j] = index;
 		}
 	}
@@ -177,18 +178,19 @@ Entity LoadLayer(tinyxml2::XMLElement* pLayer)
 	{
 		for (size_t j = 0; j < width; j++)
 		{
-			if (tilemapComp.tiles[i][j] == 0)
+			const uint32_t tile = TilemapComponent::TileOf(tilemapComp.tiles[i][j]);
+			if (tile == 0)
 				continue;
 
 			// find tileset to use
 			uint32_t gid = 1;
 			for (auto&& [id, tileset] : s_Tilesets)
 			{
-				if (tilemapComp.tiles[i][j] > (id - 1) && (id - 1) >= gid)
+				if (tile > (id - 1) && (id - 1) >= gid)
 				{
 					gid = id;
 				}
-				if (id - 1 > tilemapComp.tiles[i][j])
+				if (id - 1 > tile)
 				{
 					break;
 				}

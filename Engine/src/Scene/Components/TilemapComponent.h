@@ -8,6 +8,8 @@
 #include "Physics/TileOutlines.h"
 
 #include <mutex>
+#include <string>
+#include <string_view>
 #include <vector>
 #include <cstdint>
 #include <utility>
@@ -44,6 +46,13 @@ struct TilemapComponent
 		staggered,
 		hexagonal
 	};
+
+	// A cell's value is its tile's index + 1 (0 for none), with Tiled's flip bits on top
+	static constexpr uint32_t s_FlipHorizontal = 0x80000000u;
+	static constexpr uint32_t s_FlipVertical = 0x40000000u;
+	// Swaps the image's x and y, before the other two flips
+	static constexpr uint32_t s_FlipDiagonal = 0x20000000u;
+	static constexpr uint32_t s_FlipBits = s_FlipHorizontal | s_FlipVertical | s_FlipDiagonal;
 
 	Ref<Tileset> tileset;
 	Colour tint{ 1.0f, 1.0f,1.0f,1.0f };
@@ -172,12 +181,29 @@ struct TilemapComponent
 	// A cell's corners in local space, anticlockwise
 	std::vector<Vector2f> GetCellOutline(Astar::GridCoord cell) const;
 
-	// A tile image's size in local space: its pixels / TileWidth
-	Vector2f GetTileImageSize() const;
+	// A tile image's size in local space: its pixels / TileWidth, width and height swapped by a diagonal flip
+	Vector2f GetTileImageSize(uint32_t flips = 0) const;
 	// Bottom-left of a cell's bounds, where its tile image's bottom-left is drawn; larger images overhang up and right
 	Vector2f GetTileImageOrigin(Astar::GridCoord cell) const;
-	// A point in a cell's tile image (0 to 1 across, y down from its top left) in local space
-	Vector2f TileImageToLocal(Astar::GridCoord cell, Vector2f point) const;
+	// A point in a cell's tile image (0 to 1 across, y down from its top left), shown with the flips, in local space
+	Vector2f TileImageToLocal(Astar::GridCoord cell, Vector2f point, uint32_t flips = 0) const;
+
+	// The tile index + 1 in a cell value, 0 for none
+	static uint32_t TileOf(uint32_t cell) { return cell & ~s_FlipBits; }
+	static uint32_t FlipsOf(uint32_t cell) { return cell & s_FlipBits; }
+	// The flips as letters: "h", "v" and "d", in that order
+	static std::string FlipsToText(uint32_t flips);
+	// Letters h, v and d in any order; false for any other character
+	static bool FlipsFromText(std::string_view text, uint32_t& flips);
+	// A cell value as saved: the number, then its flips' letters, e.g. "12hv"
+	static std::string CellToText(uint32_t cell);
+	// False if it isn't a number followed by flip letters
+	static bool CellFromText(std::string_view text, uint32_t& cell);
+	// Where a point in a tile image (0 to 1 across, y down) is shown once flipped, and back
+	static Vector2f FlipImagePoint(Vector2f point, uint32_t flips);
+	static Vector2f UnflipImagePoint(Vector2f point, uint32_t flips);
+	// The flips after turning the shown tile 90 degrees, as Tiled's Z and Shift+Z do
+	static uint32_t RotateFlips(uint32_t flips, bool clockwise);
 
 	bool SupportsPathfinding() const { return orientation != Orientation::staggered; }
 	// Call after changing the tiles, so pathfinding and collision are made again from them

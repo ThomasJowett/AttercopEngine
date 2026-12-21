@@ -41,14 +41,32 @@ public:
 	void Show();
 	void Hide();
 private:
+	// A selected tile placed relative to the stamp's top-left cell
+	struct StampCell
+	{
+		int column;
+		int row;
+		uint32_t cell;
+	};
+
 	void FloodFillTile(uint32_t x, uint32_t y, bool erase);
+	// A selected tile picked by probability, with the brush's flips; 0 with nothing selected
 	uint32_t GetRandomSelectedTile();
-	void ApplyStamp(uint32_t startX, uint32_t startY, size_t topRightSelectionX, size_t topRightSelectionY);
-	// The quad a cell's tile image is drawn on
-	Matrix4x4 GetTileTransform(int x, int y);
+	// The first selected tile with the brush's flips; 0 with nothing selected
+	uint32_t GetFirstSelectedTile() const;
+	// The selected tiles, laid out and turned by the brush's flips
+	std::vector<StampCell> GetStamp() const;
+	void ApplyStamp(int startX, int startY);
+	// X and Y flip the brush and Z turns it, as in Tiled
+	void HandleFlipKeys();
+	// The quad a cell's tile image is drawn on, flipped
+	Matrix4x4 GetTileTransform(int x, int y, uint32_t flips = 0);
+	void DrawTile(int x, int y, uint32_t cell);
 private:
 	bool* m_Show;
 	DrawMode m_DrawMode = DrawMode::Stamp;
+	// TilemapComponent's flip bits, applied to every tile painted
+	uint32_t m_BrushFlips = 0;
 
 	std::vector<std::vector<bool>> m_SelectedTiles;
 

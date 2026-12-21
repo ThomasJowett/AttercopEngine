@@ -130,6 +130,31 @@ void TilemapEditor::OnImGuiRender()
 		if (!selected)
 			ImGui::PopStyleColor();
 
+		// Flips ---------------------------------
+		ImGui::SameLine();
+		ImGui::TextDisabled("|");
+		ImGui::SameLine();
+		if (ImGui::Button(ICON_FA_ARROWS_LEFT_RIGHT))
+			m_BrushFlips ^= TilemapComponent::s_FlipHorizontal;
+		ImGui::Tooltip("Flip Horizontally (X)");
+		ImGui::SameLine();
+		if (ImGui::Button(ICON_FA_ARROWS_UP_DOWN))
+			m_BrushFlips ^= TilemapComponent::s_FlipVertical;
+		ImGui::Tooltip("Flip Vertically (Y)");
+		ImGui::SameLine();
+		if (ImGui::Button(ICON_FA_ROTATE_LEFT))
+			m_BrushFlips = TilemapComponent::RotateFlips(m_BrushFlips, false);
+		ImGui::Tooltip("Rotate Left (Shift+Z)");
+		ImGui::SameLine();
+		if (ImGui::Button(ICON_FA_ROTATE_RIGHT))
+			m_BrushFlips = TilemapComponent::RotateFlips(m_BrushFlips, true);
+		ImGui::Tooltip("Rotate Right (Z)");
+		ImGui::SameLine();
+		const std::string flips = TilemapComponent::FlipsToText(m_BrushFlips);
+		if (ImGui::Button(flips.empty() ? "Not flipped###Flips" : ("Flipped " + flips + "###Flips").c_str()))
+			m_BrushFlips = 0;
+		ImGui::Tooltip("h: horizontal, v: vertical, d: diagonal. Click to clear");
+
 		if (m_TilemapComp->tileset)
 		{
 			ImVec2 displaySize;
@@ -274,8 +299,7 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 	m_HoveredCoords[0] = hovered.x;
 	m_HoveredCoords[1] = hovered.y;
 
-	size_t topLeftSelectionX = std::numeric_limits<size_t>::max();
-	size_t topLeftSelectionY = std::numeric_limits<size_t>::max();
+	HandleFlipKeys();
 
 	if (IsHovered())
 	{
@@ -317,59 +341,33 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 		}
 		else if (HasSelection())
 		{
-			for (size_t y = 0; y < m_SelectedTiles.size(); y++)
+			if (m_DrawMode == TilemapEditor::DrawMode::Stamp)
 			{
-				for (size_t x = 0; x < (uint32_t)m_SelectedTiles[y].size(); x++)
+				for (const StampCell& stampCell : GetStamp())
 				{
-					if (m_SelectedTiles[y][x])
-					{
-						if (x < topLeftSelectionX)
-							topLeftSelectionX = x;
-						if (y < topLeftSelectionY)
-							topLeftSelectionY = y;
-					}
+					const int tileX = m_HoveredCoords[0] + stampCell.column;
+					const int tileY = m_HoveredCoords[1] + stampCell.row;
+					if (tileX < (int)m_TilemapComp->tilesWide && tileY < (int)m_TilemapComp->tilesHigh)
+						DrawTile(tileX, tileY, stampCell.cell);
 				}
 			}
+			else if (m_DrawMode == TilemapEditor::DrawMode::Rect && Input::IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+			{
+				int minX = std::min(m_RectStartCoords[0], m_HoveredCoords[0]);
+				int maxX = std::max(m_RectStartCoords[0], m_HoveredCoords[0]);
+				int minY = std::min(m_RectStartCoords[1], m_HoveredCoords[1]);
+				int maxY = std::max(m_RectStartCoords[1], m_HoveredCoords[1]);
 
-			if (m_TilemapComp->tileset) {
-				if (m_DrawMode == TilemapEditor::DrawMode::Stamp)
+				const uint32_t cell = GetFirstSelectedTile();
+				for (int y = minY; y <= maxY; y++)
 				{
-					for (size_t row = topLeftSelectionY; row < m_Rows; ++row) {
-						for (size_t col = topLeftSelectionX; col < m_Columns; ++col) {
-							if (m_SelectedTiles[row][col])
-							{
-								int tileX = m_HoveredCoords[0] + (int)(col - topLeftSelectionX);
-								int tileY = m_HoveredCoords[1] + (int)(row - topLeftSelectionY);
-								if (tileX < (int)m_TilemapComp->tilesWide && tileY < (int)m_TilemapComp->tilesHigh) {
-									tileTransform = GetTileTransform(tileX, tileY);
-									m_TilemapComp->tileset->SetCurrentTile((uint32_t)(row * m_Columns + col));
-									Renderer2D::DrawQuad(tileTransform, m_TilemapComp->tileset->GetSubTexture());
-								}
-							}
-						}
-					}
+					for (int x = minX; x <= maxX; x++)
+						DrawTile(x, y, cell);
 				}
-				else if (m_DrawMode == TilemapEditor::DrawMode::Rect && Input::IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
-				{
-					int minX = std::min(m_RectStartCoords[0], m_HoveredCoords[0]);
-					int maxX = std::max(m_RectStartCoords[0], m_HoveredCoords[0]);
-					int minY = std::min(m_RectStartCoords[1], m_HoveredCoords[1]);
-					int maxY = std::max(m_RectStartCoords[1], m_HoveredCoords[1]);
-
-					m_TilemapComp->tileset->SetCurrentTile((uint32_t)(topLeftSelectionY * m_SelectedTiles[topLeftSelectionY].size() + topLeftSelectionX));
-					for (int y = minY; y <= maxY; y++) {
-						for (int x = minX; x <= maxX; x++) {
-							tileTransform = GetTileTransform(x, y);
-							Renderer2D::DrawQuad(tileTransform, m_TilemapComp->tileset->GetSubTexture());
-						}
-					}
-				}
-				else
-				{
-					m_TilemapComp->tileset->SetCurrentTile((uint32_t)(topLeftSelectionY * m_SelectedTiles[topLeftSelectionY].size() + topLeftSelectionX));
-					tileTransform = GetTileTransform(m_HoveredCoords[0], m_HoveredCoords[1]);
-					Renderer2D::DrawQuad(tileTransform, m_TilemapComp->tileset->GetSubTexture());
-				}
+			}
+			else
+			{
+				DrawTile(m_HoveredCoords[0], m_HoveredCoords[1], GetFirstSelectedTile());
 			}
 		}
 
@@ -377,7 +375,9 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 		{
 			if (Input::IsKeyPressed(KEY_LEFT_ALT))
 			{
-				uint32_t pickedTile = m_TilemapComp->tiles[m_HoveredCoords[1]][m_HoveredCoords[0]];
+				// Picks up the cell's flips too
+				const uint32_t pickedCell = m_TilemapComp->tiles[m_HoveredCoords[1]][m_HoveredCoords[0]];
+				const uint32_t pickedTile = TilemapComponent::TileOf(pickedCell);
 
 				if (pickedTile > 0 && m_Columns > 0 && pickedTile <= m_Rows * m_Columns)
 				{
@@ -387,6 +387,7 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 						std::fill(row.begin(), row.end(), false);
 					}
 					m_SelectedTiles[div.quot][div.rem] = true;
+					m_BrushFlips = TilemapComponent::FlipsOf(pickedCell);
 				}
 			}
 			else if (Input::IsKeyPressed(KEY_LEFT_SHIFT))
@@ -411,7 +412,7 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 				switch (m_DrawMode)
 				{
 				case TilemapEditor::DrawMode::Stamp:
-					ApplyStamp(m_HoveredCoords[0], m_HoveredCoords[1], topLeftSelectionX, topLeftSelectionY);
+					ApplyStamp(m_HoveredCoords[0], m_HoveredCoords[1]);
 					break;
 				case TilemapEditor::DrawMode::Random:
 					m_TilemapComp->tiles[m_HoveredCoords[1]][m_HoveredCoords[0]] = GetRandomSelectedTile();
@@ -534,7 +535,7 @@ uint32_t TilemapEditor::GetRandomSelectedTile()
 		return 0;
 
 	if (selection.size() == 1)
-		return selection.at(0) + 1;
+		return (selection.at(0) + 1) | m_BrushFlips;
 
 	float totalProbabilites = 0.0f;
 
@@ -550,42 +551,127 @@ uint32_t TilemapEditor::GetRandomSelectedTile()
 		const Tile& tile = m_TilemapComp->tileset->GetTile(index);
 		cumulativeProbability += (float)tile.GetProbability();
 		if (randomValue <= cumulativeProbability) {
-			return index + 1;
+			return (index + 1) | m_BrushFlips;
 		}
 	}
 
 	return 0;
 }
 
-void TilemapEditor::ApplyStamp(uint32_t startX, uint32_t startY, size_t topRightSelectionX, size_t topRightSelectionY)
+uint32_t TilemapEditor::GetFirstSelectedTile() const
 {
-	for (size_t row = topRightSelectionY; row < m_Rows; ++row) {
-
-		for (size_t col = topRightSelectionX; col < m_Columns; ++col)
+	for (size_t i = 0; i < m_SelectedTiles.size(); i++)
+	{
+		for (size_t j = 0; j < m_SelectedTiles[i].size(); j++)
 		{
-			if (m_SelectedTiles[row][col])
-			{
-				size_t tileX = startX + (col - topRightSelectionX);
-				size_t tileY = startY + (row - topRightSelectionY);
-
-				if (tileX < m_TilemapComp->tilesWide &&
-					tileY < m_TilemapComp->tilesHigh)
-				{
-					m_TilemapComp->tiles[tileY][tileX] = (uint32_t)(row * m_Columns + col + 1);
-				}
-			}
+			if (m_SelectedTiles[i][j])
+				return (uint32_t)(i * m_SelectedTiles[i].size() + j + 1) | m_BrushFlips;
 		}
+	}
+	return 0;
+}
+
+std::vector<TilemapEditor::StampCell> TilemapEditor::GetStamp() const
+{
+	int minColumn = std::numeric_limits<int>::max();
+	int minRow = std::numeric_limits<int>::max();
+	int maxColumn = -1;
+	int maxRow = -1;
+	for (size_t row = 0; row < m_SelectedTiles.size(); ++row)
+	{
+		for (size_t column = 0; column < m_SelectedTiles[row].size(); ++column)
+		{
+			if (!m_SelectedTiles[row][column])
+				continue;
+			minColumn = std::min(minColumn, (int)column);
+			minRow = std::min(minRow, (int)row);
+			maxColumn = std::max(maxColumn, (int)column);
+			maxRow = std::max(maxRow, (int)row);
+		}
+	}
+
+	std::vector<StampCell> stamp;
+	if (maxColumn < 0)
+		return stamp;
+
+	// The layout turns with the tiles: diagonal first, then horizontal, then vertical
+	const bool diagonal = m_BrushFlips & TilemapComponent::s_FlipDiagonal;
+	const int width = diagonal ? maxRow - minRow + 1 : maxColumn - minColumn + 1;
+	const int height = diagonal ? maxColumn - minColumn + 1 : maxRow - minRow + 1;
+	for (int row = minRow; row <= maxRow; ++row)
+	{
+		for (int column = minColumn; column <= maxColumn; ++column)
+		{
+			if (!m_SelectedTiles[row][column])
+				continue;
+			int x = column - minColumn;
+			int y = row - minRow;
+			if (diagonal)
+				std::swap(x, y);
+			if (m_BrushFlips & TilemapComponent::s_FlipHorizontal)
+				x = width - 1 - x;
+			if (m_BrushFlips & TilemapComponent::s_FlipVertical)
+				y = height - 1 - y;
+			stamp.push_back({ x, y, (uint32_t)(row * (int)m_Columns + column + 1) | m_BrushFlips });
+		}
+	}
+	return stamp;
+}
+
+void TilemapEditor::HandleFlipKeys()
+{
+	const ImGuiIO& io = ImGui::GetIO();
+	if (io.WantTextInput || io.KeyCtrl || io.KeySuper || io.KeyAlt)
+		return;
+
+	if (ImGui::IsKeyPressed(ImGuiKey_X, false))
+		m_BrushFlips ^= TilemapComponent::s_FlipHorizontal;
+	if (ImGui::IsKeyPressed(ImGuiKey_Y, false))
+		m_BrushFlips ^= TilemapComponent::s_FlipVertical;
+	if (ImGui::IsKeyPressed(ImGuiKey_Z, false))
+		m_BrushFlips = TilemapComponent::RotateFlips(m_BrushFlips, !io.KeyShift);
+}
+
+void TilemapEditor::ApplyStamp(int startX, int startY)
+{
+	for (const StampCell& stampCell : GetStamp())
+	{
+		const int tileX = startX + stampCell.column;
+		const int tileY = startY + stampCell.row;
+		if (tileX >= 0 && tileY >= 0 && tileX < (int)m_TilemapComp->tilesWide && tileY < (int)m_TilemapComp->tilesHigh)
+			m_TilemapComp->tiles[tileY][tileX] = stampCell.cell;
 	}
 }
 
-Matrix4x4 TilemapEditor::GetTileTransform(int x, int y)
+Matrix4x4 TilemapEditor::GetTileTransform(int x, int y, uint32_t flips)
 {
 	// The tile image's quad, a little in front of the map
-	const Vector2f size = m_TilemapComp->GetTileImageSize();
+	const Vector2f size = m_TilemapComp->GetTileImageSize(flips);
 	const Vector2f origin = m_TilemapComp->GetTileImageOrigin(Astar::GridCoord(x, y));
+
+	// Where the flips show the unit quad's x and y axes, which are y up
+	const Vector2f centre(0.5f, 0.5f);
+	const Vector2f right = TilemapComponent::FlipImagePoint(Vector2f(1.0f, 0.5f), flips) - centre;
+	const Vector2f up = TilemapComponent::FlipImagePoint(Vector2f(0.5f, 0.0f), flips) - centre;
+	const Matrix4x4 flip(
+		right.x * 2.0f, up.x * 2.0f, 0.0f, 0.0f,
+		-right.y * 2.0f, -up.y * 2.0f, 0.0f, 0.0f,
+		0.0f, 0.0f, 1.0f, 0.0f,
+		0.0f, 0.0f, 0.0f, 1.0f);
+
 	return m_TransformComp->GetWorldMatrix()
 		* Matrix4x4::Translate(Vector3f(origin.x + size.x * 0.5f, origin.y + size.y * 0.5f, 0.01f))
-		* Matrix4x4::Scale(Vector3f(size.x, size.y, 1.0f));
+		* Matrix4x4::Scale(Vector3f(size.x, size.y, 1.0f))
+		* flip;
+}
+
+void TilemapEditor::DrawTile(int x, int y, uint32_t cell)
+{
+	const uint32_t tile = TilemapComponent::TileOf(cell);
+	if (tile == 0 || tile > m_TilemapComp->tileset->GetNumberOfTiles())
+		return;
+	m_TilemapComp->tileset->SetCurrentTile(tile - 1);
+	Renderer2D::DrawQuad(GetTileTransform(x, y, TilemapComponent::FlipsOf(cell)), m_TilemapComp->tileset->GetSubTexture());
 }
 
 void TilemapEditor::SetTilemapEntity(Entity tilemapEntity)

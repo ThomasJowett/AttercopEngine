@@ -1,5 +1,6 @@
 #include "vendor/doctest.h"
 #include "ComponentFixture.h"
+#include "TestHelpers.h"
 
 #include "Reflection/Reflection.h"
 #include "Scripting/Lua/LuaManager.h"
@@ -324,6 +325,28 @@ TEST_CASE("Lua can't add a component beside one it excludes")
 		CHECK(std::string(failure.what()).find("Child has a TransformComponent, which can't be on the same entity as a WidgetComponent") != std::string::npos);
 	}
 	CHECK_FALSE(lua.root.GetChild().HasComponent<WidgetComponent>());
+}
+
+TEST_CASE("Lua reads and sets a tile's flips apart from its index")
+{
+	LuaFixture lua;
+	TilemapComponent& tilemap = lua.root.GetComponent<TilemapComponent>();
+	tilemap.tiles[0][0] = 3 | TilemapComponent::s_FlipHorizontal | TilemapComponent::s_FlipDiagonal;
+
+	REQUIRE(lua.Run("local tilemap = root:GetTilemapComponent() tile, flips, plain = tilemap:GetTile(0, 0), tilemap:GetTileFlips(0, 0), tilemap:GetTileFlips(1, 0)"));
+	CHECK(LuaManager::GetState()["tile"].get<uint32_t>() == 3);
+	CHECK(LuaManager::GetState()["flips"].get<std::string>() == "hd");
+	CHECK(LuaManager::GetState()["plain"].get<std::string>() == "");
+
+	REQUIRE(lua.Run("local tilemap = root:GetTilemapComponent() tilemap:SetTile(1, 0, 5, 'vh') tilemap:SetTile(2, 0, 6)"));
+	CHECK(tilemap.tiles[0][1] == (5 | TilemapComponent::s_FlipHorizontal | TilemapComponent::s_FlipVertical));
+	CHECK(tilemap.tiles[0][2] == 6);
+
+	// Letters that aren't flips leave the tile unflipped, with a warning
+	WarningCapture warnings;
+	REQUIRE(lua.Run("root:GetTilemapComponent():SetTile(0, 1, 4, 'hx')"));
+	CHECK(tilemap.tiles[1][0] == 4);
+	CHECK(warnings.Text().find("isn't flips") != std::string::npos);
 }
 
 TEST_CASE("Lua's SetTile and Resize ask for one mesh rebuild, made when the scene is next drawn")
