@@ -38,8 +38,9 @@ A prefab is a scene file too: spawn one from a script with
 !!! note "Upgrading a project"
     The `.proj` file records the version of Attercop that last upgraded the project, in its
     `EngineVersion` attribute; its own `FormatVersion` is the format of the `.proj` file itself.
-    When the Editor opens a project last upgraded by an older version, it upgrades every scene and
-    state machine in the project and writes them back, listing each file it changed in the Console.
+    When the Editor opens a project last upgraded by an older version, it upgrades every scene,
+    state machine and tileset in the project and writes them back, listing each file it changed in
+    the Console.
     A file that can't be upgraded is left as it was and listed in the Error List, and the project
     is upgraded again the next time it opens. A project opened read-only in the web Editor is
     upgraded in memory, and downloading it keeps the upgraded files.

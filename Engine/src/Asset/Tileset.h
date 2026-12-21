@@ -98,10 +98,13 @@ public:
 
 	size_t GetNumberOfTiles() { return m_Tiles.size(); }
 
+	// Saved by a newer Attercop, so it isn't saved over
+	bool IsNewerFormat() const { return m_NewerFormat; }
+
 private:
 	uint32_t CoordsToIndex(uint32_t x, uint32_t y) const;
 	void CopyBitmasks(const Tileset& other);
-	bool LoadXML(tinyxml2::XMLDocument* doc);
+	bool LoadXML(tinyxml2::XMLDocument* doc, const std::filesystem::path& filepath);
 	void SaveXML(tinyxml2::XMLDocument& doc) const;
 	Ref<SubTexture2D> m_Texture;
 	Texture::FilterMethod m_FilterMethod = Texture::FilterMethod::Nearest;
@@ -111,4 +114,5 @@ private:
 	std::vector<std::set<Tile*>> m_BitmaskMap;
 
 	bool m_HasCollision = false;
+	bool m_NewerFormat = false;
 };
