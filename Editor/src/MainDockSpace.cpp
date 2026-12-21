@@ -627,7 +627,7 @@ void MainDockSpace::ShowDefaultWindows()
 	m_ShowHistory = false;
 }
 
-// Floating windows aren't docked here, they centre themselves with ImGui::CentreNextWindowOnFirstUse
+// Other floating windows aren't docked here, they centre themselves with ImGui::CentreNextWindowOnFirstUse
 void MainDockSpace::BuildDefaultLayout(ImGuiID dockspaceId)
 {
 	ImGui::DockBuilderRemoveNode(dockspaceId);
@@ -642,6 +642,7 @@ void MainDockSpace::BuildDefaultLayout(ImGuiID dockspaceId)
 
 	ImGui::DockBuilderDockWindow(ViewportPanel::s_WindowId, centre);
 	ImGui::DockBuilderDockWindow(ICON_FA_SITEMAP" Hierarchy", left);
+	ImGui::DockBuilderDockWindow("Tilemap Editor", left);
 	ImGui::DockBuilderDockWindow(ICON_FA_SCREWDRIVER_WRENCH" Properties", right);
 	ImGui::DockBuilderDockWindow(ICON_FA_FOLDER_OPEN " Content Explorer", bottomRight);
 	ImGui::DockBuilderDockWindow(ICON_FA_TERMINAL" Console", bottom);

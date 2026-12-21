@@ -841,7 +841,14 @@ void ViewportPanel::OnImGuiRender()
 				ImGui::Image(m_CameraPreview->GetColourAttachment(), ImVec2((float)m_CameraPreview->GetSpecification().width, (float)m_CameraPreview->GetSpecification().height));
 			}
 
-			DrawGizmo(gizmoScene, cameraViewMat, cameraProjectionMat);
+			// No gizmo while the Tilemap Editor paints the selected tilemap, so clicks on its tiles paint
+			if (m_TilemapEditor->IsShown() && selectedEntity && selectedEntity.HasComponent<TilemapComponent>())
+			{
+				m_GizmoInteraction = 0;
+				EndGizmoDrags();
+			}
+			else
+				DrawGizmo(gizmoScene, cameraViewMat, cameraProjectionMat);
 
 			m_WidgetHandleActive = false;
 			// Widget handles edit one widget, so only with exactly one selected
