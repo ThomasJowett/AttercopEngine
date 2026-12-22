@@ -1,0 +1,39 @@
+<Scene FormatVersion="2">
+    <Gravity X="0" Y="-9.8"/>
+    <Entity Name="Camera" ID="7900-7901">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Camera Primary="true" FixedAspectRatio="false" Projection="Orthographic" OrthoSize="18" OrthoNear="-10" OrthoFar="10" PerspectiveNear="0.0099999998" PerspectiveFar="1000" Fov="45"/>
+    </Entity>
+    <Entity Name="Animated" ID="7902-7903">
+        <Transform>
+            <Position X="-11.2" Y="3" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="3.2" Y="3.2" Z="1"/>
+        </Transform>
+        <Tilemap Filepath="Tilesets/Animated.tileset" TilesWide="7" TilesHigh="1" TileWidth="16" TileHeight="16" Orientation="Orthogonal" Visible="true" IsTrigger="false">
+1,0,1hd,0,1v,0,4
+<Tint R="1" G="1" B="1" A="1"/></Tilemap>
+    </Entity>
+    <Entity Name="Frame" ID="7904-7905">
+        <Transform>
+            <Position X="-11.2" Y="-3" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="3.2" Y="3.2" Z="1"/>
+        </Transform>
+        <Tilemap Filepath="Tilesets/Animated.tileset" TilesWide="7" TilesHigh="1" TileWidth="16" TileHeight="16" Orientation="Orthogonal" Visible="true" IsTrigger="false">
+3,0,3hd,0,3v,0,4
+<Tint R="1" G="1" B="1" A="1"/></Tilemap>
+    </Entity>
+    <Entity Name="AnimatedTiles" ID="7906-7907">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <LuaScript Filepath="Scripts/Screenshot.lua"/>
+    </Entity>
+</Scene>
