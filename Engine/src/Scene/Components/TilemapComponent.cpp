@@ -275,6 +275,7 @@ void TilemapComponent::Rebuild()
 	if (!tileset || !tileset->GetSubTexture())
 	{
 		mesh.reset();
+		animation.reset();
 		return;
 	}
 
@@ -300,6 +301,8 @@ void TilemapComponent::Rebuild()
 
 	size_t maxTileIndex = tileset->GetNumberOfTiles();
 	std::vector<std::array<Vector2f, 4>> tileCoords(maxTileIndex);
+	// Each tile's frames, empty for tiles that don't animate
+	std::vector<std::vector<Tile::Frame>> tileFrames(maxTileIndex);
 	for (size_t i = 0; i < maxTileIndex; i++)
 	{
 		tileset->SetCurrentTile(static_cast<uint32_t>(i));
@@ -308,6 +311,7 @@ void TilemapComponent::Rebuild()
 		{
 			tileCoords[i][v] = texCoords[v];
 		}
+		tileFrames[i] = tileset->GetTile(static_cast<uint32_t>(i)).GetFrames();
 	}
 
 	Ref<Texture2D> tilesetTex = tileset->GetSubTexture()->GetTexture();
@@ -315,10 +319,13 @@ void TilemapComponent::Rebuild()
 	std::weak_ptr<RebuildState> weakState = rebuildState;
 
 	auto rebuildJob = [
-		weakState, rid, tilesCopy, tw, th, layout, col, maxTileIndex, tileCoords, tilesetTex
+		weakState, rid, tilesCopy, tw, th, layout, col, maxTileIndex, tileCoords, tileFrames, tilesetTex
 	]() {
 		std::vector<Vertex> verticesList;
 		std::vector<uint32_t> indicesList;
+		TileAnimation animated;
+		// Each tile's place in animated.tiles, once one of its cells is drawn
+		std::vector<int32_t> animatedSlot(maxTileIndex, -1);
 
 		// The texture's corners, bottom-left first and anticlockwise
 		const Vector2f positions[4] = {
@@ -340,6 +347,20 @@ void TilemapComponent::Rebuild()
 				const auto& texCoords = tileCoords[tile - 1];
 				const Vector2f origin = CellOrigin(layout, (int)column, (int)row);
 				const Vector2f size = FlippedImageSize(layout, flips);
+
+				AnimatedQuad* animatedQuad = nullptr;
+				if (!tileFrames[tile - 1].empty())
+				{
+					int32_t& slot = animatedSlot[tile - 1];
+					if (slot < 0)
+					{
+						slot = (int32_t)animated.tiles.size();
+						animated.tiles.push_back({ tile - 1, tileFrames[tile - 1], {} });
+					}
+					animatedQuad = &animated.tiles[(size_t)slot].quads.emplace_back();
+					animatedQuad->firstVertex = (uint32_t)verticesList.size();
+				}
+
 				for (size_t v = 0; v < 4; v++)
 				{
 					// The image corner shown at this one, y down
@@ -352,6 +373,8 @@ void TilemapComponent::Rebuild()
 					vertex.tangent.x = 1.0f;
 					vertex.texcoord = texCoords[corner];
 					verticesList.push_back(vertex);
+					if (animatedQuad)
+						animatedQuad->corners[v] = (uint8_t)corner;
 				}
 			};
 
@@ -402,6 +425,8 @@ void TilemapComponent::Rebuild()
 				state->result.indices = std::move(indicesList);
 				state->result.texture = tilesetTex;
 				state->result.tint = col;
+				state->result.animation = std::move(animated);
+				state->result.animation.tileCoords = tileCoords;
 				state->result.rebuildId = rid;
 				state->hasResult = true;
 			}
@@ -425,6 +450,7 @@ void TilemapComponent::UpdateRebuild()
 	std::vector<uint32_t> indices;
 	Ref<Texture2D> texture;
 	Colour tintColor;
+	Ref<TileAnimation> animated;
 	bool hasNewResult = false;
 
 	{
@@ -435,6 +461,7 @@ void TilemapComponent::UpdateRebuild()
 			indices = std::move(rebuildState->result.indices);
 			texture = std::move(rebuildState->result.texture);
 			tintColor = rebuildState->result.tint;
+			animated = CreateRef<TileAnimation>(std::move(rebuildState->result.animation));
 			rebuildState->hasResult = false;
 			hasNewResult = true;
 		}
@@ -445,8 +472,25 @@ void TilemapComponent::UpdateRebuild()
 		if (vertices.empty())
 		{
 			mesh.reset();
+			animation.reset();
 			return;
 		}
+
+		// Once animating, a new mesh starts on the frames shown now, not the tiles themselves
+		if (animationTime > 0.0)
+		{
+			for (AnimatedTile& animatedTile : animated->tiles)
+			{
+				animatedTile.shownFrame = Tile::GetFrameAt(animatedTile.frames, animationTime);
+				const uint32_t frameTile = animatedTile.frames[animatedTile.shownFrame].tile;
+				if (frameTile >= animated->tileCoords.size())
+					continue;
+				for (const AnimatedQuad& quad : animatedTile.quads)
+					for (size_t v = 0; v < 4; v++)
+						vertices[quad.firstVertex + v].texcoord = animated->tileCoords[frameTile][quad.corners[v]];
+			}
+		}
+		animation = animated;
 
 		Ref<Material> material = CreateRef<Material>("Standard", tintColor);
 		material->AddTexture(texture, 0);
@@ -455,6 +499,55 @@ void TilemapComponent::UpdateRebuild()
 
 		mesh = CreateRef<Mesh>(GeometryGenerator::FlattenVertices(vertices), indices, material, s_StaticMeshLayout);
 	}
+}
+
+size_t TilemapComponent::Animate(float deltaTime)
+{
+	if (!visible || !mesh)
+		return 0;
+
+	// A copy shares its original's mesh: build its own before writing to it, animating nothing until it's made
+	if (!animation)
+	{
+		animation = CreateRef<TileAnimation>();
+		meshChanged = true;
+		return 0;
+	}
+	if (animation->tiles.empty())
+		return 0;
+
+	animationTime += (double)deltaTime;
+
+	// The UVs are a vertex's last two floats
+	const uint32_t floatsPerVertex = mesh->GetVertexLayout().GetStride() / (uint32_t)sizeof(float);
+	std::vector<float>& vertexData = mesh->GetVertexList();
+	size_t written = 0;
+	for (AnimatedTile& animatedTile : animation->tiles)
+	{
+		const size_t frame = Tile::GetFrameAt(animatedTile.frames, animationTime);
+		if (frame == animatedTile.shownFrame)
+			continue;
+		animatedTile.shownFrame = frame;
+
+		const uint32_t frameTile = animatedTile.frames[frame].tile;
+		if (frameTile >= animation->tileCoords.size())
+			continue;
+		const std::array<Vector2f, 4>& coords = animation->tileCoords[frameTile];
+		for (const AnimatedQuad& quad : animatedTile.quads)
+		{
+			for (uint32_t v = 0; v < 4; v++)
+			{
+				const size_t uv = (size_t)(quad.firstVertex + v + 1) * floatsPerVertex - 2;
+				if (uv + 1 >= vertexData.size())
+					break;
+				vertexData[uv] = coords[quad.corners[v]].x;
+				vertexData[uv + 1] = coords[quad.corners[v]].y;
+			}
+			mesh->UpdateVertices(quad.firstVertex, 4);
+			++written;
+		}
+	}
+	return written;
 }
 
 const Astar::AstarGrid& TilemapComponent::GetPathfindingGrid()

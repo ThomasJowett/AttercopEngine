@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Asset/Tileset.h"
 #include "Core/Colour.h"
 #include "Renderer/Mesh.h"
 #include "AI/Astar.h"
@@ -7,6 +8,9 @@
 #include "Physics/PhysicsHandle.h"
 #include "Physics/TileOutlines.h"
 
+#include <array>
+#include <cstddef>
+#include <limits>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -20,12 +24,38 @@
 class Texture2D;
 class Tileset;
 
+// A quad showing an animated tile: its first vertex, and the image corner each of its 4 vertices shows
+struct AnimatedQuad
+{
+	uint32_t firstVertex = 0;
+	std::array<uint8_t, 4> corners{};
+};
+
+// The quads of one animated tile, all showing the same frame
+struct AnimatedTile
+{
+	// The tile's index in the tileset
+	uint32_t tile = 0;
+	std::vector<Tile::Frame> frames;
+	std::vector<AnimatedQuad> quads;
+	// The frame the quads show; none until it first animates, when they show the tile itself
+	size_t shownFrame = std::numeric_limits<size_t>::max();
+};
+
+// A tilemap mesh's animated tiles, with every tile's texture corners to draw their frames from
+struct TileAnimation
+{
+	std::vector<AnimatedTile> tiles;
+	std::vector<std::array<Vector2f, 4>> tileCoords;
+};
+
 struct RebuildResult
 {
 	std::vector<Vertex> vertices;
 	std::vector<uint32_t> indices;
 	Ref<Texture2D> texture;
 	Colour tint;
+	TileAnimation animation;
 	uint32_t rebuildId = 0;
 };
 
@@ -82,13 +112,18 @@ struct TilemapComponent
 
 	Ref<RebuildState> rebuildState;
 
+	// The animated tiles of this tilemap's own mesh; a copy has none, so it builds its own mesh before animating
+	Ref<TileAnimation> animation;
+	// Seconds the tiles have animated for, one clock for the whole tilemap
+	double animationTime = 0.0;
+
 	TilemapComponent() = default;
 	TilemapComponent(const TilemapComponent& other)
 		: tileset(other.tileset), tint(other.tint), visible(other.visible), tiles(other.tiles),
 		  tilesWide(other.tilesWide), tilesHigh(other.tilesHigh),
 		  tileWidth(other.tileWidth), tileHeight(other.tileHeight),
 		  orientation(other.orientation), isTrigger(other.isTrigger), layer(other.layer), mask(other.mask),
-		  mesh(other.mesh), rebuildState(nullptr), m_PathfindingGrid(nullptr)
+		  mesh(other.mesh), rebuildState(nullptr), animation(nullptr), m_PathfindingGrid(nullptr)
 	{
 	}
 
@@ -112,6 +147,8 @@ struct TilemapComponent
 		mesh = other.mesh;
 		runtimeBody = PhysicsBodyHandle();
 		rebuildState = nullptr;
+		animation = nullptr;
+		animationTime = 0.0;
 		m_PathfindingGrid = nullptr;
 
 		return *this;
@@ -124,7 +161,7 @@ struct TilemapComponent
 		  tileWidth(other.tileWidth), tileHeight(other.tileHeight),
 		  orientation(other.orientation), isTrigger(other.isTrigger), layer(other.layer), mask(other.mask),
 		  mesh(std::move(other.mesh)), runtimeBody(std::move(other.runtimeBody)), rebuildState(std::move(other.rebuildState)),
-		  m_PathfindingGrid(std::move(other.m_PathfindingGrid))
+		  animation(std::move(other.animation)), animationTime(other.animationTime), m_PathfindingGrid(std::move(other.m_PathfindingGrid))
 	{
 	}
 
@@ -148,6 +185,8 @@ struct TilemapComponent
 		mesh = std::move(other.mesh);
 		runtimeBody = std::move(other.runtimeBody);
 		rebuildState = std::move(other.rebuildState);
+		animation = std::move(other.animation);
+		animationTime = other.animationTime;
 		m_PathfindingGrid = std::move(other.m_PathfindingGrid);
 
 		return *this;
@@ -165,6 +204,9 @@ struct TilemapComponent
 
 	void Rebuild();
 	void UpdateRebuild();
+	// Moves the clock on and shows each animated tile's frame, rewriting only the tiles whose frame changed;
+	// returns how many quads it rewrote
+	size_t Animate(float deltaTime);
 
 	// Built on first use from the tileset's collision shapes, with regions labelled; cleared whenever the tiles change
 	const Astar::AstarGrid& GetPathfindingGrid();

@@ -4,6 +4,7 @@
 #include "Logging/Instrumentor.h"
 #include "Scene/Components/AnimatedSpriteComponent.h"
 #include "Scene/Components/LuaScriptComponent.h"
+#include "Scene/Components/TilemapComponent.h"
 #include "Scene/Entity.h"
 #include "Scene/Scene.h"
 
@@ -32,6 +33,11 @@ void AnimationSystem::OnUpdate(float deltaTime)
 			std::vector<FiredAnimationEvent> events = animatedSpriteComp.Animate(deltaTime);
 			if (!events.empty())
 				pendingAnimationEvents.push_back({ entity, animatedSpriteComp.animation, std::move(events) });
+		});
+
+	registry.view<TilemapComponent>(entt::exclude<DestroyMarker>).each([deltaTime](auto& tilemapComp)
+		{
+			tilemapComp.Animate(deltaTime);
 		});
 
 	// Called after the view so scripts can add or remove components while handling them
