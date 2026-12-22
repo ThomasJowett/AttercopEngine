@@ -482,10 +482,10 @@ void TilesetView::OnImGuiRender()
 				draw_list->AddRect(topLeft, bottomRight, selectionColourOutline);
 
 				// The selected tile's frames, as the sprite sheet viewer shows an animation's cells
-				const uint32_t cellsWide = std::max(1u, m_LocalTileset->GetSubTexture()->GetCellsWide());
+				const uint32_t frameColumns = std::max(1u, m_LocalTileset->GetSubTexture()->GetCellsWide());
 				for (const Tile::Frame& frame : m_LocalTileset->GetTile(m_SelectedXCoord, m_SelectedYCoord).GetFrames())
 				{
-					const ImVec2 frameTopLeft((float)(frame.tile % cellsWide) * tileSizeZoomed.x + p.x, (float)(frame.tile / cellsWide) * tileSizeZoomed.y + p.y);
+					const ImVec2 frameTopLeft((float)(frame.tile % frameColumns) * tileSizeZoomed.x + p.x, (float)(frame.tile / frameColumns) * tileSizeZoomed.y + p.y);
 					draw_list->AddRect(frameTopLeft, ImVec2(frameTopLeft.x + tileSizeZoomed.x, frameTopLeft.y + tileSizeZoomed.y), selectionColourOutline, 0.0f, 0, 2.0f);
 				}
 
