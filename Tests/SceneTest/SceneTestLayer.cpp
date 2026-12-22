@@ -14,6 +14,8 @@
 #include "Scripting/Lua/LuaErrorEvent.h"
 #include "Events/Event.h"
 #include "Renderer/FrameBuffer.h"
+#include "Input/Input.h"
+#include "Input/KeyCodes.h"
 
 SceneTestLayer::SceneTestLayer(const SceneTestOptions& options)
 	:Layer("SceneTest"), m_Options(options)
@@ -46,8 +48,10 @@ void SceneTestLayer::OnUpdate(float deltaTime)
 	if (++m_Frames == m_Options.maxFrames)
 	{
 		CLIENT_INFO("SceneTest: reached the frame limit of {0}", m_Options.maxFrames);
-		Application::RequestQuit();
+		EndRun();
 	}
+	if (m_Options.keepOpen && Input::IsKeyPressed(KEY_ESCAPE))
+		Application::RequestQuit();
 
 	Scene* scene = SceneManager::CurrentScene();
 	if (!scene)
@@ -197,14 +201,26 @@ void SceneTestLayer::Pass(const std::string& message)
 {
 	CLIENT_INFO("RESULT: OK {0}", message);
 	m_Passed = true;
-	Application::RequestQuit();
+	EndRun();
 }
 
 void SceneTestLayer::Fail(const std::string& message)
 {
 	CLIENT_ERROR("RESULT: FAIL {0}", message);
 	m_Failed = true;
-	Application::RequestQuit();
+	EndRun();
+}
+
+void SceneTestLayer::EndRun()
+{
+	if (!m_Options.keepOpen)
+	{
+		Application::RequestQuit();
+		return;
+	}
+	if (!m_Ended)
+		CLIENT_INFO("SceneTest: the result is in; the scene plays on until Escape or the window is closed");
+	m_Ended = true;
 }
 
 SceneTestResult SceneTestLayer::GetResult() const
