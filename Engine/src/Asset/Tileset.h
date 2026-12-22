@@ -39,11 +39,29 @@ public:
 	// A Rect tile that bodies can pass up through and land on
 	bool IsOneWay() const { return m_OneWay; }
 	void SetOneWay(bool oneWay) { m_OneWay = oneWay; }
+
+	// One frame of a tile's animation: another tile of the tileset, shown for a time
+	struct Frame
+	{
+		uint32_t tile = 0;
+		float duration = 0.1f;
+
+		bool operator==(const Frame& other) const { return tile == other.tile && duration == other.duration; }
+	};
+
+	const std::vector<Frame>& GetFrames() const { return m_Frames; }
+	void SetFrames(const std::vector<Frame>& frames) { m_Frames = frames; }
+	bool IsAnimated() const { return !m_Frames.empty(); }
+	// All the frames' durations, in seconds
+	double GetAnimationLength() const;
+	// The frame shown at a time in seconds, looping; 0 if it isn't animated
+	size_t GetFrameAt(double time) const;
 private:
 	double m_Probability = 1.0;
 	CollisionShape m_CollisionShape = CollisionShape::None;
 	bool m_OneWay = false;
 	std::vector<Vector2f> m_Vertices;
+	std::vector<Frame> m_Frames;
 };
 
 class Tileset : public Asset
@@ -84,6 +102,7 @@ public:
 	void ResizeTiles() { m_Tiles.resize(m_Texture->GetNumberOfCells()); };
 
 	void SetTileProbability(size_t tile, double probability);
+	void SetTileFrames(size_t tile, const std::vector<Tile::Frame>& frames);
 	const Tile& GetTile(uint32_t index) { ASSERT(index < m_Tiles.size(), "Index out of range!"); return m_Tiles[index]; }
 	const Tile& GetTile(uint32_t x, uint32_t y) const { return m_Tiles[CoordsToIndex(x, y)]; }
 	Tile& GetTile(uint32_t x, uint32_t y) { return m_Tiles[CoordsToIndex(x, y)]; }

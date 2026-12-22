@@ -122,6 +122,13 @@ A `.tileset` file is XML, written by the tileset viewer.
             <Vertex X="1" Y="0"/>
         </Polygon>
     </Tile>
+    <Tile Id="3" Probability="1">
+        <Animation>
+            <Frame Tile="3" Duration="0.2"/>
+            <Frame Tile="4" Duration="0.2"/>
+            <Frame Tile="5" Duration="0.4"/>
+        </Animation>
+    </Tile>
 </Tileset>
 ```
 
@@ -131,5 +138,9 @@ A `.tileset` file is XML, written by the tileset viewer.
 - **`<Rect/>`** makes the tile solid across its cell. `OneWay="true"` makes it a platform.
 - **`<Polygon>`** makes the tile solid inside its `<Vertex>` points, which are 0 to 1 across the
   tile's image, y down from its top left.
+- **`<Animation>`** animates the tile while the game runs: each `<Frame>` shows the tile with the
+  `Id` in `Tile` for `Duration` seconds, then the next, looping. Every cell with the tile shows the
+  same frame. Frames only change what's drawn; the tile's own shape is its collision, and the
+  editor shows the tile itself.
 
 --8<-- "LuaAPI/_fragments/TilemapComponent.md"

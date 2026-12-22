@@ -246,6 +246,8 @@ namespace TilemapCellTests
 		CHECK(old.GetTile(0).GetProbability() == 0.5);
 		CHECK(old.GetTile(1).GetCollisionShape() == Tile::CollisionShape::Polygon);
 		CHECK(old.GetTile(1).GetVertices().size() == 3);
+		CHECK_FALSE(old.GetTile(0).IsAnimated());
+		CHECK_FALSE(old.GetTile(1).IsAnimated());
 
 		const std::string saved = old.SaveToText();
 		CHECK(saved.find(R"(<Tileset FormatVersion="2")") != std::string::npos);
@@ -272,6 +274,46 @@ namespace TilemapCellTests
 
 		Tileset copy(tileset);
 		CHECK(copy.IsNewerFormat());
+	}
+
+	TEST_CASE("Tileset files: a tile's animation frames are saved and load the same")
+	{
+		Tileset tileset;
+		REQUIRE(LoadTileset(tileset, R"(<Tile Id="0" Probability="1"><Rect/><Animation><Frame Tile="0" Duration="0.25"/><Frame Tile="1" Duration="0.5"/></Animation></Tile>)", R"( FormatVersion="2")"));
+		const Tile& tile = tileset.GetTile(0);
+		CHECK(tile.GetCollisionShape() == Tile::CollisionShape::Rect);
+		REQUIRE(tile.GetFrames().size() == 2);
+		CHECK(tile.GetFrames()[0] == Tile::Frame{ 0, 0.25f });
+		CHECK(tile.GetFrames()[1] == Tile::Frame{ 1, 0.5f });
+		CHECK_FALSE(tileset.GetTile(1).IsAnimated());
+
+		const std::string saved = tileset.SaveToText();
+		CHECK(saved.find(R"(<Animation>)") != std::string::npos);
+		CHECK(saved.find(R"(<Frame Tile="1" Duration="0.5"/>)") != std::string::npos);
+
+		// A tile with only an animation is saved too
+		tileset.SetTileFrames(1, { { 1, 0.1f } });
+		const std::string both = tileset.SaveToText();
+		const size_t firstTile = both.find("<Tile ");
+		REQUIRE(firstTile != std::string::npos);
+		Tileset reloaded;
+		WarningCapture warnings;
+		REQUIRE(LoadTileset(reloaded, both.substr(firstTile, both.find("</Tileset>") - firstTile), R"( FormatVersion="2")"));
+		CHECK(warnings.Text().empty());
+		CHECK(reloaded.GetTile(1).GetFrames() == std::vector<Tile::Frame>{ { 1, 0.1f } });
+		CHECK(reloaded.SaveToText() == both);
+	}
+
+	TEST_CASE("Tileset files: animation frames outside the tileset or without a time are skipped with a warning")
+	{
+		Tileset tileset;
+		WarningCapture warnings;
+		REQUIRE(LoadTileset(tileset, R"(<Tile Id="0"><Animation><Frame Tile="1" Duration="0.2"/><Frame Tile="9" Duration="0.2"/><Frame Tile="0" Duration="0"/><Frame Tile="0"/><Wait/></Animation></Tile>)", R"( FormatVersion="2")"));
+		CHECK(tileset.GetTile(0).GetFrames() == std::vector<Tile::Frame>{ { 1, 0.2f }, { 0, 0.1f } });
+		CHECK(warnings.Text().find("tile 9") != std::string::npos);
+		CHECK(warnings.Text().find("0 seconds") != std::string::npos);
+		CHECK(warnings.Text().find("<Wait>") != std::string::npos);
+		CHECK(warnings.Text().find("unknown <Animation>") == std::string::npos);
 	}
 
 	TEST_CASE("A copied tileset's bitmasks point into its own tiles")
