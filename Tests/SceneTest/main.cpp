@@ -118,6 +118,7 @@ int main(int argc, char* argv[])
 	input.AddOption("--expect-errors", "<count>", "Pass only with exactly this many logged errors (default 0)");
 	input.AddOption("--require-verdict", "", "Fail unless a script calls Test.Pass or Test.Fail");
 	input.AddOption("--display", "", "Show a window instead of running headless");
+	input.AddOption("--keep-open", "", "With --display: keep playing once the result is in, until Escape or the window is closed");
 	input.AddOption("--api", "<opengl|webgpu>", "Render test: render with this API");
 	input.AddOption("--size", "<width>x<height>", "Render test: the image size (default 320x180)");
 	input.AddOption("--golden", "<folder>", "Render test: compare against the images in this folder");
@@ -172,7 +173,8 @@ int main(int argc, char* argv[])
 	std::string timeout = option("--timeout");
 	std::string expectErrors = option("--expect-errors");
 	options.requireVerdict = input.CmdOptionExists("--require-verdict");
-	options.display = input.CmdOptionExists("--display");
+	options.keepOpen = input.CmdOptionExists("--keep-open");
+	options.display = input.CmdOptionExists("--display") || options.keepOpen;
 	options.updateGoldens = input.CmdOptionExists("--update-goldens");
 	options.strict = input.CmdOptionExists("--strict");
 	std::string api = option("--api");
@@ -213,7 +215,8 @@ int main(int argc, char* argv[])
 		options.maxFrames = std::stoull(frames);
 	if (!expectErrors.empty())
 		options.expectedErrors = std::stoi(expectErrors);
-	double timeoutSeconds = timeout.empty() ? 60.0 : std::stod(timeout);
+	// Kept open, the run lasts as long as it's watched
+	double timeoutSeconds = timeout.empty() ? (options.keepOpen ? 1e9 : 60.0) : std::stod(timeout);
 
 	std::vector<std::string> appArgs = { argv[0] };
 	if (options.IsRenderMode())

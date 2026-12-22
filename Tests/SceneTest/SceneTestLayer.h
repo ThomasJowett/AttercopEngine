@@ -33,6 +33,8 @@ struct SceneTestOptions
 	int expectedErrors = 0;
 	bool requireVerdict = false;
 	bool display = false;
+	// The scene plays on after the result is in, until Escape or the window is closed
+	bool keepOpen = false;
 
 	// Render mode, set by --api: draws each frame into an offscreen target for Test.Screenshot
 	std::string api;
@@ -72,6 +74,8 @@ private:
 	void Fail(const std::string& message);
 	void Screenshot(const std::string& name, const ImageDiffLimits& limits);
 	void CaptureScreenshots();
+	// Quits, or with keepOpen says the result is in and plays on
+	void EndRun();
 
 	SceneTestOptions m_Options;
 	uint64_t m_Frames = 0;
@@ -80,6 +84,7 @@ private:
 	bool m_SceneLoaded = false;
 	bool m_Passed = false;
 	bool m_Failed = false;
+	bool m_Ended = false;
 
 	struct PendingScreenshot
 	{
