@@ -192,14 +192,13 @@ void SpriteSheetView::OnImGuiRender()
 
 			if (ImGui::TreeNodeEx("Animations", ImGuiTreeNodeFlags_DefaultOpen))
 			{
-				if (ImGui::Button(ICON_FA_PLUS"## Add animation"))
+				if (ImGui::Button(ICON_FA_PLUS " Add Animation"))
 				{
 					m_LocalSpriteSheet->AddAnimation("New Animation", 0, 3, 0.1f);
 					GetListOfAnimations();
 					m_PreviewSprite.animation = "New Animation";
 					m_History.Changed();
 				}
-				ImGui::Tooltip("Add animation");
 
 				if (ImGui::BeginTable("Animations", 6, table_flags | ImGuiTableFlags_Sortable | ImGuiTableFlags_SortMulti))
 				{

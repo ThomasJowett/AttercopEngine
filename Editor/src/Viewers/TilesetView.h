@@ -9,6 +9,7 @@
 #include <string>
 #include <cstdint>
 
+class Tile;
 class Tileset;
 
 class TilesetView :
@@ -37,6 +38,10 @@ private:
 	// Commits the open edit once no item is active and no point is dragged
 	void CloseEdit(bool force = false);
 	void ApplyState(const std::string& state);
+	// The selected tile's frames: a preview, and each frame's tile and time
+	void DrawAnimation(Tile& tile);
+	// Sets the frame being picked to a tile, or adds one
+	void PickFrameTile(uint32_t tileIndex);
 
 	bool* m_Show;
 
@@ -53,4 +58,6 @@ private:
 	bool m_SnapEnabled = true;
 	bool m_AddingPolygon = false;
 	int m_DraggedPoint = -1;
+	// The frame whose tile the next click on the tileset sets, or the frame count to add one; -1 when not picking
+	int m_PickingFrame = -1;
 };
