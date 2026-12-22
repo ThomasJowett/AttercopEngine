@@ -54,6 +54,52 @@ TEST_CASE("Generated meshes only index their own vertices")
 	CheckIndices(GeometryGenerator::CreateTorus(2.0f, 0.5f, 16), "torus");
 }
 
+TEST_CASE("Generated capsules only index their own vertices")
+{
+	CheckIndices(GeometryGenerator::CreateCapsule(0.5f, 2.0f, 32, 8), "default capsule");
+	CheckIndices(GeometryGenerator::CreateCapsule(0.5f, 1.0f, 3, 1), "smallest capsule");
+
+	// Two triangles per quad between rings, one at each pole
+	CHECK(GeometryGenerator::CreateCapsule(0.5f, 2.0f, 16, 4)->GetIndexList().size() == 6 * 16 * (2 * (4 + 1) - 2));
+}
+
+TEST_CASE("Capsule vertices lie on the capsule")
+{
+	const float radius = 0.75f, height = 4.0f;
+	Ref<Mesh> capsule = GeometryGenerator::CreateCapsule(radius, height, 12, 5);
+	const std::vector<float>& data = capsule->GetVertexList();
+	size_t stride = s_StaticMeshLayout.GetStride() / sizeof(float);
+	const float halfStraight = 0.5f * height - radius;
+	float lowest = 0.0f, highest = 0.0f;
+	for (size_t i = 0; i < data.size(); i += stride)
+	{
+		Vector3f position(data[i], data[i + 1], data[i + 2]);
+		Vector3f normal(data[i + 3], data[i + 4], data[i + 5]);
+		lowest = std::fmin(lowest, position.y);
+		highest = std::fmax(highest, position.y);
+
+		// Distance from the segment between the cap centres, along the outward normal
+		float centreY = std::fmax(-halfStraight, std::fmin(halfStraight, position.y));
+		Vector3f offset(position.x, position.y - centreY, position.z);
+		CHECK(offset.Magnitude() == doctest::Approx(radius));
+		CHECK(normal.Magnitude() == doctest::Approx(1.0f));
+		CHECK(Vector3f::Dot(offset, normal) == doctest::Approx(radius));
+	}
+	CHECK(lowest == doctest::Approx(-0.5f * height));
+	CHECK(highest == doctest::Approx(0.5f * height));
+}
+
+TEST_CASE("A capsule is never shorter than its two ends")
+{
+	Ref<Mesh> capsule = GeometryGenerator::CreateCapsule(1.0f, 0.5f, 8, 3);
+	const std::vector<float>& data = capsule->GetVertexList();
+	size_t stride = s_StaticMeshLayout.GetStride() / sizeof(float);
+	float highest = 0.0f;
+	for (size_t i = 0; i < data.size(); i += stride)
+		highest = std::fmax(highest, data[i + 1]);
+	CHECK(highest == doctest::Approx(1.0f));
+}
+
 TEST_CASE("Generated spheres only index their own vertices")
 {
 	CheckIndices(GeometryGenerator::CreateSphere(1.0f, 16, 32), "default sphere");

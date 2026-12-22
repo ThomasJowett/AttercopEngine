@@ -20,7 +20,8 @@ struct PrimitiveComponent
 		Plane,
 		Cylinder,
 		Cone,
-		Torus
+		Torus,
+		Capsule
 	};
 
 	Shape type = Shape::Cube;
@@ -56,6 +57,11 @@ struct PrimitiveComponent
 	float torusOuterRadius = 1.0f;
 	float torusInnerRadius = 0.4f;
 	uint32_t torusSliceCount = 32;
+
+	float capsuleRadius = 0.5f;
+	float capsuleHeight = 2.0f;
+	uint32_t capsuleSliceCount = 32;
+	uint32_t capsuleStackCount = 8;
 
 	PrimitiveComponent() = default;
 	PrimitiveComponent(Shape shape)
@@ -174,6 +180,18 @@ struct PrimitiveComponent
 		if (!material) material = Material::GetDefaultMaterial();
 	}
 
+	void SetCapsule(float radius, float height, uint32_t sliceCount, uint32_t stackCount)
+	{
+		capsuleRadius = radius;
+		capsuleHeight = height;
+		capsuleSliceCount = sliceCount;
+		capsuleStackCount = stackCount;
+		type = Shape::Capsule;
+		needsUpdating = false;
+		mesh = GeometryGenerator::CreateCapsule(radius, height, sliceCount, stackCount);
+		if (!material) material = Material::GetDefaultMaterial();
+	}
+
 	void SetType(Shape shape)
 	{
 		switch (shape)
@@ -195,6 +213,9 @@ struct PrimitiveComponent
 			return;
 		case PrimitiveComponent::Shape::Torus:
 			SetTorus(torusOuterRadius, torusInnerRadius, torusSliceCount);
+			return;
+		case PrimitiveComponent::Shape::Capsule:
+			SetCapsule(capsuleRadius, capsuleHeight, capsuleSliceCount, capsuleStackCount);
 			return;
 		}
 	}

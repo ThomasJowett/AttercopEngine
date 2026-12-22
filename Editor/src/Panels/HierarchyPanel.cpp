@@ -552,6 +552,13 @@ void HierarchyPanel::CreateMenu()
 			entity.AddComponent<PrimitiveComponent>(PrimitiveComponent::Shape::Torus);
 			AddCreated(entity);
 		}
+		if (ImGui::MenuItem("Capsule"))
+		{
+			Entity entity = SceneManager::CurrentScene()->CreateEntity("Capsule");
+			entity.AddComponent<TransformComponent>();
+			entity.AddComponent<PrimitiveComponent>(PrimitiveComponent::Shape::Capsule);
+			AddCreated(entity);
+		}
 		if (ImGui::MenuItem("Terrain", "", nullptr, false))
 		{
 			//TODO: Create terrain

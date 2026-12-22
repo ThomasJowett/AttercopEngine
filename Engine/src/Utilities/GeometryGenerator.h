@@ -23,6 +23,9 @@ Ref<Mesh> CreateFullScreenQuad();
 // Create a Cylinder mesh
 Ref<Mesh> CreateCylinder(float bottomRadius, float topRadius, float height, uint32_t sliceCount, uint32_t stackCount);
 
+// Create a Capsule mesh along Y; height includes both caps
+Ref<Mesh> CreateCapsule(float radius, float height, uint32_t sliceCount, uint32_t stackCount);
+
 // Create a Torus mesh
 Ref<Mesh> CreateTorus(float diameter, float thickness, uint32_t segments);
 

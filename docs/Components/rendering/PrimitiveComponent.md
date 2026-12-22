@@ -1,6 +1,6 @@
 # Primitive
 
-Draws a generated 3D shape: cube, sphere, plane, cylinder, cone or torus.
+Draws a generated 3D shape: cube, sphere, plane, cylinder, cone, torus or capsule.
 
 Only the settings for the chosen `Type` are saved, in a child element named after the shape.
 The element for that shape has to be there, otherwise the component isn't added when the scene
