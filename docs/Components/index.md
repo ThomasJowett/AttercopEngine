@@ -21,7 +21,7 @@ An entity is just an ID and a name. Everything else it does comes from the compo
 | [Animated Sprite](rendering/AnimatedSpriteComponent.md) | `<AnimatedSprite>` | Plays a named animation from a sprite sheet. |
 | [Circle Renderer](rendering/CircleRendererComponent.md) | `<CircleRenderer>` | Draws a filled circle or a ring, with no texture needed. |
 | [Static Mesh](rendering/StaticMeshComponent.md) | `<StaticMesh>` | Draws an imported 3D model. |
-| [Primitive](rendering/PrimitiveComponent.md) | `<Primitive>` | Draws a generated 3D shape: cube, sphere, plane, cylinder, cone or torus. |
+| [Primitive](rendering/PrimitiveComponent.md) | `<Primitive>` | Draws a generated 3D shape: cube, sphere, plane, cylinder, cone, torus or capsule. |
 | [Tilemap](rendering/TilemapComponent.md) | `<Tilemap>` | A grid of tiles drawn from a tileset, with optional collision. |
 | [Text](rendering/TextComponent.md) | `<Text>` | Draws a string, in the world or in in-game UI. |
 | [Directional Light](rendering/DirectionalLightComponent.md) | `<DirectionalLight>` | A light that shines along the entity's -Z from far away, like the sun. |

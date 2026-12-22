@@ -482,6 +482,79 @@ Ref<Mesh> GeometryGenerator::CreateCylinder(float bottomRadius, float topRadius,
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
+Ref<Mesh> GeometryGenerator::CreateCapsule(float radius, float height, uint32_t sliceCount, uint32_t stackCount)
+{
+	PROFILE_FUNCTION();
+
+	if (sliceCount < 3)
+		sliceCount = 3;
+	if (stackCount < 1)
+		stackCount = 1;
+	if (radius < 0.0f)
+		radius = 0.0f;
+	if (height < 2.0f * radius)
+		height = 2.0f * radius;
+
+	const float halfStraight = 0.5f * height - radius;
+	const float phiStep = 0.5f * (float)PI / stackCount;
+	const float thetaStep = 2.0f * (float)PI / sliceCount;
+	const float profileLength = (float)PI * radius + 2.0f * halfStraight;
+
+	// Rings from the top pole down: the top cap's rings, then the bottom cap's, the straight part between them
+	const uint32_t ringCount = 2 * (stackCount + 1);
+	std::vector<Vertex> vertices;
+	vertices.reserve(ringCount * (sliceCount + 1));
+	for (uint32_t ring = 0; ring < ringCount; ring++)
+	{
+		const bool top = ring <= stackCount;
+		const float phi = top ? ring * phiStep : (ring - 1) * phiStep;
+		const float centreY = top ? halfStraight : -halfStraight;
+		const float distance = radius * phi + (top ? 0.0f : 2.0f * halfStraight);
+
+		for (uint32_t j = 0; j <= sliceCount; j++)
+		{
+			const float theta = j * thetaStep;
+			const Vector3f normal(sinf(phi) * cosf(theta), cosf(phi), sinf(phi) * sinf(theta));
+
+			Vertex vertex;
+			vertex.position = Vector3f(radius * normal.x, centreY + radius * normal.y, radius * normal.z);
+			vertex.normal = normal;
+			vertex.tangent = Vector3f(-sinf(theta), 0.0f, cosf(theta));
+			vertex.texcoord = Vector2f(1.0f - theta / (2.0f * (float)PI), profileLength > 0.0f ? 1.0f - distance / profileLength : 0.0f);
+			vertices.push_back(vertex);
+		}
+	}
+
+	// One band between each pair of rings, one triangle per quad at each pole
+	std::vector<uint32_t> indices;
+	for (uint32_t i = 0; i < ringCount - 1; i++)
+	{
+		uint32_t k1 = i * (sliceCount + 1);
+		uint32_t k2 = k1 + (sliceCount + 1);
+
+		for (uint32_t j = 0; j < sliceCount; ++j, ++k1, ++k2)
+		{
+			if (i != 0)
+			{
+				indices.push_back(k1 + 1);
+				indices.push_back(k2);
+				indices.push_back(k1);
+			}
+
+			if (i != ringCount - 2)
+			{
+				indices.push_back(k2 + 1);
+				indices.push_back(k2);
+				indices.push_back(k1 + 1);
+			}
+		}
+	}
+
+	return CreateRef<Mesh>(FlattenVertices(vertices), indices, Material::GetDefaultMaterial(), s_StaticMeshLayout);
+}
+
+/* ------------------------------------------------------------------------------------------------------------------ */
+
 Ref<Mesh> GeometryGenerator::CreateTorus(float diameter, float thickness, uint32_t segments)
 {
 	PROFILE_FUNCTION();

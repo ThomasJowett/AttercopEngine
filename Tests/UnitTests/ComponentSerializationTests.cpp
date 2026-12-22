@@ -366,6 +366,9 @@ TEST_CASE("Every primitive shape keeps its own settings")
 				CHECK(c.coneBottomRadius == 1.25f); CHECK(c.coneHeight == 2.5f); CHECK(c.coneSliceCount == 9); CHECK(c.coneStackCount == 3); } },
 		{ "Torus", [](PrimitiveComponent& c) { c.SetTorus(3.0f, 0.5f, 20); },
 			[](const PrimitiveComponent& c) { CHECK(c.torusOuterRadius == 3.0f); CHECK(c.torusInnerRadius == 0.5f); CHECK(c.torusSliceCount == 20); } },
+		{ "Capsule", [](PrimitiveComponent& c) { c.SetCapsule(0.75f, 3.0f, 14, 5); },
+			[](const PrimitiveComponent& c) {
+				CHECK(c.capsuleRadius == 0.75f); CHECK(c.capsuleHeight == 3.0f); CHECK(c.capsuleSliceCount == 14); CHECK(c.capsuleStackCount == 5); } },
 	};
 
 	for (const Shape& shape : shapes)

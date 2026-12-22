@@ -14,6 +14,7 @@ namespace PrimitiveComponentReflection
 	bool IsCylinder(const PrimitiveComponent& c) { return c.type == Shape::Cylinder; }
 	bool IsCone(const PrimitiveComponent& c) { return c.type == Shape::Cone; }
 	bool IsTorus(const PrimitiveComponent& c) { return c.type == Shape::Torus; }
+	bool IsCapsule(const PrimitiveComponent& c) { return c.type == Shape::Capsule; }
 
 	// The scene regenerates the mesh before drawing it
 	void MarkForUpdate(Entity, PrimitiveComponent& c) { c.needsUpdating = true; }
@@ -31,6 +32,7 @@ namespace PrimitiveComponentReflection
 		REFLECT_LUA_FUNCTION_PARAMS(SetCylinder, "bottomRadius, topRadius, height, sliceCount, stackCount", "Rebuild as a cylinder")
 		REFLECT_LUA_FUNCTION_PARAMS(SetCone, "bottomRadius, height, sliceCount, stackCount", "Rebuild as a cone")
 		REFLECT_LUA_FUNCTION_PARAMS(SetTorus, "outerRadius, innerRadius, sliceCount", "Rebuild as a torus")
+		REFLECT_LUA_FUNCTION_PARAMS(SetCapsule, "radius, height, sliceCount, stackCount", "Rebuild as a capsule")
 		REFLECT_LUA_FUNCTION(SetType, "Rebuild as the given shape type, using its current settings")
 	REFLECT_LUA_END()
 }
@@ -48,10 +50,11 @@ void PrimitiveComponent::Describe(Reflection::Builder<PrimitiveComponent>& c)
 		{ "Cylinder", Shape::Cylinder },
 		{ "Cone", Shape::Cone },
 		{ "Torus", Shape::Torus },
+		{ "Capsule", Shape::Capsule },
 	});
 
 	c.Name("Primitive").Category("Rendering 3D")
-		.Description("Draws a generated shape: a cube, sphere, plane, cylinder, cone or torus");
+		.Description("Draws a generated shape: a cube, sphere, plane, cylinder, cone, torus or capsule");
 
 	c.Field<&P::type>("Type", "The shape to generate").Label("Shape");
 	c.Field<&P::material>("Material", "The material the shape is drawn with; none uses the default material");
@@ -85,6 +88,11 @@ void PrimitiveComponent::Describe(Reflection::Builder<PrimitiveComponent>& c)
 	c.Field<&P::torusOuterRadius>("OuterRadius", "Radius of the ring, to the middle of the tube").Range(0.0f, 100.0f).Group("Torus", &IsTorus);
 	c.Field<&P::torusInnerRadius>("InnerRadius", "Radius of the tube").Range(0.0f, 100.0f).Group("Torus", &IsTorus);
 	c.Field<&P::torusSliceCount>("SliceCount", "Number of segments around the ring").Range(3.0f, 600.0f).Group("Torus", &IsTorus);
+
+	c.Field<&P::capsuleRadius>("Radius", "Radius of the capsule and its rounded ends").Range(0.0f, 100.0f).Group("Capsule", &IsCapsule);
+	c.Field<&P::capsuleHeight>("Height", "Height of the capsule from end to end, at least twice the radius").Range(0.0f, 100.0f).Group("Capsule", &IsCapsule);
+	c.Field<&P::capsuleSliceCount>("SliceCount", "Number of segments around the capsule").Range(3.0f, 600.0f).Group("Capsule", &IsCapsule);
+	c.Field<&P::capsuleStackCount>("StackCount", "Number of segments over each rounded end").Range(1.0f, 300.0f).Group("Capsule", &IsCapsule);
 
 	c.OnChanged(&MarkForUpdate);
 }
