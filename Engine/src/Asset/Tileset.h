@@ -53,9 +53,11 @@ public:
 	void SetFrames(const std::vector<Frame>& frames) { m_Frames = frames; }
 	bool IsAnimated() const { return !m_Frames.empty(); }
 	// All the frames' durations, in seconds
-	double GetAnimationLength() const;
+	double GetAnimationLength() const { return GetAnimationLength(m_Frames); }
 	// The frame shown at a time in seconds, looping; 0 if it isn't animated
-	size_t GetFrameAt(double time) const;
+	size_t GetFrameAt(double time) const { return GetFrameAt(m_Frames, time); }
+	static double GetAnimationLength(const std::vector<Frame>& frames);
+	static size_t GetFrameAt(const std::vector<Frame>& frames, double time);
 private:
 	double m_Probability = 1.0;
 	CollisionShape m_CollisionShape = CollisionShape::None;

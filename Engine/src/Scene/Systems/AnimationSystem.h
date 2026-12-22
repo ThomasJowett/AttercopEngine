@@ -4,7 +4,7 @@
 
 class Scene;
 
-// Advances animated sprites, then sends the animation events they fired to their scripts
+// Advances animated sprites and tilemaps, then sends the animation events sprites fired to their scripts
 class AnimationSystem : public SceneSystem
 {
 public:

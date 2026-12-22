@@ -36,6 +36,20 @@ Mesh::Mesh(const std::vector<float>& vertices, const std::vector<uint32_t>& indi
 
 /* ------------------------------------------------------------------------------------------------------------------ */
 
+void Mesh::UpdateVertices(uint32_t firstVertex, uint32_t count)
+{
+	if (!m_VertexBuffer || count == 0)
+		return;
+
+	const uint32_t stride = m_VertexLayout.GetStride();
+	const size_t first = (size_t)firstVertex * stride / sizeof(float);
+	if (first + (size_t)count * stride / sizeof(float) > m_Vertices.size())
+		return;
+	m_VertexBuffer->SetData(&m_Vertices[first], count * stride, firstVertex * stride);
+}
+
+/* ------------------------------------------------------------------------------------------------------------------ */
+
 void Mesh::CreateBuffers()
 {
 	// Headless runs keep only the CPU-side data

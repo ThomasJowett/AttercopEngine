@@ -127,6 +127,9 @@ public:
 	const std::vector<Ref<Material>>& GetMaterials() const { return m_Materials; }
 
 	uint32_t GetIndexCount() { return (uint32_t)m_Indices.size(); }
+
+	// Sends vertices changed in GetVertexList() to the vertex buffer
+	void UpdateVertices(uint32_t firstVertex, uint32_t count);
 private:
 	void CreateBuffers();
 	// Encloses every submesh's vertices in mesh space, after the submesh's transform

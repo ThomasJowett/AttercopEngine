@@ -47,30 +47,30 @@ namespace
 	}
 }
 
-double Tile::GetAnimationLength() const
+double Tile::GetAnimationLength(const std::vector<Frame>& frames)
 {
 	double length = 0.0;
-	for (const Frame& frame : m_Frames)
+	for (const Frame& frame : frames)
 		length += (double)frame.duration;
 	return length;
 }
 
-size_t Tile::GetFrameAt(double time) const
+size_t Tile::GetFrameAt(const std::vector<Frame>& frames, double time)
 {
-	const double length = GetAnimationLength();
-	if (m_Frames.empty() || !(length > 0.0))
+	const double length = GetAnimationLength(frames);
+	if (frames.empty() || !(length > 0.0))
 		return 0;
 
 	double remaining = std::fmod(time, length);
 	if (remaining < 0.0)
 		remaining += length;
-	for (size_t i = 0; i < m_Frames.size(); i++)
+	for (size_t i = 0; i < frames.size(); i++)
 	{
-		remaining -= (double)m_Frames[i].duration;
+		remaining -= (double)frames[i].duration;
 		if (remaining < 0.0)
 			return i;
 	}
-	return m_Frames.size() - 1;
+	return frames.size() - 1;
 }
 
 Tileset::Tileset()
