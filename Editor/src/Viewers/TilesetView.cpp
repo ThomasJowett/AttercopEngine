@@ -224,7 +224,7 @@ void TilesetView::OnImGuiRender()
 				ImGui::PopStyleColor();
 			ImGui::Tooltip("Snapping");
 			ImGui::SameLine();
-			if (ImGui::Button(ICON_FA_TRASH"##Delete Collider"))
+			if (ImGui::Button(ICON_FA_TRASH_CAN"##Delete Collider"))
 			{
 				m_History.Changed();
 				selectedTile.SetCollisionShape(Tile::CollisionShape::None);
@@ -383,6 +383,8 @@ void TilesetView::OnImGuiRender()
 				m_History.Changed();
 			}
 
+			DrawAnimation(selectedTile);
+
 			if (m_LocalTileset->GetTilesForBitmask(1))
 			{
 				if (int bitmask = m_LocalTileset->GetBitmaskForTile(&selectedTile);
@@ -455,13 +457,22 @@ void TilesetView::OnImGuiRender()
 						uint32_t cellX = (uint32_t)std::floor(s_TileBeginClickPosX / tileSizeZoomed.x);
 						uint32_t cellY = (uint32_t)std::floor(s_TileBeginClickPosY / tileSizeZoomed.y);
 
-						m_LocalTileset->SetCurrentTile(cellX, cellY);
-						if (m_SelectedXCoord != cellX || m_SelectedYCoord != cellY)
+						if (m_PickingFrame >= 0)
 						{
-							m_AddingPolygon = false;
+							// Picking a frame's tile, not a tile to edit
+							if (cellX < m_LocalTileset->GetSubTexture()->GetCellsWide() && cellY < m_LocalTileset->GetSubTexture()->GetCellsTall())
+								PickFrameTile(cellX + cellY * m_LocalTileset->GetSubTexture()->GetCellsWide());
 						}
-						m_SelectedXCoord = cellX;
-						m_SelectedYCoord = cellY;
+						else
+						{
+							m_LocalTileset->SetCurrentTile(cellX, cellY);
+							if (m_SelectedXCoord != cellX || m_SelectedYCoord != cellY)
+							{
+								m_AddingPolygon = false;
+							}
+							m_SelectedXCoord = cellX;
+							m_SelectedYCoord = cellY;
+						}
 					}
 				}
 
@@ -469,6 +480,14 @@ void TilesetView::OnImGuiRender()
 				ImVec2 bottomRight(m_SelectedXCoord * tileSizeZoomed.x + p.x + tileSizeZoomed.x, m_SelectedYCoord * tileSizeZoomed.y + p.y + tileSizeZoomed.y);
 				draw_list->AddRectFilled(topLeft, bottomRight, selectionColour);
 				draw_list->AddRect(topLeft, bottomRight, selectionColourOutline);
+
+				// The selected tile's frames, as the sprite sheet viewer shows an animation's cells
+				const uint32_t cellsWide = std::max(1u, m_LocalTileset->GetSubTexture()->GetCellsWide());
+				for (const Tile::Frame& frame : m_LocalTileset->GetTile(m_SelectedXCoord, m_SelectedYCoord).GetFrames())
+				{
+					const ImVec2 frameTopLeft((float)(frame.tile % cellsWide) * tileSizeZoomed.x + p.x, (float)(frame.tile / cellsWide) * tileSizeZoomed.y + p.y);
+					draw_list->AddRect(frameTopLeft, ImVec2(frameTopLeft.x + tileSizeZoomed.x, frameTopLeft.y + tileSizeZoomed.y), selectionColourOutline, 0.0f, 0, 2.0f);
+				}
 
 				ImGui::EndChild();
 			}
@@ -481,6 +500,164 @@ void TilesetView::OnImGuiRender()
 		}
 	}
 	ImGui::End();
+}
+
+void TilesetView::DrawAnimation(Tile& tile)
+{
+	if (!ImGui::TreeNodeEx("Animation", ImGuiTreeNodeFlags_DefaultOpen))
+		return;
+
+	const uint32_t tileCount = (uint32_t)m_LocalTileset->GetNumberOfTiles();
+	const uint32_t selectedIndex = m_SelectedXCoord + m_SelectedYCoord * m_LocalTileset->GetSubTexture()->GetCellsWide();
+	std::vector<Tile::Frame> frames = tile.GetFrames();
+	bool changed = false;
+
+	const float thumbnailHeight = ImGui::GetFrameHeight();
+	const float thumbnailWidth = thumbnailHeight * (float)m_LocalTileset->GetSubTexture()->GetSpriteWidth()
+		/ (float)std::max(1u, m_LocalTileset->GetSubTexture()->GetSpriteHeight());
+
+	if (!frames.empty())
+	{
+		// Played on the editor's clock, as it plays in the game
+		const size_t shown = Tile::GetFrameAt(frames, ImGui::GetTime());
+		if (frames[shown].tile < tileCount)
+		{
+			m_LocalTileset->SetCurrentTile(frames[shown].tile);
+			ImGui::Image(m_LocalTileset->GetSubTexture(), ImVec2(thumbnailWidth * 3.0f, thumbnailHeight * 3.0f));
+			ImGui::Tooltip("Preview");
+		}
+	}
+
+	if (ImGui::Button(ICON_FA_PLUS " Add Frame") && tileCount > 0)
+	{
+		// The tile after the last frame's, or the tile itself first
+		const uint32_t next = frames.empty() ? selectedIndex : (frames.back().tile + 1) % tileCount;
+		frames.push_back({ next, frames.empty() ? 0.1f : frames.back().duration });
+		changed = true;
+	}
+	ImGui::Tooltip("Add the next tile as a frame");
+	ImGui::SameLine();
+	const bool pickingNew = m_PickingFrame == (int)frames.size();
+	if (pickingNew)
+		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
+	if (ImGui::Button(ICON_FA_EYE_DROPPER " Pick Frame"))
+		m_PickingFrame = pickingNew ? -1 : (int)frames.size();
+	if (pickingNew)
+		ImGui::PopStyleColor();
+	ImGui::Tooltip("Add a frame by clicking a tile in the tileset");
+
+	if (m_PickingFrame >= 0)
+		ImGui::TextDisabled("Click a tile in the tileset -- right-click to cancel");
+	if (m_PickingFrame >= 0 && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
+		m_PickingFrame = -1;
+
+	int deleted = -1;
+	int movedUp = -1;
+	if (!frames.empty() && ImGui::BeginTable("Frames", 5, ImGuiTableFlags_Resizable))
+	{
+		// The button columns fit their buttons, Frame Time starts as wide as its header and Tile takes the rest
+		const auto buttonWidth = [](const char* icon) { return ImGui::CalcTextSize(icon).x + ImGui::GetStyle().FramePadding.x * 2.0f; };
+		const float orderWidth = buttonWidth(ICON_FA_EYE_DROPPER) + buttonWidth(ICON_FA_ARROW_UP) + buttonWidth(ICON_FA_ARROW_DOWN)
+			+ ImGui::GetStyle().ItemSpacing.x * 2.0f;
+		ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_NoResize, thumbnailWidth);
+		ImGui::TableSetupColumn("Tile", ImGuiTableColumnFlags_WidthStretch);
+		ImGui::TableSetupColumn("Frame Time (s)", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("Frame Time (s)").x);
+		ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_NoResize, orderWidth);
+		ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_NoResize, buttonWidth(ICON_FA_TRASH_CAN));
+		ImGui::TableHeadersRow();
+
+		for (size_t i = 0; i < frames.size(); i++)
+		{
+			ImGui::PushID((int)i);
+			Tile::Frame& frame = frames[i];
+			ImGui::TableNextRow();
+
+			ImGui::TableSetColumnIndex(0);
+			if (frame.tile < tileCount)
+			{
+				m_LocalTileset->SetCurrentTile(frame.tile);
+				ImGui::Image(m_LocalTileset->GetSubTexture(), ImVec2(thumbnailWidth, thumbnailHeight));
+			}
+
+			ImGui::TableSetColumnIndex(1);
+			ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
+			if (int frameTile = (int)frame.tile;
+				ImGui::DragInt("##tile", &frameTile, 1.0f, 0, std::max(0, (int)tileCount - 1), "%d", ImGuiSliderFlags_AlwaysClamp))
+			{
+				frame.tile = (uint32_t)frameTile;
+				changed = true;
+			}
+
+			ImGui::TableSetColumnIndex(2);
+			ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
+			if (ImGui::DragFloat("##frameTime", &frame.duration, 0.001f, 0.001f, 10.0f, "% .3f", ImGuiSliderFlags_AlwaysClamp))
+				changed = true;
+
+			ImGui::TableSetColumnIndex(3);
+			const bool picking = m_PickingFrame == (int)i;
+			if (picking)
+				ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
+			if (ImGui::Button(ICON_FA_EYE_DROPPER "##pick"))
+				m_PickingFrame = picking ? -1 : (int)i;
+			if (picking)
+				ImGui::PopStyleColor();
+			ImGui::Tooltip("Pick the tile from the tileset");
+			ImGui::SameLine();
+			ImGui::BeginDisabled(i == 0);
+			if (ImGui::Button(ICON_FA_ARROW_UP "##up"))
+				movedUp = (int)i;
+			ImGui::EndDisabled();
+			ImGui::Tooltip("Move up");
+			ImGui::SameLine();
+			ImGui::BeginDisabled(i + 1 == frames.size());
+			if (ImGui::Button(ICON_FA_ARROW_DOWN "##down"))
+				movedUp = (int)i + 1;
+			ImGui::EndDisabled();
+			ImGui::Tooltip("Move down");
+
+			ImGui::TableSetColumnIndex(4);
+			if (ImGui::Button(ICON_FA_TRASH_CAN "##delete"))
+				deleted = (int)i;
+			ImGui::Tooltip("Delete Frame");
+			ImGui::PopID();
+		}
+		ImGui::EndTable();
+	}
+
+	if (movedUp > 0)
+	{
+		std::swap(frames[(size_t)movedUp - 1], frames[(size_t)movedUp]);
+		m_PickingFrame = -1;
+		changed = true;
+	}
+	if (deleted >= 0)
+	{
+		frames.erase(frames.begin() + deleted);
+		m_PickingFrame = -1;
+		changed = true;
+	}
+
+	if (changed)
+	{
+		tile.SetFrames(frames);
+		m_History.Changed();
+	}
+
+	m_LocalTileset->SetCurrentTile(m_SelectedXCoord, m_SelectedYCoord);
+	ImGui::TreePop();
+}
+
+void TilesetView::PickFrameTile(uint32_t tileIndex)
+{
+	Tile& tile = m_LocalTileset->GetTile(m_SelectedXCoord, m_SelectedYCoord);
+	std::vector<Tile::Frame> frames = tile.GetFrames();
+	if (m_PickingFrame >= 0 && (size_t)m_PickingFrame < frames.size())
+		frames[(size_t)m_PickingFrame].tile = tileIndex;
+	else
+		frames.push_back({ tileIndex, frames.empty() ? 0.1f : frames.back().duration });
+	tile.SetFrames(frames);
+	m_History.Changed();
+	m_PickingFrame = -1;
 }
 
 void TilesetView::Save()
@@ -534,6 +711,7 @@ void TilesetView::ApplyState(const std::string& state)
 	m_LocalTileset->Load(filepath, std::vector<uint8_t>(state.begin(), state.end()));
 	m_AddingPolygon = false;
 	m_DraggedPoint = -1;
+	m_PickingFrame = -1;
 	if ((size_t)m_SelectedYCoord * m_LocalTileset->GetSubTexture()->GetCellsWide() + m_SelectedXCoord >= m_LocalTileset->GetNumberOfTiles())
 	{
 		m_SelectedXCoord = 0;
