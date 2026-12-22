@@ -118,7 +118,8 @@ namespace TilemapFlipTests
 		CHECK(saved.find(R"(Visible="false")") != std::string::npos);
 
 		Scene loaded("");
-		const TilemapComponent& reloaded = SceneSerializer::DeserializeEntity(&loaded, saved).GetComponent<TilemapComponent>();
+		Entity reloadedEntity = SceneSerializer::DeserializeEntity(&loaded, saved);
+		const TilemapComponent& reloaded = reloadedEntity.GetComponent<TilemapComponent>();
 		CHECK(reloaded.tiles == tilemap.tiles);
 		CHECK_FALSE(reloaded.visible);
 
@@ -127,7 +128,8 @@ namespace TilemapFlipTests
 1,2,0,
 0,3,4
 </Tilemap></Entity>)";
-		const TilemapComponent& oldMap = SceneSerializer::DeserializeEntity(&loaded, old).GetComponent<TilemapComponent>();
+		Entity oldEntity = SceneSerializer::DeserializeEntity(&loaded, old);
+		const TilemapComponent& oldMap = oldEntity.GetComponent<TilemapComponent>();
 		CHECK(oldMap.tiles == std::vector<std::vector<uint32_t>>{ { 1, 2, 0 }, { 0, 3, 4 } });
 		CHECK(oldMap.visible);
 	}

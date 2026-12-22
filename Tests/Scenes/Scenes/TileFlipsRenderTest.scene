@@ -10,9 +10,9 @@
     </Entity>
     <Entity Name="Square Flips" ID="7802-7803">
         <Transform>
-            <Position X="-14" Y="8" Z="0"/>
+            <Position X="-12.8" Y="8" Z="0"/>
             <Rotation X="0" Y="0" Z="0"/>
-            <Scale X="3.5" Y="3.5" Z="1"/>
+            <Scale X="3.2" Y="3.2" Z="1"/>
         </Transform>
         <Tilemap Filepath="Tilesets/FlipArrow.tileset" TilesWide="8" TilesHigh="1" TileWidth="16" TileHeight="16" Orientation="Orthogonal" Visible="true" IsTrigger="false">
 1,1h,1v,1hv,1d,1hd,1vd,1hvd
@@ -20,9 +20,9 @@
     </Entity>
     <Entity Name="Hidden" ID="7804-7805">
         <Transform>
-            <Position X="-14" Y="2" Z="0"/>
+            <Position X="-12.8" Y="2" Z="0"/>
             <Rotation X="0" Y="0" Z="0"/>
-            <Scale X="3.5" Y="3.5" Z="1"/>
+            <Scale X="3.2" Y="3.2" Z="1"/>
         </Transform>
         <Tilemap Filepath="Tilesets/FlipArrow.tileset" TilesWide="8" TilesHigh="1" TileWidth="16" TileHeight="16" Orientation="Orthogonal" Visible="false" IsTrigger="false">
 1,1,1,1,1,1,1,1
@@ -30,9 +30,9 @@
     </Entity>
     <Entity Name="Tall Flips" ID="7806-7807">
         <Transform>
-            <Position X="-14" Y="-6" Z="0"/>
+            <Position X="-12.8" Y="-6" Z="0"/>
             <Rotation X="0" Y="0" Z="0"/>
-            <Scale X="1.75" Y="1.75" Z="1"/>
+            <Scale X="1.6" Y="1.6" Z="1"/>
         </Transform>
         <Tilemap Filepath="Tilesets/FlipTall.tileset" TilesWide="16" TilesHigh="1" TileWidth="16" TileHeight="16" Orientation="Orthogonal" Visible="true" IsTrigger="false">
 1,0,1h,0,1v,0,1hv,0,1d,0,1hd,0,1vd,0,1hvd,0
