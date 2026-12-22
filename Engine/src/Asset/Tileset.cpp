@@ -6,9 +6,72 @@
 #include "Core/Application.h"
 #include "Logging/Logger.h"
 #include "Migration/Migration.h"
+#include "Reflection/SceneXml.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
+#include <vector>
+
+namespace
+{
+	// An <Animation>'s frames, skipping any with a tile outside the tileset or no time
+	std::vector<Tile::Frame> LoadFrames(const tinyxml2::XMLElement* pAnimation, int64_t tileId, size_t tileCount)
+	{
+		std::vector<Tile::Frame> frames;
+		for (const tinyxml2::XMLElement* pFrame = pAnimation->FirstChildElement(); pFrame; pFrame = pFrame->NextSiblingElement())
+		{
+			if (std::string(pFrame->Name()) != "Frame")
+			{
+				ENGINE_WARN("Tileset: tile {0}'s animation has an unknown <{1}>, which is ignored", tileId, pFrame->Name());
+				continue;
+			}
+			int64_t frameTile = -1;
+			pFrame->QueryInt64Attribute("Tile", &frameTile);
+			if (frameTile < 0 || (uint64_t)frameTile >= tileCount)
+			{
+				ENGINE_WARN("Tileset: tile {0}'s animation shows tile {1}, which isn't one of the tileset's {2} tiles, so the frame is skipped", tileId, frameTile, tileCount);
+				continue;
+			}
+			Tile::Frame frame;
+			frame.tile = (uint32_t)frameTile;
+			pFrame->QueryFloatAttribute("Duration", &frame.duration);
+			if (!(frame.duration > 0.0f))
+			{
+				ENGINE_WARN("Tileset: tile {0}'s animation has a frame of {1} seconds, so the frame is skipped", tileId, frame.duration);
+				continue;
+			}
+			frames.push_back(frame);
+		}
+		return frames;
+	}
+}
+
+double Tile::GetAnimationLength() const
+{
+	double length = 0.0;
+	for (const Frame& frame : m_Frames)
+		length += (double)frame.duration;
+	return length;
+}
+
+size_t Tile::GetFrameAt(double time) const
+{
+	const double length = GetAnimationLength();
+	if (m_Frames.empty() || !(length > 0.0))
+		return 0;
+
+	double remaining = std::fmod(time, length);
+	if (remaining < 0.0)
+		remaining += length;
+	for (size_t i = 0; i < m_Frames.size(); i++)
+	{
+		remaining -= (double)m_Frames[i].duration;
+		if (remaining < 0.0)
+			return i;
+	}
+	return m_Frames.size() - 1;
+}
 
 Tileset::Tileset()
 {
@@ -162,7 +225,7 @@ void Tileset::SaveXML(tinyxml2::XMLDocument& doc) const
 
 	for (size_t i = 0; i < m_Tiles.size(); i++)
 	{
-		if (m_Tiles[i].GetProbability() != 1.0 || m_Tiles[i].GetCollisionShape() != Tile::CollisionShape::None)
+		if (m_Tiles[i].GetProbability() != 1.0 || m_Tiles[i].GetCollisionShape() != Tile::CollisionShape::None || m_Tiles[i].IsAnimated())
 		{
 			tinyxml2::XMLElement* pTile = pRoot->InsertNewChildElement("Tile");
 			pTile->SetAttribute("Id", (int64_t)i);
@@ -180,6 +243,17 @@ void Tileset::SaveXML(tinyxml2::XMLDocument& doc) const
 				for (const auto& vertex : m_Tiles[i].GetVertices())
 				{
 					SerializationUtils::Encode(pPolygon->InsertNewChildElement("Vertex"), vertex);
+				}
+			}
+
+			if (m_Tiles[i].IsAnimated())
+			{
+				tinyxml2::XMLElement* pAnimation = pTile->InsertNewChildElement("Animation");
+				for (const Tile::Frame& frame : m_Tiles[i].GetFrames())
+				{
+					tinyxml2::XMLElement* pFrame = pAnimation->InsertNewChildElement("Frame");
+					pFrame->SetAttribute("Tile", frame.tile);
+					pFrame->SetAttribute("Duration", Reflection::SceneXml::FloatToText(frame.duration).c_str());
 				}
 			}
 		}
@@ -206,6 +280,12 @@ void Tileset::SetTileProbability(size_t tile, double probability)
 {
 	if (m_Tiles.size() > tile)
 		m_Tiles[tile].SetProbability(probability);
+}
+
+void Tileset::SetTileFrames(size_t tile, const std::vector<Tile::Frame>& frames)
+{
+	if (m_Tiles.size() > tile)
+		m_Tiles[tile].SetFrames(frames);
 }
 
 void Tileset::SetSubTexture(Ref<SubTexture2D> subTexture)
@@ -332,9 +412,17 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc, const std::filesystem::path& f
 			tile.SetProbability(atof(probability));
 
 		// One collision shape: the first of <Rect/> or <Polygon>
+		bool hasShape = false;
 		for (const tinyxml2::XMLElement* pShape = pTile->FirstChildElement(); pShape; pShape = pShape->NextSiblingElement())
 		{
 			const std::string name = pShape->Name();
+			if (name == "Animation")
+			{
+				tile.SetFrames(LoadFrames(pShape, tileId, m_Tiles.size()));
+				continue;
+			}
+			if (hasShape && (name == "Rect" || name == "Polygon"))
+				continue;
 			if (name == "Rect")
 			{
 				tile.SetCollisionShape(Tile::CollisionShape::Rect);
@@ -358,7 +446,7 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc, const std::filesystem::path& f
 				continue;
 			}
 			m_HasCollision = true;
-			break;
+			hasShape = true;
 		}
 	}
 	return true;
