@@ -9,6 +9,7 @@
 #include "math/Vector2f.h"
 
 #include <chrono>
+#include <cstdio>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -212,5 +213,41 @@ namespace TilemapAnimationTests
 		// Still on the second frame, so nothing is rewritten until the next
 		CHECK(tilemap.Animate(0.1f) == 0);
 		CHECK(tilemap.Animate(0.4f) == 2);
+	}
+
+	// Run by hand in a Release build: UnitTests --no-skip -tc="Tile animation: per-frame cost*"
+	TEST_CASE("Tile animation: per-frame cost follows the animated cells, not the map size" * doctest::skip())
+	{
+		Ref<Tileset> tileset = CreateRef<Tileset>();
+		tileset->SetSubTexture(CreateRef<SubTexture2D>(CreateRef<NullTexture2D>(64, 16, Texture::Format::RGBA), 16, 16));
+		// Changes frame on every 1/100s update, so every animated cell is rewritten each time
+		tileset->SetTileFrames(0, { { 2, 0.01f }, { 3, 0.01f } });
+
+		const auto measure = [&](uint32_t size, uint32_t animatedCells)
+			{
+				TilemapComponent tilemap(Orientation::orthogonal, size, size);
+				tilemap.tileWidth = 16;
+				tilemap.tileHeight = 16;
+				tilemap.tileset = tileset;
+				uint32_t placed = 0;
+				for (uint32_t row = 0; row < size; row++)
+					for (uint32_t column = 0; column < size; column++)
+						tilemap.tiles[row][column] = (placed < animatedCells && (row * size + column) % 7 == 0) ? (++placed, 1u) : 3u;
+				Build(tilemap);
+
+				const int updates = 2000;
+				size_t written = 0;
+				const auto start = std::chrono::steady_clock::now();
+				for (int i = 0; i < updates; i++)
+					written += tilemap.Animate(0.01f);
+				const double microseconds = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count() / updates;
+				std::printf("%ux%u map, %u animated cells: %.2f us per update, %zu quads per update\n",
+					size, size, placed, microseconds, written / updates);
+				CHECK(written == (size_t)placed * updates);
+			};
+
+		measure(64, 300);
+		measure(256, 300);
+		measure(256, 1200);
 	}
 }

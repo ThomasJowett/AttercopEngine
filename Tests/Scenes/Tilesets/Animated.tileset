@@ -1,0 +1,17 @@
+<Tileset FormatVersion="2" TileWidth="16" TileHeight="16">
+    <Texture Filepath="Sprites/Tiles/Animated_Tile.png" FilterMethod="1" WrapMethod="2"/>
+    <Tile Id="0" Probability="1">
+        <Rect/>
+        <Animation>
+            <Frame Tile="1" Duration="0.02"/>
+            <Frame Tile="2" Duration="10"/>
+        </Animation>
+    </Tile>
+    <Tile Id="1" Probability="1">
+        <Rect OneWay="true"/>
+        <Animation>
+            <Frame Tile="3" Duration="0.2"/>
+            <Frame Tile="2" Duration="0.2"/>
+        </Animation>
+    </Tile>
+</Tileset>
