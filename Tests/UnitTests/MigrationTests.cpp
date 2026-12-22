@@ -18,6 +18,7 @@
 #include "Scene/Components/BoxCollider2DComponent.h"
 #include "Scene/Components/SpriteComponent.h"
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -381,7 +382,10 @@ namespace MigrationTests
 		CHECK(report.failed.empty());
 		REQUIRE(report.upgraded.size() == 1);
 		CHECK(report.upgraded[0].path == std::filesystem::path("Tilesets/Ground.tileset"));
-		CHECK(ReadFile(project.directory / "Tilesets/Ground.tileset")
+		// Saved with Windows line endings on Windows
+		std::string upgraded = ReadFile(project.directory / "Tilesets/Ground.tileset");
+		upgraded.erase(std::remove(upgraded.begin(), upgraded.end(), '\r'), upgraded.end());
+		CHECK(upgraded
 			== "<Tileset FormatVersion=\"2\" TileWidth=\"16\" TileHeight=\"16\">\n    <Tile Id=\"0\" Probability=\"1\">\n        <Rect OneWay=\"true\"/>\n    </Tile>\n</Tileset>\n");
 	}
 
