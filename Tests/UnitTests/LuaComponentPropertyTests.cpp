@@ -29,7 +29,7 @@ namespace
 {
 	// Component, then "Property:LuaType" sorted by name
 	const std::map<std::string, std::string> luaProperties = {
-		{ "AnimatedSpriteComponent", "Animation:string SpriteSheet:SpriteSheet Tint:Colour" },
+		{ "AnimatedSpriteComponent", "Animation:string SpriteSheet:SpriteSheet Tint:Colour YSort:boolean" },
 		{ "AudioListenerComponent", "Primary:boolean" },
 		{ "AudioSourceComponent", "Clip:AudioClip Loop:boolean MaxDistance:number MinDistance:number Pitch:number PlayOnStart:boolean Rolloff:number Stream:boolean Volume:number" },
 		{ "BehaviourTreeComponent", "Filepath:string" },
@@ -52,7 +52,7 @@ namespace
 		{ "RigidBody2DComponent", "AngularDamping:number FixedRotation:boolean GravityScale:number Interpolate:boolean LinearDamping:number Type:BodyType" },
 		{ "ScrollBoxComponent", "ClipContent:boolean HorizontalScroll:boolean ScrollOffset:Vec2 VerticalScroll:boolean" },
 		{ "SpotLightComponent", "CastShadows:boolean Colour:Colour InnerAngle:number Intensity:number OuterAngle:number Range:number" },
-		{ "SpriteComponent", "FilterMethod:FilterMethod Texture:Texture2D TilingFactor:number Tint:Colour WrapMethod:WrapMethod" },
+		{ "SpriteComponent", "FilterMethod:FilterMethod Texture:Texture2D TilingFactor:number Tint:Colour WrapMethod:WrapMethod YSort:boolean" },
 		{ "StackLayoutComponent", "Horizontal:boolean PaddingBottom:number PaddingLeft:number PaddingRight:number PaddingTop:number Spacing:number StretchCrossAxis:boolean" },
 		{ "StateMachineComponent", "Filepath:string" },
 		{ "StaticMeshComponent", "Mesh:StaticMesh" },

@@ -25,6 +25,7 @@ struct AnimatedSpriteComponent
 	Ref<SpriteSheet> spriteSheet;
 	std::string animation;
 	uint32_t currentFrame = 0;
+	bool ySort = false;
 
 	AnimatedSpriteComponent() = default;
 	AnimatedSpriteComponent(const AnimatedSpriteComponent& other) = default;

@@ -18,6 +18,7 @@ struct SpriteComponent
 	std::filesystem::path texturePath;
 	Texture::FilterMethod filterMethod = Texture::FilterMethod::Nearest;
 	Texture::WrapMethod wrapMethod = Texture::WrapMethod::Repeat;
+	bool ySort = false;
 
 	SpriteComponent() = default;
 	SpriteComponent(const SpriteComponent&) = default;

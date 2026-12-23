@@ -69,11 +69,13 @@ namespace ComponentFixture
 		sprite.texturePath = "Textures/Brick.png";
 		sprite.filterMethod = Texture::FilterMethod::Linear;
 		sprite.wrapMethod = Texture::WrapMethod::Mirror;
+		sprite.ySort = true;
 
 		AnimatedSpriteComponent& animatedSprite = root.AddComponent<AnimatedSpriteComponent>();
 		animatedSprite.tint = Colour(0.25f, 0.5f, 0.75f, 1.0f);
 		animatedSprite.spriteSheet = Asset<SpriteSheet>("Sprites/Hero.spritesheet");
 		animatedSprite.animation = "Run";
+		animatedSprite.ySort = true;
 
 		StaticMeshComponent& staticMesh = root.AddComponent<StaticMeshComponent>();
 		staticMesh.mesh = Asset<StaticMesh>("Meshes/Rock.staticmesh");
@@ -376,12 +378,14 @@ namespace ComponentFixture
 		CHECK(HasAsset(sprite.GetTexture(), "Textures/Brick.png"));
 		CHECK(sprite.filterMethod == Texture::FilterMethod::Linear);
 		CHECK(sprite.wrapMethod == Texture::WrapMethod::Mirror);
+		CHECK(sprite.ySort == current);
 
 		REQUIRE(root.HasComponent<AnimatedSpriteComponent>());
 		const AnimatedSpriteComponent& animatedSprite = root.GetComponent<AnimatedSpriteComponent>();
 		CHECK(animatedSprite.tint == Colour(0.25f, 0.5f, 0.75f, 1.0f));
 		CHECK(HasAsset(animatedSprite.spriteSheet, "Sprites/Hero.spritesheet"));
 		CHECK(animatedSprite.animation == "Run");
+		CHECK(animatedSprite.ySort == current);
 
 		REQUIRE(root.HasComponent<StaticMeshComponent>());
 		const StaticMeshComponent& staticMesh = root.GetComponent<StaticMeshComponent>();
