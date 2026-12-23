@@ -67,6 +67,14 @@ if (MSVC)
     target_compile_options(Engine PRIVATE "/bigobj" "/utf-8")
 endif ()
 
+# Windows: the WebGPU DLL loads on first use, so OpenGL runs without it
+if (MSVC AND WGPU_RUNTIME_LIB MATCHES "\\.dll$")
+    get_filename_component(webgpuDll "${WGPU_RUNTIME_LIB}" NAME)
+    target_link_options(Engine INTERFACE "/DELAYLOAD:${webgpuDll}")
+    target_link_libraries(Engine INTERFACE delayimp)
+    target_compile_definitions(Engine PRIVATE ATTERCOP_WEBGPU_DLL="${webgpuDll}")
+endif ()
+
 if(XCODE)
     set_target_properties(Engine PROPERTIES
         XCODE_GENERATE_SCHEME ON
