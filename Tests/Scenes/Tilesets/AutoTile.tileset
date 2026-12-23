@@ -1,0 +1,205 @@
+<Tileset FormatVersion="2" TileWidth="16" TileHeight="16">
+    <Texture Filepath="Sprites/Tiles/AutoTile_Tile.png" FilterMethod="Nearest" WrapMethod="Clamp"/>
+    <TerrainSet Name="Ground" Mode="Corners" Grid="Square" FlipHorizontally="false" FlipVertically="false" Rotate="false" PreferDrawnTiles="true">
+        <Terrain Name="Grass">
+            <Colour R="0.3" G="0.69" B="0.31" A="1"/>
+        </Terrain>
+        <Terrain Name="Water">
+            <Colour R="0.13" G="0.59" B="0.95" A="1"/>
+        </Terrain>
+    </TerrainSet>
+    <TerrainSet Name="Paths" Mode="CornersAndSides" Grid="Square" FlipHorizontally="false" FlipVertically="false" Rotate="false" PreferDrawnTiles="true">
+        <Terrain Name="Path">
+            <Colour R="0.87" G="0.72" B="0.49" A="1"/>
+        </Terrain>
+    </TerrainSet>
+    <Tile Id="0" Probability="1">
+        <Terrain Set="Ground" TopRight="Water" BottomRight="Water" BottomLeft="Water" TopLeft="Water"/>
+    </Tile>
+    <Tile Id="1" Probability="1">
+        <Terrain Set="Ground" TopRight="Grass" BottomRight="Water" BottomLeft="Water" TopLeft="Water"/>
+    </Tile>
+    <Tile Id="2" Probability="1">
+        <Terrain Set="Ground" TopRight="Water" BottomRight="Grass" BottomLeft="Water" TopLeft="Water"/>
+    </Tile>
+    <Tile Id="3" Probability="1">
+        <Terrain Set="Ground" TopRight="Grass" BottomRight="Grass" BottomLeft="Water" TopLeft="Water"/>
+    </Tile>
+    <Tile Id="4" Probability="1">
+        <Terrain Set="Ground" TopRight="Water" BottomRight="Water" BottomLeft="Grass" TopLeft="Water"/>
+    </Tile>
+    <Tile Id="5" Probability="1">
+        <Terrain Set="Ground" TopRight="Grass" BottomRight="Water" BottomLeft="Grass" TopLeft="Water"/>
+    </Tile>
+    <Tile Id="6" Probability="1">
+        <Terrain Set="Ground" TopRight="Water" BottomRight="Grass" BottomLeft="Grass" TopLeft="Water"/>
+    </Tile>
+    <Tile Id="7" Probability="1">
+        <Terrain Set="Ground" TopRight="Grass" BottomRight="Grass" BottomLeft="Grass" TopLeft="Water"/>
+    </Tile>
+    <Tile Id="8" Probability="1">
+        <Terrain Set="Ground" TopRight="Water" BottomRight="Water" BottomLeft="Water" TopLeft="Grass"/>
+    </Tile>
+    <Tile Id="9" Probability="1">
+        <Terrain Set="Ground" TopRight="Grass" BottomRight="Water" BottomLeft="Water" TopLeft="Grass"/>
+    </Tile>
+    <Tile Id="10" Probability="1">
+        <Terrain Set="Ground" TopRight="Water" BottomRight="Grass" BottomLeft="Water" TopLeft="Grass"/>
+    </Tile>
+    <Tile Id="11" Probability="1">
+        <Terrain Set="Ground" TopRight="Grass" BottomRight="Grass" BottomLeft="Water" TopLeft="Grass"/>
+    </Tile>
+    <Tile Id="12" Probability="1">
+        <Terrain Set="Ground" TopRight="Water" BottomRight="Water" BottomLeft="Grass" TopLeft="Grass"/>
+    </Tile>
+    <Tile Id="13" Probability="1">
+        <Terrain Set="Ground" TopRight="Grass" BottomRight="Water" BottomLeft="Grass" TopLeft="Grass"/>
+    </Tile>
+    <Tile Id="14" Probability="1">
+        <Terrain Set="Ground" TopRight="Water" BottomRight="Grass" BottomLeft="Grass" TopLeft="Grass"/>
+    </Tile>
+    <Tile Id="15" Probability="1">
+        <Terrain Set="Ground" TopRight="Grass" BottomRight="Grass" BottomLeft="Grass" TopLeft="Grass"/>
+    </Tile>
+    <Tile Id="16" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Bottom="Path"/>
+    </Tile>
+    <Tile Id="17" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Right="Path" Bottom="Path"/>
+    </Tile>
+    <Tile Id="18" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Right="Path" BottomRight="Path" Bottom="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="19" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Bottom="Path" BottomLeft="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="22" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Right="Path" Bottom="Path" BottomLeft="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="23" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="32" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" BottomRight="Path" Bottom="Path"/>
+    </Tile>
+    <Tile Id="33" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" BottomRight="Path" Bottom="Path" BottomLeft="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="34" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" Bottom="Path" BottomLeft="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="36" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" Bottom="Path"/>
+    </Tile>
+    <Tile Id="37" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" BottomRight="Path" Bottom="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="38" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" Bottom="Path" BottomLeft="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="39" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Bottom="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="48" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" BottomRight="Path" Bottom="Path"/>
+    </Tile>
+    <Tile Id="49" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" Bottom="Path" BottomLeft="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="50" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="51" Probability="1">
+        <Terrain Set="Paths" Centre="Path"/>
+    </Tile>
+    <Tile Id="52" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" Bottom="Path"/>
+    </Tile>
+    <Tile Id="53" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="54" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" Bottom="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="55" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Bottom="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="65" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Bottom="Path" BottomLeft="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="66" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Right="Path"/>
+    </Tile>
+    <Tile Id="67" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Right="Path" Bottom="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="68" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" Bottom="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="69" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Right="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="70" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" BottomRight="Path" Bottom="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="81" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" BottomRight="Path" Bottom="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="82" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Right="Path" BottomRight="Path" Bottom="Path" BottomLeft="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="83" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Bottom="Path" BottomLeft="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="84" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Bottom="Path"/>
+    </Tile>
+    <Tile Id="85" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Right="Path" BottomRight="Path" Bottom="Path"/>
+    </Tile>
+    <Tile Id="86" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" BottomRight="Path" Bottom="Path" BottomLeft="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="96" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path"/>
+    </Tile>
+    <Tile Id="97" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" BottomRight="Path" Bottom="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="98" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" BottomRight="Path" Bottom="Path" BottomLeft="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="99" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" BottomRight="Path" Bottom="Path" BottomLeft="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="100" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" Bottom="Path" BottomLeft="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="101" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" Bottom="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="102" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" Bottom="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="103" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Bottom="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="113" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path"/>
+    </Tile>
+    <Tile Id="114" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" TopRight="Path" Right="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="116" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" Left="Path" TopLeft="Path"/>
+    </Tile>
+    <Tile Id="117" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Right="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="118" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path" Left="Path"/>
+    </Tile>
+    <Tile Id="119" Probability="1">
+        <Terrain Set="Paths" Centre="Path" Top="Path"/>
+    </Tile>
+</Tileset>
