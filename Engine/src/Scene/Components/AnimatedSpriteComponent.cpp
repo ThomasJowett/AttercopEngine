@@ -84,6 +84,7 @@ void AnimatedSpriteComponent::Describe(Reflection::Builder<AnimatedSpriteCompone
 	c.Field<&AnimatedSpriteComponent::spriteSheet>("SpriteSheet", "The sprite sheet the animation frames come from")
 		.OnChanged(&ShowStartFrame);
 	c.Field<&AnimatedSpriteComponent::tint>("Tint", "Colour multiplied over the sprite sheet");
+	c.Field<&AnimatedSpriteComponent::ySort>("YSort", "Draws in front of Y-sorted things at the same Z whose bottom is higher on screen");
 	c.Field<&AnimatedSpriteComponent::animation>("Animation", "Name of the sprite sheet animation to play")
 		.Choices(&AnimationNames).OnChanged(&ShowStartFrame);
 }

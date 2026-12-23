@@ -36,11 +36,11 @@ namespace
     <Camera Primary="false" FixedAspectRatio="true">
         <SceneCamera ProjectionType="1" OrthoSize="12" OrthoNear="-2" OrthoFar="3" PerspectiveNear="0.5" PerspectiveFar="250" FOV="0.75" AspectRatio="2"/>
     </Camera>
-    <Sprite TilingFactor="3">
+    <Sprite TilingFactor="3" YSort="true">
         <Texture Filepath="Textures/Brick.png" FilterMethod="0" WrapMethod="1"/>
         <Tint R="0.5" G="0.25" B="0.75" A="0.5"/>
     </Sprite>
-    <AnimatedSprite Animation="Run">
+    <AnimatedSprite Animation="Run" YSort="true">
         <SpriteSheet Filepath="Sprites/Hero.spritesheet"/>
         <Tint R="0.25" G="0.5" B="0.75" A="1"/>
     </AnimatedSprite>

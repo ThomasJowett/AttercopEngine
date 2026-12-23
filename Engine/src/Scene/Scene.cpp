@@ -36,6 +36,7 @@
 #include "Logging/Logger.h"
 #include "Renderer/RendererAPI.h"
 #include "Scene/AssetManager.h"
+#include "Scene/YSort.h"
 #include "Utilities/StringUtils.h"
 #include "math/Quaternion.h"
 #include "Asset/SpriteSheet.h"
@@ -532,12 +533,16 @@ void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection
 
 	Renderer::BeginScene(cameraTransform, projection);
 	Renderer::SetLights(GatherLights(), m_Lighting, shading);
+	const YSort::View ySortView = YSort::ViewOf(cameraTransform, projection);
 
 	auto spriteGroup = m_Registry.view<TransformComponent, SpriteComponent>(entt::exclude<HiddenInHierarchyMarker>);
 	for (auto entity : spriteGroup)
 	{
 		auto&& [transformComp, spriteComp] = spriteGroup.get(entity);
-		Renderer2D::DrawSprite(transformComp.GetWorldMatrix(), spriteComp, (int)entity);
+		if (spriteComp.ySort)
+			Renderer2D::DrawSprite(YSort::SortQuad(ySortView, transformComp.GetWorldMatrix()), spriteComp, (int)entity);
+		else
+			Renderer2D::DrawSprite(transformComp.GetWorldMatrix(), spriteComp, (int)entity);
 	}
 
 	auto animatedSpriteGroup = m_Registry.view<TransformComponent, AnimatedSpriteComponent>(entt::exclude<HiddenInHierarchyMarker>);
@@ -546,7 +551,8 @@ void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection
 		auto&& [transformComp, spriteComp] = animatedSpriteGroup.get(entity);
 		if (spriteComp.spriteSheet && spriteComp.spriteSheet->GetSubTexture()) {
 			spriteComp.spriteSheet->GetSubTexture()->SetCurrentCell(spriteComp.currentFrame);
-			Renderer2D::DrawQuad(transformComp.GetWorldMatrix(), spriteComp.spriteSheet->GetSubTexture(), spriteComp.spriteSheet->GetFilterMethod(),
+			const Matrix4x4 world = spriteComp.ySort ? YSort::SortQuad(ySortView, transformComp.GetWorldMatrix()) : transformComp.GetWorldMatrix();
+			Renderer2D::DrawQuad(world, spriteComp.spriteSheet->GetSubTexture(), spriteComp.spriteSheet->GetFilterMethod(),
 				spriteComp.spriteSheet->GetWrapMethod(), spriteComp.tint, (int)entity);
 		}
 	}
