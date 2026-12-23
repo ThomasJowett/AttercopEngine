@@ -10,6 +10,7 @@
 #include "Input/Input.h"
 #include "Input/KeyCodes.h"
 #include "Input/MouseButtonCodes.h"
+#include "ImGui/ImGuiTerrainPattern.h"
 #include "ImGui/ImGuiUtilities.h"
 #include "Asset/Texture.h"
 #include "Asset/Tileset.h"
@@ -20,6 +21,8 @@
 #include "History/SceneHistory.h"
 #include "Scene/Components/TilemapComponent.h"
 #include "Scene/Components/TransformComponent.h"
+#include "Scene/AutoTile.h"
+#include "Core/Colour.h"
 #include "Events/Event.h"
 
 #include <algorithm>
@@ -27,7 +30,9 @@
 #include <cstdlib>
 #include <limits>
 #include <queue>
+#include <string>
 #include <utility>
+#include <vector>
 
 TilemapEditor::TilemapEditor(bool* show, Ref<SceneHistory> history)
 	:Layer("Tilemap Editor"), m_Show(show), m_History(history)
@@ -134,6 +139,8 @@ void TilemapEditor::OnImGuiRender()
 		ImGui::SameLine();
 		ImGui::TextDisabled("|");
 		ImGui::SameLine();
+		// Auto tiling chooses its own flips
+		ImGui::BeginDisabled(IsPaintingTerrain());
 		if (ImGui::Button(ICON_FA_ARROWS_LEFT_RIGHT))
 			m_BrushFlips ^= TilemapComponent::s_FlipHorizontal;
 		ImGui::Tooltip("Flip Horizontally (X)");
@@ -154,9 +161,12 @@ void TilemapEditor::OnImGuiRender()
 		if (ImGui::Button(flips.empty() ? "Not flipped###Flips" : ("Flipped " + flips + "###Flips").c_str()))
 			m_BrushFlips = 0;
 		ImGui::Tooltip("h: horizontal, v: vertical, d: diagonal. Click to clear");
+		ImGui::EndDisabled();
 
 		if (m_TilemapComp->tileset)
 		{
+			DrawTerrains();
+
 			ImVec2 displaySize;
 			if (m_TilemapComp->tileset->GetSubTexture()->GetTexture())
 			{
@@ -207,6 +217,7 @@ void TilemapEditor::OnImGuiRender()
 					const int cellY = (int)std::floor(s_BeginClickPosY / spriteSize.y);
 					if (cellX >= 0 && cellY >= 0 && cellX < (int)m_Columns && cellY < (int)m_Rows)
 					{
+						SelectTerrain(-1, -1);
 						if (!ImGui::GetIO().KeyCtrl)
 						{
 							for (auto& row : m_SelectedTiles)
@@ -263,6 +274,38 @@ void TilemapEditor::OnImGuiRender()
 			ImGui::EndChild();
 
 			ImGui::DragInt2("Coords", m_HoveredCoords);
+
+			// What the last terrain stroke couldn't place, and cells that don't fit
+			const ImVec4 errorColour(1.0f, 0.35f, 0.3f, 1.0f);
+			if (!m_TerrainErrors.empty() && m_TilemapComp->tileset && m_TerrainSet >= 0 && (size_t)m_TerrainSet < m_TilemapComp->tileset->GetTerrainSets().size())
+			{
+				const TerrainSet& set = m_TilemapComp->tileset->GetTerrainSets()[(size_t)m_TerrainSet];
+				size_t cells = 0;
+				for (const TerrainError& error : m_TerrainErrors)
+					cells += error.cells;
+				ImGui::TextColored(errorColour, "No tile for these, so %zu cell(s) keep theirs:", cells);
+				// The tiles needed, as the tileset's Terrain tab draws them
+				const float size = ImGui::GetFrameHeight() * 1.25f;
+				const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+				for (size_t i = 0; i < m_TerrainErrors.size(); i++)
+				{
+					const TerrainError& error = m_TerrainErrors[i];
+					if (i > 0)
+					{
+						ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+						if (ImGui::GetCursorScreenPos().x + size > right)
+							ImGui::NewLine();
+					}
+					ImGui::PushID((int)i);
+					ImGui::TerrainPattern("##Missing", set, error.pattern, size);
+					ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImColor(errorColour), 0.0f, 0, 2.0f);
+					ImGui::Tooltip(AutoTile::Describe(set, error.pattern) + "\nFirst at (" + std::to_string(error.firstCell.x) + ", " + std::to_string(error.firstCell.y) + ")"
+						+ (error.cells > 1 ? ", " + std::to_string(error.cells) + " cells" : ""));
+					ImGui::PopID();
+				}
+			}
+			if (!m_Mismatches.empty())
+				ImGui::TextColored(errorColour, "%zu cell(s) don't fit their neighbours' terrain (outlined in red)", m_Mismatches.size());
 		}
 	}
 	ImGui::End();
@@ -307,6 +350,12 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 		{
 			m_History->Begin(*m_TilemapEntity.GetScene(), SetTilesCommand::KeyOf(m_TilemapEntity), CreateScope<SetTilesCommand>(m_TilemapEntity));
 			m_Painting = true;
+			if (IsPaintingTerrain())
+			{
+				m_TerrainStroke++;
+				m_LastTerrainCell = Astar::GridCoord(-1, -1);
+				m_TerrainErrors.clear();
+			}
 			m_RectStartCoords[0] = m_HoveredCoords[0];
 			m_RectStartCoords[1] = m_HoveredCoords[1];
 		}
@@ -338,6 +387,10 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 			{
 				Renderer2D::DrawQuad(GetTileTransform(m_HoveredCoords[0], m_HoveredCoords[1]), Colour(1.0f, 0.0f, 0.0f, 0.6f));
 			}
+		}
+		else if (IsPaintingTerrain())
+		{
+			DrawTerrainPreview();
 		}
 		else if (HasSelection())
 		{
@@ -379,8 +432,16 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 				const uint32_t pickedCell = m_TilemapComp->tiles[m_HoveredCoords[1]][m_HoveredCoords[0]];
 				const uint32_t pickedTile = TilemapComponent::TileOf(pickedCell);
 
-				if (pickedTile > 0 && m_Columns > 0 && pickedTile <= m_Rows * m_Columns)
+				// Picks the cell's terrain while painting terrain, if its tile is in a set
+				const TileTerrain* pickedTerrain = pickedTile > 0 && pickedTile <= m_TilemapComp->tileset->GetNumberOfTiles()
+					? &m_TilemapComp->tileset->GetTile(pickedTile - 1).GetTerrain() : nullptr;
+				if (IsPaintingTerrain() && pickedTerrain && pickedTerrain->centre != TileTerrain::s_None)
 				{
+					SelectTerrain(pickedTerrain->set, pickedTerrain->centre);
+				}
+				else if (pickedTile > 0 && m_Columns > 0 && pickedTile <= m_Rows * m_Columns)
+				{
+					SelectTerrain(-1, -1);
 					div_t div = std::div((int)pickedTile - 1, (int)m_Columns);
 					for (auto& row : m_SelectedTiles)
 					{
@@ -388,6 +449,16 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 					}
 					m_SelectedTiles[div.quot][div.rem] = true;
 					m_BrushFlips = TilemapComponent::FlipsOf(pickedCell);
+				}
+			}
+			else if (IsPaintingTerrain())
+			{
+				// Rect paints when released; the others once per cell the drag reaches
+				const Astar::GridCoord hoveredCell(m_HoveredCoords[0], m_HoveredCoords[1]);
+				if (m_DrawMode != DrawMode::Rect && hoveredCell != m_LastTerrainCell)
+				{
+					m_LastTerrainCell = hoveredCell;
+					PaintTerrain(GetTerrainCells(), Input::IsKeyPressed(KEY_LEFT_SHIFT));
 				}
 			}
 			else if (Input::IsKeyPressed(KEY_LEFT_SHIFT))
@@ -432,7 +503,11 @@ void TilemapEditor::OnRender(const Vector3f& mousePosition)
 
 	if (!Input::IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && m_Painting)
 	{
-		if (m_DrawMode == DrawMode::Rect)
+		if (m_DrawMode == DrawMode::Rect && IsPaintingTerrain())
+		{
+			PaintTerrain(GetTerrainCells(), Input::IsKeyPressed(KEY_LEFT_SHIFT));
+		}
+		else if (m_DrawMode == DrawMode::Rect)
 		{
 			int minX = std::max(0, std::min(m_RectStartCoords[0], m_HoveredCoords[0]));
 			int maxX = std::min((int)m_TilemapComp->tilesWide - 1, std::max(m_RectStartCoords[0], m_HoveredCoords[0]));
@@ -620,7 +695,7 @@ std::vector<TilemapEditor::StampCell> TilemapEditor::GetStamp() const
 void TilemapEditor::HandleFlipKeys()
 {
 	const ImGuiIO& io = ImGui::GetIO();
-	if (io.WantTextInput || io.KeyCtrl || io.KeySuper || io.KeyAlt)
+	if (io.WantTextInput || io.KeyCtrl || io.KeySuper || io.KeyAlt || IsPaintingTerrain())
 		return;
 
 	if (ImGui::IsKeyPressed(ImGuiKey_X, false))
@@ -700,4 +775,194 @@ bool TilemapEditor::IsHovered() const
 		&& m_HoveredCoords[0] < (int)m_TilemapComp->tilesWide
 		&& m_HoveredCoords[1] >= 0
 		&& m_HoveredCoords[1] < (int)m_TilemapComp->tilesHigh;
+}
+void TilemapEditor::DrawCellOutline(Astar::GridCoord cell, const Colour& colour)
+{
+	std::vector<Vector3f> points;
+	for (const Vector2f& corner : m_TilemapComp->GetCellOutline(cell))
+		points.push_back(m_TransformComp->GetWorldMatrix() * Vector3f(corner.x, corner.y, 0.02f));
+	Renderer2D::DrawPolyline(points, 2.0f, colour, true);
+}
+
+void TilemapEditor::DrawMismatches()
+{
+	if (!*m_Show || !m_TilemapComp || !m_TransformComp || !m_TilemapComp->tileset)
+		return;
+
+	// Found again when the tiles change, and now and then for edits to the tileset
+	const double now = ImGui::GetTime();
+	if (m_TilemapComp->tiles != m_CheckedTiles || now - m_MismatchCheckTime > 0.5)
+	{
+		m_CheckedTiles = m_TilemapComp->tiles;
+		m_MismatchCheckTime = now;
+		m_Mismatches = AutoTile::FindMismatches(*m_TilemapComp);
+	}
+	for (const Astar::GridCoord& cell : m_Mismatches)
+		DrawCellOutline(cell, Colour(1.0f, 0.1f, 0.1f, 1.0f));
+}
+
+void TilemapEditor::SelectTerrain(int32_t set, int32_t terrain)
+{
+	m_TerrainSet = terrain >= 0 ? set : -1;
+	m_Terrain = terrain >= 0 ? terrain : -1;
+	if (IsPaintingTerrain())
+		ClearSelectedTiles();
+}
+
+void TilemapEditor::ClearSelectedTiles()
+{
+	for (auto& row : m_SelectedTiles)
+		std::fill(row.begin(), row.end(), false);
+}
+
+void TilemapEditor::DrawTerrains()
+{
+	const Ref<Tileset>& tileset = m_TilemapComp->tileset;
+	const std::vector<TerrainSet>& sets = tileset->GetTerrainSets();
+	if (m_TerrainSet >= (int32_t)sets.size() || (m_TerrainSet >= 0 && m_Terrain >= (int32_t)sets[(size_t)m_TerrainSet].terrains.size()))
+		SelectTerrain(-1, -1);
+	if (sets.empty())
+		return;
+
+	ImGui::SeparatorText("Terrains");
+	if (!AutoTile::Supports(*m_TilemapComp))
+	{
+		SelectTerrain(-1, -1);
+		ImGui::TextDisabled("Auto tiling works on orthogonal and isometric maps");
+		return;
+	}
+
+	const Ref<SubTexture2D> subTexture = tileset->GetSubTexture();
+	const float swatchHeight = ImGui::GetFrameHeight() * 1.5f;
+	const float aspect = subTexture->GetSpriteHeight() > 0 ? (float)subTexture->GetSpriteWidth() / (float)subTexture->GetSpriteHeight() : 1.0f;
+	const ImVec2 swatchSize(swatchHeight * aspect, swatchHeight);
+	const float right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+	const ImGuiStyle& style = ImGui::GetStyle();
+
+	for (size_t setIndex = 0; setIndex < sets.size(); setIndex++)
+	{
+		const TerrainSet& set = sets[setIndex];
+		if (sets.size() > 1)
+			ImGui::TextDisabled("%s", set.name.c_str());
+		ImGui::PushID((int)setIndex);
+		for (size_t terrainIndex = 0; terrainIndex < set.terrains.size(); terrainIndex++)
+		{
+			const Terrain& terrain = set.terrains[terrainIndex];
+			const float width = swatchSize.x + style.ItemInnerSpacing.x + ImGui::CalcTextSize(terrain.name.c_str()).x;
+			if (terrainIndex > 0 && ImGui::GetItemRectMax().x + style.ItemSpacing.x + width < right)
+				ImGui::SameLine();
+
+			ImGui::PushID((int)terrainIndex);
+			ImGui::BeginGroup();
+			const int64_t fullTile = AutoTile::FindFullTile(*tileset, setIndex, terrainIndex);
+			if (fullTile >= 0)
+			{
+				tileset->SetCurrentTile((uint32_t)fullTile);
+				ImGui::Image(subTexture, swatchSize);
+			}
+			else
+			{
+				const Colour& colour = terrain.colour;
+				ImGui::ColorButton("##Colour", ImVec4(colour.r, colour.g, colour.b, colour.a), ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoPicker, swatchSize);
+			}
+			ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
+			ImGui::AlignTextToFramePadding();
+			ImGui::TextUnformatted(terrain.name.c_str());
+			ImGui::EndGroup();
+
+			const bool selected = m_TerrainSet == (int32_t)setIndex && m_Terrain == (int32_t)terrainIndex;
+			if (selected)
+				ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImGui::GetColorU32(ImGuiCol_ButtonActive), 0.0f, 0, 2.0f);
+			if (ImGui::IsItemClicked(ImGuiMouseButton_Left))
+			{
+				if (selected)
+					SelectTerrain(-1, -1);
+				else
+					SelectTerrain((int32_t)setIndex, (int32_t)terrainIndex);
+			}
+			ImGui::Tooltip(selected ? "Click to paint tiles instead" : "Paint this terrain with the tools; Shift erases");
+			ImGui::PopID();
+		}
+		ImGui::PopID();
+	}
+	ImGui::Separator();
+}
+
+std::vector<Astar::GridCoord> TilemapEditor::GetTerrainCells() const
+{
+	const Astar::GridCoord hovered(m_HoveredCoords[0], m_HoveredCoords[1]);
+	switch (m_DrawMode)
+	{
+	case DrawMode::Fill:
+		return AutoTile::FillArea(*m_TilemapComp, (size_t)m_TerrainSet, hovered);
+	case DrawMode::Rect:
+	{
+		if (!m_Painting)
+			return { hovered };
+		std::vector<Astar::GridCoord> cells;
+		const int minX = std::max(0, std::min(m_RectStartCoords[0], m_HoveredCoords[0]));
+		const int maxX = std::min((int)m_TilemapComp->tilesWide - 1, std::max(m_RectStartCoords[0], m_HoveredCoords[0]));
+		const int minY = std::max(0, std::min(m_RectStartCoords[1], m_HoveredCoords[1]));
+		const int maxY = std::min((int)m_TilemapComp->tilesHigh - 1, std::max(m_RectStartCoords[1], m_HoveredCoords[1]));
+		for (int y = minY; y <= maxY; y++)
+			for (int x = minX; x <= maxX; x++)
+				cells.emplace_back(x, y);
+		return cells;
+	}
+	default:
+		return { hovered };
+	}
+}
+
+void TilemapEditor::PaintTerrain(const std::vector<Astar::GridCoord>& cells, bool erase)
+{
+	const AutoTile::Result result = AutoTile::Paint(*m_TilemapComp, (size_t)m_TerrainSet, cells, erase ? TileTerrain::s_None : m_Terrain, m_TerrainStroke);
+	for (const AutoTile::Change& change : result.changes)
+		m_TilemapComp->tiles[(size_t)change.cell.y][(size_t)change.cell.x] = change.value;
+	// Once per painted frame, however many cells changed
+	if (!result.changes.empty())
+		m_TilemapComp->Rebuild();
+
+	for (const AutoTile::Missing& missing : result.missing)
+	{
+		const auto found = std::find_if(m_TerrainErrors.begin(), m_TerrainErrors.end(), [&missing](const TerrainError& error)
+			{
+				return error.pattern.centre == missing.centre && error.pattern.slots == missing.slots;
+			});
+		if (found != m_TerrainErrors.end())
+			found->cells++;
+		else
+			m_TerrainErrors.push_back({ { missing.centre, missing.slots }, missing.cell, 1 });
+	}
+}
+
+void TilemapEditor::DrawTerrainPreview()
+{
+	// The stroke a click would start, or the one being dragged
+	const uint32_t stroke = m_Painting ? m_TerrainStroke : m_TerrainStroke + 1;
+	const std::vector<Astar::GridCoord> cells = GetTerrainCells();
+	const bool changed = cells.size() != m_Preview.cells.size()
+		|| !std::equal(cells.begin(), cells.end(), m_Preview.cells.begin())
+		|| m_Preview.set != m_TerrainSet || m_Preview.terrain != m_Terrain || m_Preview.stroke != stroke
+		|| m_Preview.tiles != m_TilemapComp->tiles;
+	if (changed)
+	{
+		m_Preview.cells = cells;
+		m_Preview.set = m_TerrainSet;
+		m_Preview.terrain = m_Terrain;
+		m_Preview.stroke = stroke;
+		m_Preview.tiles = m_TilemapComp->tiles;
+		m_Preview.changes.clear();
+		m_Preview.missing.clear();
+		const AutoTile::Result result = AutoTile::Paint(*m_TilemapComp, (size_t)m_TerrainSet, cells, m_Terrain, stroke);
+		for (const AutoTile::Change& change : result.changes)
+			m_Preview.changes.emplace_back(change.cell, change.value);
+		for (const AutoTile::Missing& missing : result.missing)
+			m_Preview.missing.push_back(missing.cell);
+	}
+
+	for (const auto& [cell, value] : m_Preview.changes)
+		DrawTile(cell.x, cell.y, value);
+	for (const Astar::GridCoord& cell : m_Preview.missing)
+		DrawCellOutline(cell, Colour(1.0f, 0.1f, 0.1f, 1.0f));
 }
