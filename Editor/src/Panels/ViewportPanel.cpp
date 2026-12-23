@@ -317,6 +317,7 @@ void ViewportPanel::OnUpdate(float deltaTime)
 			}
 
 			m_TilemapEditor->SetTilemapEntity(selectedEntity);
+			m_TilemapEditor->DrawMismatches();
 
 			if (m_TilemapEditor->IsShown() && m_WindowHovered)
 			{
