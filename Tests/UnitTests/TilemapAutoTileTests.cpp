@@ -387,7 +387,7 @@ namespace TilemapAutoTileTests
 			CHECK(slotsOf(tilemap, Cell(1, 1)) == island);
 			CHECK(slotsOf(tilemap, Cell(2, 2)) == island);
 		}
-		SUBCASE("Cells whose tiles aren't in the set aren't changed")
+		SUBCASE("A tile from outside the set isn't changed, and counts as the cell's own terrain, as off the map does")
 		{
 			// Tile 47 isn't in the set
 			Ref<Tileset> withOther = Tiles(48);
@@ -395,9 +395,15 @@ namespace TilemapAutoTileTests
 			AddBlob(*withOther, 0, s_None, 0);
 			TilemapComponent tilemap = Map(withOther, 5, 5);
 			tilemap.tiles[2][3] = 48;
-			Paint(tilemap, { Cell(2, 2) }, 0);
+			CheckFits(tilemap, Paint(tilemap, { Cell(2, 2) }, 0));
 			CHECK(tilemap.tiles[2][3] == 48);
-			CHECK(slotsOf(tilemap, Cell(2, 2))[TileTerrain::Right] == s_None);
+			CHECK(slotsOf(tilemap, Cell(2, 2))[TileTerrain::Right] == 0);
+			CHECK(slotsOf(tilemap, Cell(2, 2))[TileTerrain::Left] == s_None);
+
+			// Painted over a set tile by hand, its neighbours don't show as mismatched
+			Paint(tilemap, Rect(0, 0, 4, 1), 0);
+			tilemap.tiles[1][1] = 48;
+			CHECK(AutoTile::FindMismatches(tilemap).empty());
 		}
 	}
 

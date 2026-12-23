@@ -140,8 +140,10 @@ click. Selecting a tile on the tileset goes back to painting tiles. Alt-clicking
 terrain.
 
 If no tile fits a cell, the cell keeps its tile, the Tilemap Editor lists the slots it needs, and a
-red outline shows every cell whose tile doesn't fit its neighbours. The map only stores tiles, so a
-map painted in Tiled or by hand carries on seamlessly once its tileset has terrain.
+red outline shows every cell whose tile doesn't fit its neighbours. A tile that isn't in the terrain
+set, such as one painted by hand, is never changed, and the cells beside it treat it as their own
+terrain, as they do the edge of the map. The map only stores tiles, so a map painted in Tiled or by
+hand carries on seamlessly once its tileset has terrain.
 
 From a script, `PaintTerrain(column, row, set, terrain)` paints a cell by the set's and terrain's
 names; `""` for the terrain erases it. `GetTerrain(column, row, set)` returns a cell's terrain, or
