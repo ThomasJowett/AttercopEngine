@@ -42,6 +42,8 @@ private:
 	// Commits the open edit once no item is active and no point is dragged
 	void CloseEdit(bool force = false);
 	void ApplyState(const std::string& state);
+	// The selected tile's Y sort offset, in its pixels
+	void DrawSortOffset(Tile& tile);
 	// The selected tile's frames: a preview, and each frame's tile and time
 	void DrawAnimation(Tile& tile);
 	// Sets the frame being picked to a tile, or adds one
