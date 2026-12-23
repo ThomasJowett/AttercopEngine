@@ -57,7 +57,7 @@ namespace
 		{ "StateMachineComponent", "Filepath:string" },
 		{ "StaticMeshComponent", "Mesh:StaticMesh" },
 		{ "TextComponent", "Colour:Colour Font:Font MaxWidth:number Text:string" },
-		{ "TilemapComponent", "IsTrigger:boolean Layer:string Mask:table of string Orientation:TilemapOrientation TileHeight:integer TileWidth:integer TilesHigh:integer TilesWide:integer Tileset:Tileset Tint:Colour Visible:boolean" },
+		{ "TilemapComponent", "IsTrigger:boolean Layer:string Mask:table of string Orientation:TilemapOrientation TileHeight:integer TileWidth:integer TilesHigh:integer TilesWide:integer Tileset:Tileset Tint:Colour Visible:boolean YSort:boolean" },
 		{ "TransformComponent", "Orientation:Quaternion Position:Vec3 Rotation:Vec3 Scale:Vec3" },
 		{ "WeldJoint2DComponent", "Anchor:Vec2 CollideConnected:boolean ConnectedEntity:Entity Damping:number Stiffness:number" },
 		{ "DistanceJoint2DComponent", "Anchor:Vec2 CollideConnected:boolean ConnectedAnchor:Vec2 ConnectedEntity:Entity DampingRatio:number Frequency:number Length:number MaxLength:number MinLength:number" },

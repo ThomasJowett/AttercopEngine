@@ -51,7 +51,7 @@ namespace
         <Material Filepath="Materials/Wall.material"/>
         <Torus OuterRadius="2.5" InnerRadius="0.75" SliceCount="12"/>
     </Primitive>
-    <Tilemap Filepath="Tilesets/Grass.tileset" TilesWide="3" TilesHigh="2" TileWidth="16" TileHeight="24" Orientation="Hexagonal" IsTrigger="true" Layer="2" Mask="5">
+    <Tilemap Filepath="Tilesets/Grass.tileset" TilesWide="3" TilesHigh="2" TileWidth="16" TileHeight="24" Orientation="Hexagonal" IsTrigger="true" YSort="true" Layer="2" Mask="5">
 1,2,3,
 4,5,6
 <Tint R="0.75" G="0.5" B="0.25" A="1"/></Tilemap>

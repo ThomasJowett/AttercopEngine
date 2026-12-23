@@ -633,7 +633,8 @@ void Scene::Render(const Matrix4x4& cameraTransform, const Matrix4x4& projection
 			Material::TextureSampling& sampling = tilemapComp.mesh->GetMaterials()[0]->GetTextureSampling(0);
 			sampling.filterMethod = tilemapComp.tileset->GetFilterMethod();
 			sampling.wrapMethod = tilemapComp.tileset->GetWrapMethod();
-			Renderer::Submit(tilemapComp.mesh, transformComp.GetWorldMatrix(), (int)entity);
+			const Matrix4x4& world = transformComp.GetWorldMatrix();
+			Renderer::Submit(tilemapComp.mesh, tilemapComp.meshYSorted ? YSort::SortMesh(ySortView, world) : world, (int)entity);
 		}
 	}
 

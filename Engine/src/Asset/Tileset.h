@@ -135,8 +135,13 @@ public:
 
 	const TileTerrain& GetTerrain() const { return m_Terrain; }
 	void SetTerrain(const TileTerrain& terrain) { m_Terrain = terrain; }
+
+	// Moves the tile's Y sort point down by this many of its pixels
+	int32_t GetSortOffset() const { return m_SortOffset; }
+	void SetSortOffset(int32_t sortOffset) { m_SortOffset = sortOffset; }
 private:
 	double m_Probability = 1.0;
+	int32_t m_SortOffset = 0;
 	CollisionShape m_CollisionShape = CollisionShape::None;
 	bool m_OneWay = false;
 	std::vector<Vector2f> m_Vertices;
@@ -173,6 +178,7 @@ public:
 	void ResizeTiles() { m_Tiles.resize(m_Texture->GetNumberOfCells()); };
 
 	void SetTileProbability(size_t tile, double probability);
+	void SetTileSortOffset(size_t tile, int32_t sortOffset);
 	void SetTileFrames(size_t tile, const std::vector<Tile::Frame>& frames);
 	void SetTileTerrain(size_t tile, const TileTerrain& terrain);
 	const Tile& GetTile(uint32_t index) const { ASSERT(index < m_Tiles.size(), "Index out of range!"); return m_Tiles[index]; }
