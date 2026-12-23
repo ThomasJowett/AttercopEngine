@@ -4,13 +4,17 @@
 #include "History/SnapshotHistory.h"
 #include "ViewerManager.h"
 #include "Core/core.h"
+#include "Scene/AutoTile.h"
 
-#include <filesystem>
-#include <string>
 #include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
 
 class Tile;
 class Tileset;
+struct TerrainSet;
+struct ImVec2;
 
 class TilesetView :
 	public View, public ISaveable, public IUndoable
@@ -42,6 +46,13 @@ private:
 	void DrawAnimation(Tile& tile);
 	// Sets the frame being picked to a tile, or adds one
 	void PickFrameTile(uint32_t tileIndex);
+	// The Terrain tab: terrain sets, their settings and terrains
+	void DrawTerrainSets();
+	void DrawTerrains(TerrainSet& set);
+	// Each pair of terrains' tiles, the patterns missing, and the tiles half painted
+	void DrawCoverage(size_t setIndex, bool squareTiles);
+	// The selected set's slot grid over every tile, painted with the selected terrain
+	void DrawTerrainGrids(const ImVec2& imageTopLeft, const ImVec2& tileSize);
 
 	bool* m_Show;
 
@@ -60,4 +71,16 @@ private:
 	int m_DraggedPoint = -1;
 	// The frame whose tile the next click on the tileset sets, or the frame count to add one; -1 when not picking
 	int m_PickingFrame = -1;
+
+	bool m_TerrainTab = false;
+	int m_SelectedTerrainSet = -1;
+	int m_SelectedTerrain = -1;
+	// A drag painting slots, so the edit closes once it ends
+	bool m_PaintingSlots = false;
+	// Why the name being typed isn't taken, shown until the edit ends
+	std::string m_NameWarning;
+	// A pattern picked to fill in the next tile clicked
+	std::optional<AutoTile::Pattern> m_PendingPattern;
+	// Set by a click that placed a pattern, so holding the button doesn't also paint
+	bool m_IgnoreUntilRelease = false;
 };
