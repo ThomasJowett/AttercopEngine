@@ -5,6 +5,10 @@
 #include "Reflection/Reflection.h"
 #include "Scripting/Lua/LuaManager.h"
 #include "Asset/Texture.h"
+#include "Asset/Tileset.h"
+#include "Core/Colour.h"
+#include "Platform/Null/NullTexture.h"
+#include "Renderer/SubTexture2D.h"
 #include "Reflection/ComponentType.h"
 #include "Reflection/Value.h"
 #include "Scene/Components.h"
@@ -12,6 +16,8 @@
 #include "Scripting/Lua/LuaApiEntry.h"
 #include "sol/sol.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <map>
 #include <set>
 #include <string>
@@ -370,4 +376,61 @@ TEST_CASE("Lua's SetTile and Resize ask for one mesh rebuild, made when the scen
 	// Out of bounds changes nothing
 	REQUIRE(lua.Run("root:GetTilemapComponent():SetTile(40, 40, 2)"));
 	CHECK_FALSE(tilemap.meshChanged);
+}
+
+TEST_CASE("Lua paints terrain: neighbours are chosen again, and the mesh is rebuilt once when the scene is next drawn")
+{
+	LuaFixture lua;
+	TilemapComponent& tilemap = lua.root.GetComponent<TilemapComponent>();
+
+	// A road in Corners mode: tile bits - 1 has road at the corners in bits, TopRight 1, BottomRight 2, BottomLeft 4, TopLeft 8
+	Ref<Tileset> tileset = CreateRef<Tileset>();
+	tileset->SetSubTexture(CreateRef<SubTexture2D>(CreateRef<NullTexture2D>(256, 16, Texture::Format::RGBA), 16, 16));
+	TerrainSet set;
+	set.name = "Roads";
+	set.terrains.push_back({ "Road", Colour() });
+	tileset->AddTerrainSet(set);
+	const size_t corners[4] = { TileTerrain::TopRight, TileTerrain::BottomRight, TileTerrain::BottomLeft, TileTerrain::TopLeft };
+	for (unsigned bits = 1; bits < 16; bits++)
+	{
+		TileTerrain terrain;
+		terrain.set = 0;
+		for (size_t bit = 0; bit < 4; bit++)
+			terrain.slots[corners[bit]] = (bits >> bit) & 1 ? 0 : TileTerrain::s_None;
+		tileset->SetTileTerrain(bits - 1, terrain);
+	}
+	tilemap.tileset = tileset;
+	tilemap.orientation = TilemapComponent::Orientation::orthogonal;
+	tilemap.tilesWide = 5;
+	tilemap.tilesHigh = 3;
+	tilemap.tiles.assign(3, std::vector<uint32_t>(5, 0));
+	tilemap.Rebuild();
+	const uint32_t rebuilds = tilemap.rebuildState->currentRebuildId;
+	CHECK_FALSE(tilemap.meshChanged);
+
+	REQUIRE(lua.Run("local tilemap = root:GetTilemapComponent() for x = 1, 3 do tilemap:PaintTerrain(x, 1, 'Roads', 'Road') end "
+		"left, edge = tilemap:GetTerrain(1, 1, 'Roads'), tilemap:GetTerrain(4, 0, 'Roads')"));
+	// Full along the road, and its edge in the cells around it
+	CHECK(tilemap.tiles[1][1] == 15);
+	CHECK(tilemap.tiles[1][0] == (1 | 2));
+	CHECK(tilemap.tiles[1][4] == (4 | 8));
+	CHECK(tilemap.tiles[0][4] == 4);
+	CHECK(LuaManager::GetState()["left"].get<std::string>() == "Road");
+	CHECK(LuaManager::GetState()["edge"].get<std::string>() == "Road");
+	CHECK(tilemap.meshChanged);
+	CHECK(tilemap.collisionChanged);
+	CHECK(tilemap.rebuildState->currentRebuildId == rebuilds);
+
+	// Erasing re-chooses the cells beside it
+	REQUIRE(lua.Run("root:GetTilemapComponent():PaintTerrain(3, 1, 'Roads', '')"));
+	CHECK(tilemap.tiles[1][3] == 0);
+	CHECK(tilemap.tiles[1][2] == (4 | 8));
+	CHECK(tilemap.tiles[1][4] == 0);
+
+	// Unknown names change nothing, with a warning
+	WarningCapture warnings;
+	REQUIRE(lua.Run("local tilemap = root:GetTilemapComponent() tilemap:PaintTerrain(4, 1, 'Paths', 'Road') tilemap:PaintTerrain(4, 1, 'Roads', 'Rail')"));
+	CHECK(tilemap.tiles[1][4] == 0);
+	CHECK(warnings.Text().find("no terrain set \"Paths\"") != std::string::npos);
+	CHECK(warnings.Text().find("no terrain \"Rail\"") != std::string::npos);
 }

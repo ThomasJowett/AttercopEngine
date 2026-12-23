@@ -117,6 +117,9 @@ struct TilemapComponent
 	// Seconds the tiles have animated for, one clock for the whole tilemap
 	double animationTime = 0.0;
 
+	// Counts Lua's terrain paints, seeding their random tile choices
+	uint32_t terrainStroke = 0;
+
 	TilemapComponent() = default;
 	TilemapComponent(const TilemapComponent& other)
 		: tileset(other.tileset), tint(other.tint), visible(other.visible), tiles(other.tiles),
@@ -216,6 +219,9 @@ struct TilemapComponent
 
 	// Tile containing a point in the tilemap's local space, set even off the map; false if off the map or the layout has no cells
 	bool LocalToCell(Vector2f local, Astar::GridCoord& cell) const;
+
+	// A point in grid space (columns across, rows down, cells 1 apart) in local space, on orthogonal and isometric maps
+	static Vector2f GridToLocal(Orientation orientation, float cellHeight, Vector2f grid);
 
 	// Centre of a tile's ground (its cell, not the whole image) in local space
 	Vector2f CellToLocal(Astar::GridCoord cell) const;
