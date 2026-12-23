@@ -8,12 +8,14 @@
 #include "Utilities/StringUtils.h"
 #include "Asset/Tileset.h"
 #include "Logging/Logger.h"
+#include "Scene/AutoTile.h"
 
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cctype>
 #include <memory>
+#include <set>
 #include <string>
 #include <string_view>
 
@@ -213,6 +215,14 @@ uint32_t TilemapComponent::RotateFlips(uint32_t flips, bool clockwise)
 	const bool rotatedVertical = clockwise ? horizontal : !horizontal;
 	return (rotatedHorizontal ? s_FlipHorizontal : 0u) | (rotatedVertical ? s_FlipVertical : 0u)
 		| ((flips & s_FlipDiagonal) ? 0u : s_FlipDiagonal);
+}
+
+Vector2f TilemapComponent::GridToLocal(Orientation orientation, float cellHeight, Vector2f grid)
+{
+	CellLayout layout;
+	layout.orientation = orientation;
+	layout.cellHeight = cellHeight;
+	return ::GridToLocal(layout, grid.x, grid.y);
 }
 
 Vector2f TilemapComponent::GetCellSize() const
@@ -658,6 +668,28 @@ namespace TilemapComponentReflection
 	}
 
 	void RebuildMesh(Entity, TilemapComponent& c) { c.Rebuild(); }
+
+	// A terrain set by name, warning if there isn't one
+	bool FindTerrainSet(const TilemapComponent& c, const char* function, const std::string& setName, int32_t& set)
+	{
+		if (!c.tileset)
+		{
+			ENGINE_WARN("{0}: the tilemap has no tileset", function);
+			return false;
+		}
+		if (!AutoTile::Supports(c))
+		{
+			ENGINE_WARN("{0}: auto tiling works on orthogonal and isometric maps", function);
+			return false;
+		}
+		set = c.tileset->FindTerrainSet(setName);
+		if (set == TileTerrain::s_None)
+		{
+			ENGINE_WARN("{0}: the tileset has no terrain set \"{1}\"", function, setName);
+			return false;
+		}
+		return true;
+	}
 }
 
 namespace TilemapComponentReflection
@@ -686,6 +718,46 @@ namespace TilemapComponentReflection
 				return Self::FlipsToText(Self::FlipsOf(c.tiles[y][x]));
 			}
 			return "";
+		});
+		REFLECT_LUA_FUNCTION_CUSTOM_PARAMS("PaintTerrain", "column, row, set, terrain", "Paint a terrain from the tileset's terrain set into a cell, choosing it and its neighbours' tiles to fit; \"\" for the terrain erases the cell. The mesh is rebuilt when the scene is next drawn", [](Self& c, uint32_t x, uint32_t y, const std::string& setName, const std::string& terrainName) {
+			int32_t set = TileTerrain::s_None;
+			if (!FindTerrainSet(c, "PaintTerrain", setName, set))
+				return;
+			const TerrainSet& terrainSet = c.tileset->GetTerrainSets()[(size_t)set];
+			int32_t terrain = TileTerrain::s_None;
+			if (!terrainName.empty())
+			{
+				terrain = terrainSet.FindTerrain(terrainName);
+				if (terrain == TileTerrain::s_None)
+				{
+					ENGINE_WARN("PaintTerrain: terrain set \"{0}\" has no terrain \"{1}\"", setName, terrainName);
+					return;
+				}
+			}
+			const AutoTile::Result result = AutoTile::Paint(c, (size_t)set, { Astar::GridCoord((int)x, (int)y) }, terrain, c.terrainStroke++);
+			for (const AutoTile::Change& change : result.changes)
+				c.tiles[(size_t)change.cell.y][(size_t)change.cell.x] = change.value;
+			if (!result.changes.empty())
+			{
+				c.TilesChanged();
+				c.meshChanged = true;
+			}
+			// Each missing tile once, so filling a map doesn't flood the console
+			static std::set<std::string> s_Reported;
+			for (const AutoTile::Missing& missing : result.missing)
+			{
+				const std::string description = AutoTile::Describe(terrainSet, missing);
+				if (s_Reported.insert(c.tileset->GetFilepath().string() + "|" + description).second)
+					ENGINE_WARN("PaintTerrain: {0} in {1}, first at ({2}, {3}), so the cell keeps its tile", description, c.tileset->GetFilepath(), missing.cell.x, missing.cell.y);
+			}
+		});
+		REFLECT_LUA_FUNCTION_CUSTOM("GetTerrain", "Get the name of a cell's terrain in the tileset's terrain set, or \"\" if it has none", [](Self& c, uint32_t x, uint32_t y, const std::string& setName) -> std::string {
+			int32_t set = TileTerrain::s_None;
+			if (!FindTerrainSet(c, "GetTerrain", setName, set))
+				return "";
+			const int32_t terrain = AutoTile::TerrainAt(c, (size_t)set, Astar::GridCoord((int)x, (int)y));
+			const TerrainSet& terrainSet = c.tileset->GetTerrainSets()[(size_t)set];
+			return terrain >= 0 && (size_t)terrain < terrainSet.terrains.size() ? terrainSet.terrains[(size_t)terrain].name : "";
 		});
 		REFLECT_LUA_FUNCTION_CUSTOM("Resize", "Resize the tile grid to the given width/height in tiles, preserving existing tile data; the mesh is rebuilt when the scene is next drawn", [](Self& c, uint32_t width, uint32_t height) {
 			c.tilesWide = width;
