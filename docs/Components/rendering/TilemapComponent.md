@@ -102,6 +102,51 @@ Changing tiles while the game is running, with `SetTile` or `Resize` from a scri
 collision before the next physics step, and the tilemap's mesh when it's next drawn. Staggered
 tilemaps have no collision yet, and the console warns when one is used.
 
+## Auto tiling
+
+A tileset can have **terrain sets**: grass, sand, water and so on. You paint a terrain into cells,
+and each cell and its neighbours get the tile that fits the terrain around them. It works on
+orthogonal and isometric maps.
+
+Set it up in the tileset viewer's **Terrain** tab:
+
+1. Add a terrain set, choose its **Mode**, and name its terrains:
+    - **Corners (2x2)** matches each tile's 4 corners: 16 tiles join two terrains. A tile's
+      terrain is its most common corner, the later terrain in the list on a tie.
+    - **Corners and Sides (3x3)** matches the tile's centre and all 8 slots around it: the 47-tile
+      "blob". Where two terrains meet, the tiles of the one lower in the list draw the edge, and the
+      one above needs only a full tile. Move a terrain up with its arrow.
+2. With a terrain selected, paint the grid drawn over each tile. Right-click clears a slot. A 2x2
+   tile is in the set once a corner is painted; a 3x3 tile once its centre is.
+3. **Grid** draws the slots as a square, or as a diamond for isometric art. Slots follow the map's
+   grid: on an isometric map, Top is the cell up and to the right.
+
+Several tiles with the same centre and slots are variants, picked at random by their `Probability`.
+Under the terrains, each pair of terrains shows how many of its patterns have a tile, and draws every
+pattern, outlined in red where no tile has it yet. Hover one to see its slots, or click it and then a
+tile to give the tile those slots. Tiles with only some slots painted are outlined in orange.
+An animation's frames are greyed out, as the animation's first tile stands for them.
+
+**Flip horizontally**, **Flip vertically** and **Rotate** let auto tiling also place the set's tiles
+flipped or turned, so half a set can cover every case. They're off by default, because art with
+shading looks wrong mirrored. With **Prefer drawn tiles**, a flipped tile is only used where no drawn
+tile fits. Isometric maps only flip horizontally, and only square tiles on orthogonal maps rotate. A
+cell you flipped by hand counts as its tile's slots flipped.
+
+In the Tilemap Editor, the Terrains section above the tileset shows each terrain by its full tile,
+or its colour if it has none. Select one and Stamp, Random, Rect and Fill paint that terrain, and
+Shift erases. Fill fills the cells of the same terrain, or the empty cells, joined to the one you
+click. Selecting a tile on the tileset goes back to painting tiles. Alt-clicking a cell picks up its
+terrain.
+
+If no tile fits a cell, the cell keeps its tile, the Tilemap Editor lists the slots it needs, and a
+red outline shows every cell whose tile doesn't fit its neighbours. The map only stores tiles, so a
+map painted in Tiled or by hand carries on seamlessly once its tileset has terrain.
+
+From a script, `PaintTerrain(column, row, set, terrain)` paints a cell by the set's and terrain's
+names; `""` for the terrain erases it. `GetTerrain(column, row, set)` returns a cell's terrain, or
+`""`. However many cells a script paints, the mesh is rebuilt once, when the tilemap is next drawn.
+
 ## Tileset files
 
 A `.tileset` file is XML, written by the tileset viewer.
@@ -122,12 +167,20 @@ A `.tileset` file is XML, written by the tileset viewer.
             <Vertex X="1" Y="0"/>
         </Polygon>
     </Tile>
+    <TerrainSet Name="Ground" Mode="Corners" Grid="Square" FlipHorizontally="false" FlipVertically="false" Rotate="false" PreferDrawnTiles="true">
+        <Terrain Name="Grass">
+            <Colour R="0.3" G="0.69" B="0.31" A="1"/>
+        </Terrain>
+    </TerrainSet>
     <Tile Id="3" Probability="1">
         <Animation>
             <Frame Tile="3" Duration="0.2"/>
             <Frame Tile="4" Duration="0.2"/>
             <Frame Tile="5" Duration="0.4"/>
         </Animation>
+    </Tile>
+    <Tile Id="6" Probability="1">
+        <Terrain Set="Ground" TopRight="Grass" BottomRight="Grass"/>
     </Tile>
 </Tileset>
 ```
@@ -142,5 +195,11 @@ A `.tileset` file is XML, written by the tileset viewer.
   `Id` in `Tile` for `Duration` seconds, then the next, looping. Every cell with the tile shows the
   same frame. Frames only change what's drawn; the tile's own shape is its collision, and the
   editor shows the tile itself.
+- **`<TerrainSet>`** is a terrain set for [auto tiling](#auto-tiling), with its `Mode`
+  (`Corners` or `CornersAndSides`), `Grid` (`Square` or `Isometric`), its flip settings,
+  and a `<Terrain>` with a `Name` and `<Colour>` for each terrain.
+- **`<Terrain>`** in a `<Tile>` puts the tile in the terrain set named by `Set`: `Top`, `TopRight`,
+  `Right`, `BottomRight`, `Bottom`, `BottomLeft`, `Left` and `TopLeft` are the terrain at each slot,
+  by name, and `Centre` the terrain a `CornersAndSides` tile belongs to. Slots left out are none.
 
 --8<-- "LuaAPI/_fragments/TilemapComponent.md"
