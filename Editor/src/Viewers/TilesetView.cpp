@@ -413,6 +413,7 @@ void TilesetView::OnImGuiRender()
 					m_History.Changed();
 				}
 
+				DrawSortOffset(selectedTile);
 				DrawAnimation(selectedTile);
 			}
 
@@ -520,6 +521,18 @@ void TilesetView::OnImGuiRender()
 		}
 	}
 	ImGui::End();
+}
+
+void TilesetView::DrawSortOffset(Tile& tile)
+{
+	int sortOffset = (int)tile.GetSortOffset();
+	if (ImGui::DragInt("Sort Offset", &sortOffset, 0.25f, -4096, 4096, "%d px"))
+	{
+		tile.SetSortOffset((int32_t)sortOffset);
+		m_History.Changed();
+	}
+	ImGui::Tooltip("On a Y-sorted tilemap, moves where this tile sorts down by this many of its pixels,\n"
+		"e.g. a tree's top one tile above its trunk uses one tile's height to sort with the trunk");
 }
 
 void TilesetView::DrawAnimation(Tile& tile)
