@@ -94,6 +94,7 @@ namespace ComponentFixture
 		tilemap.tileHeight = 24;
 		tilemap.tint = Colour(0.75f, 0.5f, 0.25f, 1.0f);
 		tilemap.visible = false;
+		tilemap.ySort = true;
 		tilemap.orientation = TilemapComponent::Orientation::hexagonal;
 		tilemap.isTrigger = true;
 		tilemap.layer = 2;
@@ -413,6 +414,7 @@ namespace ComponentFixture
 		CHECK(tilemap.tint == Colour(0.75f, 0.5f, 0.25f, 1.0f));
 		CHECK(tilemap.orientation == TilemapComponent::Orientation::hexagonal);
 		CHECK(tilemap.isTrigger);
+		CHECK(tilemap.ySort == current);
 		CHECK(tilemap.layer == 2);
 		CHECK(tilemap.mask == 5);
 

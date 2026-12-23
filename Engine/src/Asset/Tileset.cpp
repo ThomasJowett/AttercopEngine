@@ -372,11 +372,13 @@ void Tileset::SaveXML(tinyxml2::XMLDocument& doc) const
 	for (size_t i = 0; i < m_Tiles.size(); i++)
 	{
 		if (m_Tiles[i].GetProbability() != 1.0 || m_Tiles[i].GetCollisionShape() != Tile::CollisionShape::None || m_Tiles[i].IsAnimated()
-			|| m_Tiles[i].GetTerrain().set != TileTerrain::s_None)
+			|| m_Tiles[i].GetTerrain().set != TileTerrain::s_None || m_Tiles[i].GetSortOffset() != 0)
 		{
 			tinyxml2::XMLElement* pTile = pRoot->InsertNewChildElement("Tile");
 			pTile->SetAttribute("Id", (int64_t)i);
 			pTile->SetAttribute("Probability", m_Tiles[i].GetProbability());
+			if (m_Tiles[i].GetSortOffset() != 0)
+				pTile->SetAttribute("SortOffset", m_Tiles[i].GetSortOffset());
 
 			if (m_Tiles[i].GetCollisionShape() == Tile::CollisionShape::Rect)
 			{
@@ -444,6 +446,12 @@ void Tileset::SetTileProbability(size_t tile, double probability)
 {
 	if (m_Tiles.size() > tile)
 		m_Tiles[tile].SetProbability(probability);
+}
+
+void Tileset::SetTileSortOffset(size_t tile, int32_t sortOffset)
+{
+	if (m_Tiles.size() > tile)
+		m_Tiles[tile].SetSortOffset(sortOffset);
 }
 
 void Tileset::SetTileFrames(size_t tile, const std::vector<Tile::Frame>& frames)
@@ -659,6 +667,7 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc, const std::filesystem::path& f
 		const char* probability = pTile->Attribute("Probability");
 		if (probability != nullptr)
 			tile.SetProbability(atof(probability));
+		tile.SetSortOffset(pTile->IntAttribute("SortOffset", 0));
 
 		// One collision shape: the first of <Rect/> or <Polygon>
 		bool hasShape = false;

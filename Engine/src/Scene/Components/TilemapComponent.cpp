@@ -9,7 +9,9 @@
 #include "Asset/Tileset.h"
 #include "Logging/Logger.h"
 #include "Scene/AutoTile.h"
+#include "Scene/YSort.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -308,13 +310,18 @@ void TilemapComponent::Rebuild()
 	uint32_t th = tilesHigh;
 	CellLayout layout = CellLayoutOf(*this);
 	Colour col = tint;
+	const bool sorted = ySort;
+	// One tile pixel in local units, as cells are 1 unit wide
+	const float pixel = tileWidth > 0 ? 1.0f / (float)tileWidth : 0.0f;
 
 	size_t maxTileIndex = tileset->GetNumberOfTiles();
 	std::vector<std::array<Vector2f, 4>> tileCoords(maxTileIndex);
 	// Each tile's frames, empty for tiles that don't animate
 	std::vector<std::vector<Tile::Frame>> tileFrames(maxTileIndex);
+	std::vector<float> sortOffsets(maxTileIndex);
 	for (size_t i = 0; i < maxTileIndex; i++)
 	{
+		sortOffsets[i] = (float)tileset->GetTile(static_cast<uint32_t>(i)).GetSortOffset() * pixel;
 		tileset->SetCurrentTile(static_cast<uint32_t>(i));
 		const Vector2f* texCoords = tileset->GetSubTexture()->GetTextureCoordinates();
 		for (size_t v = 0; v < 4; v++)
@@ -329,7 +336,7 @@ void TilemapComponent::Rebuild()
 	std::weak_ptr<RebuildState> weakState = rebuildState;
 
 	auto rebuildJob = [
-		weakState, rid, tilesCopy, tw, th, layout, col, maxTileIndex, tileCoords, tileFrames, tilesetTex
+		weakState, rid, tilesCopy, tw, th, layout, col, sorted, maxTileIndex, tileCoords, tileFrames, sortOffsets, tilesetTex
 	]() {
 		std::vector<Vertex> verticesList;
 		std::vector<uint32_t> indicesList;
@@ -357,6 +364,9 @@ void TilemapComponent::Rebuild()
 				const auto& texCoords = tileCoords[tile - 1];
 				const Vector2f origin = CellOrigin(layout, (int)column, (int)row);
 				const Vector2f size = FlippedImageSize(layout, flips);
+				// Y-sorted, z holds the cell's sort point: its bottom, moved down by the tile's offset
+				if (sorted)
+					z = -(origin.y - sortOffsets[tile - 1]) * YSort::s_MeshScale;
 
 				AnimatedQuad* animatedQuad = nullptr;
 				if (!tileFrames[tile - 1].empty())
@@ -397,17 +407,20 @@ void TilemapComponent::Rebuild()
 		}
 		else if (layout.orientation == Orientation::isometric)
 		{
+			// Lower cells a little nearer, within the Y sort band so they never pass another layer
+			const float step = YSort::s_Band / (float)std::max(tw + th, 1u);
 			for (uint32_t row = 0; row < th; row++)
 				for (uint32_t column = 0; column < tw; column++)
-					addTile(column, row, (float)(row + column) * 0.0001f);
+					addTile(column, row, (float)(row + column) * step);
 		}
 		else if (layout.orientation == Orientation::hexagonal)
 		{
+			const float step = YSort::s_Band / (float)std::max(th, 1u);
 			// Odd columns are half a hex lower, so they're first in their row
 			for (uint32_t row = 0; row < th; row++)
 				for (uint32_t parity : { 1u, 0u })
 					for (uint32_t column = parity; column < tw; column += 2)
-						addTile(column, row, (float)row * 0.0001f);
+						addTile(column, row, (float)row * step);
 		}
 
 		// One quad (4 vertices) per non-empty tile actually pushed above - looping over the tile
@@ -436,6 +449,7 @@ void TilemapComponent::Rebuild()
 				state->result.texture = tilesetTex;
 				state->result.tint = col;
 				state->result.animation = std::move(animated);
+				state->result.ySorted = sorted;
 				state->result.animation.tileCoords = tileCoords;
 				state->result.rebuildId = rid;
 				state->hasResult = true;
@@ -461,6 +475,7 @@ void TilemapComponent::UpdateRebuild()
 	Ref<Texture2D> texture;
 	Colour tintColor;
 	Ref<TileAnimation> animated;
+	bool ySorted = false;
 	bool hasNewResult = false;
 
 	{
@@ -471,6 +486,7 @@ void TilemapComponent::UpdateRebuild()
 			indices = std::move(rebuildState->result.indices);
 			texture = std::move(rebuildState->result.texture);
 			tintColor = rebuildState->result.tint;
+			ySorted = rebuildState->result.ySorted;
 			animated = CreateRef<TileAnimation>(std::move(rebuildState->result.animation));
 			rebuildState->hasResult = false;
 			hasNewResult = true;
@@ -508,6 +524,7 @@ void TilemapComponent::UpdateRebuild()
 		material->SetTransparency(true);
 
 		mesh = CreateRef<Mesh>(GeometryGenerator::FlattenVertices(vertices), indices, material, s_StaticMeshLayout);
+		meshYSorted = ySorted;
 	}
 }
 
@@ -794,6 +811,7 @@ void TilemapComponent::Describe(Reflection::Builder<TilemapComponent>& c)
 	c.Field<&TilemapComponent::tileHeight>("TileHeight", "Height of a single tile, in pixels");
 	c.Field<&TilemapComponent::tint>("Tint", "Colour multiplied over every tile");
 	c.Field<&TilemapComponent::visible>("Visible", "Whether the tiles are drawn; a hidden tilemap still collides and finds paths");
+	c.Field<&TilemapComponent::ySort>("YSort", "Draws each cell in front of Y-sorted things at the same Z whose bottom is higher on screen");
 	c.Field<&TilemapComponent::orientation>("Orientation", "How tiles are laid out: orthogonal, isometric, staggered or hexagonal");
 	c.Field<&TilemapComponent::isTrigger>("IsTrigger", "Whether this tilemap's collision only reports overlaps instead of physically blocking");
 	c.Layer<&TilemapComponent::layer>("Layer", "The collision layer this tilemap is on");

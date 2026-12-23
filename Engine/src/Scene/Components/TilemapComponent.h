@@ -56,6 +56,7 @@ struct RebuildResult
 	Ref<Texture2D> texture;
 	Colour tint;
 	TileAnimation animation;
+	bool ySorted = false;
 	uint32_t rebuildId = 0;
 };
 
@@ -87,6 +88,7 @@ struct TilemapComponent
 	Ref<Tileset> tileset;
 	Colour tint{ 1.0f, 1.0f,1.0f,1.0f };
 	bool visible = true;
+	bool ySort = false;
 
 	std::vector<std::vector<uint32_t>> tiles;
 	uint32_t tilesWide = 0;
@@ -102,6 +104,8 @@ struct TilemapComponent
 	uint16_t mask = CollisionLayers::s_Everything;
 
 	Ref<Mesh> mesh;
+	// Whether the mesh's vertices hold Y sort points, which can lag ySort until a rebuild finishes
+	bool meshYSorted = false;
 
 	// The body in the scene's physics world, while the scene runs with collision
 	OwnedPhysicsHandle<PhysicsBodyHandle> runtimeBody;
@@ -122,11 +126,11 @@ struct TilemapComponent
 
 	TilemapComponent() = default;
 	TilemapComponent(const TilemapComponent& other)
-		: tileset(other.tileset), tint(other.tint), visible(other.visible), tiles(other.tiles),
+		: tileset(other.tileset), tint(other.tint), visible(other.visible), ySort(other.ySort), tiles(other.tiles),
 		  tilesWide(other.tilesWide), tilesHigh(other.tilesHigh),
 		  tileWidth(other.tileWidth), tileHeight(other.tileHeight),
 		  orientation(other.orientation), isTrigger(other.isTrigger), layer(other.layer), mask(other.mask),
-		  mesh(other.mesh), rebuildState(nullptr), animation(nullptr), m_PathfindingGrid(nullptr)
+		  mesh(other.mesh), meshYSorted(other.meshYSorted), rebuildState(nullptr), animation(nullptr), m_PathfindingGrid(nullptr)
 	{
 	}
 
@@ -138,6 +142,7 @@ struct TilemapComponent
 		tileset = other.tileset;
 		tint = other.tint;
 		visible = other.visible;
+		ySort = other.ySort;
 		tiles = other.tiles;
 		tilesWide = other.tilesWide;
 		tilesHigh = other.tilesHigh;
@@ -148,6 +153,7 @@ struct TilemapComponent
 		layer = other.layer;
 		mask = other.mask;
 		mesh = other.mesh;
+		meshYSorted = other.meshYSorted;
 		runtimeBody = PhysicsBodyHandle();
 		rebuildState = nullptr;
 		animation = nullptr;
@@ -159,11 +165,11 @@ struct TilemapComponent
 
 	// A move keeps rebuildState, which a copy nulls, so a moved tilemap still picks up its background rebuild
 	TilemapComponent(TilemapComponent&& other) noexcept
-		: tileset(std::move(other.tileset)), tint(other.tint), visible(other.visible), tiles(std::move(other.tiles)),
+		: tileset(std::move(other.tileset)), tint(other.tint), visible(other.visible), ySort(other.ySort), tiles(std::move(other.tiles)),
 		  tilesWide(other.tilesWide), tilesHigh(other.tilesHigh),
 		  tileWidth(other.tileWidth), tileHeight(other.tileHeight),
 		  orientation(other.orientation), isTrigger(other.isTrigger), layer(other.layer), mask(other.mask),
-		  mesh(std::move(other.mesh)), runtimeBody(std::move(other.runtimeBody)), rebuildState(std::move(other.rebuildState)),
+		  mesh(std::move(other.mesh)), meshYSorted(other.meshYSorted), runtimeBody(std::move(other.runtimeBody)), rebuildState(std::move(other.rebuildState)),
 		  animation(std::move(other.animation)), animationTime(other.animationTime), m_PathfindingGrid(std::move(other.m_PathfindingGrid))
 	{
 	}
@@ -176,6 +182,7 @@ struct TilemapComponent
 		tileset = std::move(other.tileset);
 		tint = other.tint;
 		visible = other.visible;
+		ySort = other.ySort;
 		tiles = std::move(other.tiles);
 		tilesWide = other.tilesWide;
 		tilesHigh = other.tilesHigh;
@@ -186,6 +193,7 @@ struct TilemapComponent
 		layer = other.layer;
 		mask = other.mask;
 		mesh = std::move(other.mesh);
+		meshYSorted = other.meshYSorted;
 		runtimeBody = std::move(other.runtimeBody);
 		rebuildState = std::move(other.rebuildState);
 		animation = std::move(other.animation);

@@ -1,12 +1,24 @@
 #include "vendor/doctest.h"
 
+#include "Asset/Texture.h"
+#include "Asset/Tileset.h"
+#include "Core/core.h"
+#include "Platform/Null/NullTexture.h"
+#include "Renderer/SubTexture2D.h"
+#include "Scene/Components/TilemapComponent.h"
 #include "Scene/SceneCamera.h"
 #include "Scene/YSort.h"
 #include "math/Matrix.h"
 #include "math/Vector3f.h"
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <mutex>
+#include <thread>
+#include <vector>
 
 namespace YSortTests
 {
@@ -121,6 +133,119 @@ namespace YSortTests
 			// Never past the next layer 0.01 away, however far off screen
 			CHECK(std::abs(YSort::Offset(view, cameraY - 100000.0f)) < 0.005f);
 			CHECK(std::abs(YSort::Offset(view, cameraY + 100000.0f)) < 0.005f);
+		}
+	}
+
+	using Orientation = TilemapComponent::Orientation;
+
+	// A tile's quad: its lowest corner and the z its four vertices share, or NaN if they differ
+	struct Quad
+	{
+		Vector2f bottomLeft;
+		float z = 0.0f;
+	};
+
+	// Rebuilds and waits for the background build to land in the mesh
+	std::vector<Quad> Build(TilemapComponent& tilemap)
+	{
+		tilemap.Rebuild();
+		REQUIRE(tilemap.rebuildState);
+		for (int wait = 0; wait < 500; ++wait)
+		{
+			{
+				std::lock_guard<std::mutex> lock(tilemap.rebuildState->mutex);
+				if (tilemap.rebuildState->hasResult)
+					break;
+			}
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		}
+		tilemap.UpdateRebuild();
+		REQUIRE(tilemap.mesh);
+
+		const std::vector<float>& data = tilemap.mesh->GetVertexList();
+		const size_t floatsPerVertex = tilemap.mesh->GetVertexLayout().GetStride() / sizeof(float);
+		std::vector<Quad> quads;
+		for (size_t first = 0; first + 4 * floatsPerVertex <= data.size(); first += 4 * floatsPerVertex)
+		{
+			Quad quad{ Vector2f(data[first], data[first + 1]), data[first + 2] };
+			for (size_t v = 1; v < 4; v++)
+			{
+				const float* vertex = &data[first + v * floatsPerVertex];
+				quad.bottomLeft = Vector2f(std::min(quad.bottomLeft.x, vertex[0]), std::min(quad.bottomLeft.y, vertex[1]));
+				if (vertex[2] != quad.z)
+					quad.z = std::nanf("");
+			}
+			quads.push_back(quad);
+		}
+		return quads;
+	}
+
+	// 16 x 16 pixel tiles; the second sorts a cell lower
+	Ref<Tileset> Tiles(uint32_t height = 16)
+	{
+		Ref<Tileset> tileset = CreateRef<Tileset>();
+		tileset->SetSubTexture(CreateRef<SubTexture2D>(CreateRef<NullTexture2D>(32, height, Texture::Format::RGBA), 16, height));
+		tileset->SetTileSortOffset(1, 16);
+		return tileset;
+	}
+
+	TilemapComponent Map(Orientation orientation, const Ref<Tileset>& tileset, uint32_t cellHeight, uint32_t size = 4)
+	{
+		TilemapComponent tilemap(orientation, size, size);
+		tilemap.tileWidth = 16;
+		tilemap.tileHeight = cellHeight;
+		tilemap.tileset = tileset;
+		for (auto& row : tilemap.tiles)
+			row.assign(size, 1);
+		return tilemap;
+	}
+
+	TEST_CASE("Y sort: a tilemap cell's sort point is its own bottom, in every layout")
+	{
+		for (Orientation orientation : { Orientation::orthogonal, Orientation::isometric, Orientation::hexagonal })
+			for (uint32_t imageHeight : { 16u, 32u })
+			{
+				CAPTURE(orientation);
+				CAPTURE(imageHeight);
+				TilemapComponent tilemap = Map(orientation, Tiles(imageHeight), orientation == Orientation::isometric ? 8 : 16);
+				tilemap.ySort = true;
+				const std::vector<Quad> quads = Build(tilemap);
+				CHECK(tilemap.meshYSorted);
+				REQUIRE(quads.size() == 16);
+				for (const Quad& quad : quads)
+					CHECK(quad.z == doctest::Approx(-quad.bottomLeft.y * YSort::s_MeshScale));
+			}
+	}
+
+	TEST_CASE("Y sort: a tile's sort offset moves its cells' sort point down, in its pixels")
+	{
+		TilemapComponent tilemap = Map(Orientation::orthogonal, Tiles(), 16, 1);
+		tilemap.ySort = true;
+		tilemap.tiles[0][0] = 2;
+		const std::vector<Quad> quads = Build(tilemap);
+		REQUIRE(quads.size() == 1);
+		CHECK(quads[0].z == doctest::Approx(-(quads[0].bottomLeft.y - 1.0f) * YSort::s_MeshScale));
+	}
+
+	TEST_CASE("Y sort: unsorted isometric and hex maps keep their order, inside the band")
+	{
+		for (Orientation orientation : { Orientation::isometric, Orientation::hexagonal })
+		{
+			CAPTURE(orientation);
+			TilemapComponent tilemap = Map(orientation, Tiles(), orientation == Orientation::isometric ? 8 : 16, 100);
+			std::vector<Quad> quads = Build(tilemap);
+			CHECK_FALSE(tilemap.meshYSorted);
+			REQUIRE(quads.size() == 10000);
+			// Cells lower down are never further back
+			std::sort(quads.begin(), quads.end(), [](const Quad& a, const Quad& b) { return a.bottomLeft.y > b.bottomLeft.y; });
+			for (size_t i = 0; i < quads.size(); i++)
+			{
+				CHECK(quads[i].z >= 0.0f);
+				CHECK(quads[i].z < YSort::s_Band);
+				if (i > 0)
+					CHECK(quads[i].z >= quads[i - 1].z);
+			}
+			CHECK(quads.back().z > quads.front().z);
 		}
 	}
 }

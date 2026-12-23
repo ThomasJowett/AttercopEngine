@@ -170,6 +170,7 @@ namespace ReflectionTests
 			{ "Tilemap.TileHeight", 24u },
 			{ "Tilemap.Tint", Colour(0.75f, 0.5f, 0.25f, 1.0f) },
 			{ "Tilemap.Visible", false },
+			{ "Tilemap.YSort", true },
 			{ "Tilemap.Orientation", EnumOfValue(TilemapComponent::Orientation::hexagonal) },
 			{ "Tilemap.IsTrigger", true },
 			{ "Tilemap.Layer", LayerValue{ 2 } },

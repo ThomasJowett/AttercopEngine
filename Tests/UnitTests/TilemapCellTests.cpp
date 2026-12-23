@@ -13,6 +13,7 @@
 #include "Scene/Components/TilemapComponent.h"
 #include "math/Vector2f.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -303,6 +304,38 @@ namespace TilemapCellTests
 		CHECK(warnings.Text().empty());
 		CHECK(reloaded.GetTile(1).GetFrames() == std::vector<Tile::Frame>{ { 1, 0.1f } });
 		CHECK(reloaded.SaveToText() == both);
+	}
+
+	std::string WithoutReturns(std::string text)
+	{
+		text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
+		return text;
+	}
+
+	TEST_CASE("Tileset files: a tile's sort offset is saved and loads the same, and old tiles have none")
+	{
+		Tileset old;
+		REQUIRE(LoadTileset(old, R"(<Tile Id="0" Probability="0.5"/>)", R"( FormatVersion="2")"));
+		CHECK(old.GetTile(0).GetSortOffset() == 0);
+		CHECK(old.GetTile(1).GetSortOffset() == 0);
+		CHECK(old.SaveToText().find("SortOffset") == std::string::npos);
+
+		// A tile with only a sort offset is saved too
+		old.SetTileSortOffset(1, 16);
+		old.SetTileSortOffset(0, -3);
+		const std::string saved = WithoutReturns(old.SaveToText());
+		CHECK(saved.find(R"(<Tile Id="0" Probability="0.5" SortOffset="-3"/>)") != std::string::npos);
+		CHECK(saved.find(R"(<Tile Id="1" Probability="1" SortOffset="16"/>)") != std::string::npos);
+
+		const size_t firstTile = saved.find("<Tile ");
+		REQUIRE(firstTile != std::string::npos);
+		Tileset reloaded;
+		WarningCapture warnings;
+		REQUIRE(LoadTileset(reloaded, saved.substr(firstTile, saved.find("</Tileset>") - firstTile), R"( FormatVersion="2")"));
+		CHECK(warnings.Text().empty());
+		CHECK(reloaded.GetTile(0).GetSortOffset() == -3);
+		CHECK(reloaded.GetTile(1).GetSortOffset() == 16);
+		CHECK(WithoutReturns(reloaded.SaveToText()) == saved);
 	}
 
 	TEST_CASE("Tileset files: animation frames outside the tileset or without a time are skipped with a warning")
