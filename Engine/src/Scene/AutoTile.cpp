@@ -121,7 +121,7 @@ namespace
 		mix(cellHeightBits);
 		mix(HasSquareCells(tilemap));
 		mix((uint64_t)set.mode);
-		mix(set.flipHorizontally | (set.flipVertically << 1) | (set.rotate << 2) | (set.preferDrawnTiles << 3));
+		mix((uint64_t)set.flipHorizontally | (uint64_t)set.flipVertically << 1 | (uint64_t)set.rotate << 2 | (uint64_t)set.preferDrawnTiles << 3);
 		mix(tileset.GetNumberOfTiles());
 		for (uint32_t i = 0; i < tileset.GetNumberOfTiles(); i++)
 		{
