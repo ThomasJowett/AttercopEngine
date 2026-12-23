@@ -10,7 +10,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -45,6 +48,158 @@ namespace
 		}
 		return frames;
 	}
+
+	// A <TerrainSet> and its terrains
+	TerrainSet LoadTerrainSet(const tinyxml2::XMLElement* pSet)
+	{
+		TerrainSet set;
+		if (const char* name = pSet->Attribute("Name"))
+			set.name = name;
+		if (const char* mode = pSet->Attribute("Mode"))
+		{
+			bool found = false;
+			for (TerrainSet::Mode candidate : { TerrainSet::Mode::Corners, TerrainSet::Mode::CornersAndSides })
+			{
+				if (std::string(mode) == TerrainSet::ModeToText(candidate))
+				{
+					set.mode = candidate;
+					found = true;
+				}
+			}
+			if (!found)
+				ENGINE_WARN("Tileset: terrain set \"{0}\" has an unknown Mode \"{1}\", so it's Corners", set.name, mode);
+		}
+		if (const char* grid = pSet->Attribute("Grid"))
+		{
+			if (std::string(grid) == TerrainSet::GridToText(TerrainSet::Grid::Isometric))
+				set.grid = TerrainSet::Grid::Isometric;
+			else if (std::string(grid) != TerrainSet::GridToText(TerrainSet::Grid::Square))
+				ENGINE_WARN("Tileset: terrain set \"{0}\" has an unknown Grid \"{1}\", so it's Square", set.name, grid);
+		}
+		pSet->QueryBoolAttribute("FlipHorizontally", &set.flipHorizontally);
+		pSet->QueryBoolAttribute("FlipVertically", &set.flipVertically);
+		pSet->QueryBoolAttribute("Rotate", &set.rotate);
+		pSet->QueryBoolAttribute("PreferDrawnTiles", &set.preferDrawnTiles);
+
+		for (const tinyxml2::XMLElement* pTerrain = pSet->FirstChildElement(); pTerrain; pTerrain = pTerrain->NextSiblingElement())
+		{
+			if (std::string(pTerrain->Name()) != "Terrain")
+			{
+				ENGINE_WARN("Tileset: terrain set \"{0}\" has an unknown <{1}>, which is ignored", set.name, pTerrain->Name());
+				continue;
+			}
+			Terrain terrain;
+			if (const char* name = pTerrain->Attribute("Name"))
+				terrain.name = name;
+			if (const tinyxml2::XMLElement* pColour = pTerrain->FirstChildElement("Colour"))
+				SerializationUtils::Decode(pColour, terrain.colour);
+			set.terrains.push_back(terrain);
+		}
+		return set;
+	}
+
+	// A tile's <Terrain>: its set, centre and slots by name
+	TileTerrain LoadTileTerrain(const tinyxml2::XMLElement* pTerrain, int64_t tileId, const std::vector<TerrainSet>& sets)
+	{
+		TileTerrain terrain;
+		const char* setName = pTerrain->Attribute("Set");
+		for (size_t i = 0; setName && i < sets.size(); i++)
+		{
+			if (sets[i].name == setName)
+			{
+				terrain.set = (int32_t)i;
+				break;
+			}
+		}
+		if (terrain.set == TileTerrain::s_None)
+		{
+			ENGINE_WARN("Tileset: tile {0}'s terrain set \"{1}\" isn't one of the tileset's, so the tile has no terrain", tileId, setName ? setName : "");
+			return terrain;
+		}
+
+		const TerrainSet& set = sets[(size_t)terrain.set];
+		auto findTerrain = [&](const char* name)
+			{
+				const int32_t index = set.FindTerrain(name);
+				if (index == TileTerrain::s_None)
+					ENGINE_WARN("Tileset: tile {0} uses terrain \"{1}\", which isn't in set \"{2}\", so it's none", tileId, name, set.name);
+				return index;
+			};
+		for (const tinyxml2::XMLAttribute* pAttribute = pTerrain->FirstAttribute(); pAttribute; pAttribute = pAttribute->Next())
+		{
+			const std::string name = pAttribute->Name();
+			if (name == "Set")
+				continue;
+			if (name == "Centre")
+			{
+				terrain.centre = findTerrain(pAttribute->Value());
+				continue;
+			}
+			bool found = false;
+			for (size_t slot = 0; slot < TileTerrain::SlotCount; slot++)
+			{
+				if (name == TerrainSet::SlotToText(slot))
+				{
+					terrain.slots[slot] = findTerrain(pAttribute->Value());
+					found = true;
+				}
+			}
+			if (!found)
+				ENGINE_WARN("Tileset: tile {0}'s terrain has an unknown {1}, which is ignored", tileId, name);
+		}
+		return terrain;
+	}
+}
+
+int32_t TerrainSet::FindTerrain(const std::string& terrainName) const
+{
+	for (size_t i = 0; i < terrains.size(); i++)
+	{
+		if (terrains[i].name == terrainName)
+			return (int32_t)i;
+	}
+	return TileTerrain::s_None;
+}
+
+const char* TerrainSet::ModeToText(Mode mode)
+{
+	switch (mode)
+	{
+	case Mode::CornersAndSides: return "CornersAndSides";
+	default: return "Corners";
+	}
+}
+
+int32_t TerrainSet::CornerCentre(const std::array<int32_t, TileTerrain::SlotCount>& slots)
+{
+	int32_t best = TileTerrain::s_None;
+	int bestCount = 0;
+	for (size_t corner = 1; corner < TileTerrain::SlotCount; corner += 2)
+	{
+		const int32_t terrain = slots[corner];
+		if (terrain == TileTerrain::s_None)
+			continue;
+		int count = 0;
+		for (size_t other = 1; other < TileTerrain::SlotCount; other += 2)
+			count += slots[other] == terrain ? 1 : 0;
+		if (count > bestCount || (count == bestCount && terrain > best))
+		{
+			best = terrain;
+			bestCount = count;
+		}
+	}
+	return best;
+}
+
+const char* TerrainSet::GridToText(Grid grid)
+{
+	return grid == Grid::Isometric ? "Isometric" : "Square";
+}
+
+const char* TerrainSet::SlotToText(size_t slot)
+{
+	static const char* s_Names[TileTerrain::SlotCount] = { "Top", "TopRight", "Right", "BottomRight", "Bottom", "BottomLeft", "Left", "TopLeft" };
+	return slot < TileTerrain::SlotCount ? s_Names[slot] : "";
 }
 
 double Tile::GetAnimationLength(const std::vector<Frame>& frames)
@@ -88,38 +243,6 @@ Tileset::Tileset(const std::filesystem::path& filepath, const std::vector<uint8_
 {
 	m_Texture = CreateRef<SubTexture2D>();
 	Load(filepath, data);
-}
-
-Tileset::Tileset(const Tileset& other)
-	: Asset(other), m_Texture(other.m_Texture), m_FilterMethod(other.m_FilterMethod), m_WrapMethod(other.m_WrapMethod),
-	m_Tiles(other.m_Tiles), m_HasCollision(other.m_HasCollision), m_NewerFormat(other.m_NewerFormat)
-{
-	CopyBitmasks(other);
-}
-
-Tileset& Tileset::operator=(const Tileset& other)
-{
-	if (this == &other)
-		return *this;
-	Asset::operator=(other);
-	m_Texture = other.m_Texture;
-	m_FilterMethod = other.m_FilterMethod;
-	m_WrapMethod = other.m_WrapMethod;
-	m_Tiles = other.m_Tiles;
-	m_HasCollision = other.m_HasCollision;
-	m_NewerFormat = other.m_NewerFormat;
-	CopyBitmasks(other);
-	return *this;
-}
-
-void Tileset::CopyBitmasks(const Tileset& other)
-{
-	m_BitmaskMap.assign(other.m_BitmaskMap.size(), {});
-	for (size_t i = 0; i < other.m_BitmaskMap.size(); ++i)
-	{
-		for (const Tile* tile : other.m_BitmaskMap[i])
-			m_BitmaskMap[i].insert(&m_Tiles[(size_t)(tile - other.m_Tiles.data())]);
-	}
 }
 
 bool Tileset::Load(const std::filesystem::path& filepath)
@@ -223,9 +346,33 @@ void Tileset::SaveXML(tinyxml2::XMLDocument& doc) const
 		SerializationUtils::Encode(pRoot->InsertNewChildElement("Texture"), m_Texture->GetTexture(), m_FilterMethod, m_WrapMethod);
 	}
 
+	for (const TerrainSet& set : m_TerrainSets)
+	{
+		tinyxml2::XMLElement* pSet = pRoot->InsertNewChildElement("TerrainSet");
+		pSet->SetAttribute("Name", set.name.c_str());
+		pSet->SetAttribute("Mode", TerrainSet::ModeToText(set.mode));
+		pSet->SetAttribute("Grid", TerrainSet::GridToText(set.grid));
+		pSet->SetAttribute("FlipHorizontally", set.flipHorizontally);
+		pSet->SetAttribute("FlipVertically", set.flipVertically);
+		pSet->SetAttribute("Rotate", set.rotate);
+		pSet->SetAttribute("PreferDrawnTiles", set.preferDrawnTiles);
+		for (const Terrain& terrain : set.terrains)
+		{
+			tinyxml2::XMLElement* pTerrain = pSet->InsertNewChildElement("Terrain");
+			pTerrain->SetAttribute("Name", terrain.name.c_str());
+			// Shortest text that reads back the same, as scenes write colours
+			tinyxml2::XMLElement* pColour = pTerrain->InsertNewChildElement("Colour");
+			pColour->SetAttribute("R", Reflection::SceneXml::FloatToText(terrain.colour.r).c_str());
+			pColour->SetAttribute("G", Reflection::SceneXml::FloatToText(terrain.colour.g).c_str());
+			pColour->SetAttribute("B", Reflection::SceneXml::FloatToText(terrain.colour.b).c_str());
+			pColour->SetAttribute("A", Reflection::SceneXml::FloatToText(terrain.colour.a).c_str());
+		}
+	}
+
 	for (size_t i = 0; i < m_Tiles.size(); i++)
 	{
-		if (m_Tiles[i].GetProbability() != 1.0 || m_Tiles[i].GetCollisionShape() != Tile::CollisionShape::None || m_Tiles[i].IsAnimated())
+		if (m_Tiles[i].GetProbability() != 1.0 || m_Tiles[i].GetCollisionShape() != Tile::CollisionShape::None || m_Tiles[i].IsAnimated()
+			|| m_Tiles[i].GetTerrain().set != TileTerrain::s_None)
 		{
 			tinyxml2::XMLElement* pTile = pRoot->InsertNewChildElement("Tile");
 			pTile->SetAttribute("Id", (int64_t)i);
@@ -254,6 +401,23 @@ void Tileset::SaveXML(tinyxml2::XMLDocument& doc) const
 					tinyxml2::XMLElement* pFrame = pAnimation->InsertNewChildElement("Frame");
 					pFrame->SetAttribute("Tile", frame.tile);
 					pFrame->SetAttribute("Duration", Reflection::SceneXml::FloatToText(frame.duration).c_str());
+				}
+			}
+
+			const TileTerrain& terrain = m_Tiles[i].GetTerrain();
+			if (terrain.set >= 0 && (size_t)terrain.set < m_TerrainSets.size())
+			{
+				const TerrainSet& set = m_TerrainSets[(size_t)terrain.set];
+				auto terrainName = [&set](int32_t index) { return set.terrains[(size_t)index].name.c_str(); };
+				tinyxml2::XMLElement* pTerrain = pTile->InsertNewChildElement("Terrain");
+				pTerrain->SetAttribute("Set", set.name.c_str());
+				// Corners tiles take their centre from their corners
+				if (set.mode != TerrainSet::Mode::Corners && terrain.centre >= 0 && (size_t)terrain.centre < set.terrains.size())
+					pTerrain->SetAttribute("Centre", terrainName(terrain.centre));
+				for (size_t slot = 0; slot < TileTerrain::SlotCount; slot++)
+				{
+					if (terrain.slots[slot] >= 0 && (size_t)terrain.slots[slot] < set.terrains.size())
+						pTerrain->SetAttribute(TerrainSet::SlotToText(slot), terrainName(terrain.slots[slot]));
 				}
 			}
 		}
@@ -285,7 +449,10 @@ void Tileset::SetTileProbability(size_t tile, double probability)
 void Tileset::SetTileFrames(size_t tile, const std::vector<Tile::Frame>& frames)
 {
 	if (m_Tiles.size() > tile)
+	{
 		m_Tiles[tile].SetFrames(frames);
+		TidyTerrains();
+	}
 }
 
 void Tileset::SetSubTexture(Ref<SubTexture2D> subTexture)
@@ -297,55 +464,134 @@ void Tileset::SetSubTexture(Ref<SubTexture2D> subTexture)
 	}
 }
 
-const std::set<Tile*>* Tileset::GetTilesForBitmask(uint32_t bitmask) const
+int32_t Tileset::FindTerrainSet(const std::string& name) const
 {
-	if (bitmask > m_BitmaskMap.size() - 1 || m_BitmaskMap.empty())
-		return nullptr;
-	return &m_BitmaskMap.at(bitmask);
+	for (size_t i = 0; i < m_TerrainSets.size(); i++)
+	{
+		if (m_TerrainSets[i].name == name)
+			return (int32_t)i;
+	}
+	return TileTerrain::s_None;
 }
 
-int Tileset::GetBitmaskForTile(const Tile* tile) const
+void Tileset::RemoveTerrainSet(size_t set)
 {
-	for (size_t i = 0; i < m_BitmaskMap.size(); ++i)
+	if (set >= m_TerrainSets.size())
+		return;
+	m_TerrainSets.erase(m_TerrainSets.begin() + (std::ptrdiff_t)set);
+	for (Tile& tile : m_Tiles)
 	{
-		for (auto& tileBitmask : m_BitmaskMap[i])
+		TileTerrain terrain = tile.GetTerrain();
+		if (terrain.set == (int32_t)set)
+			terrain = TileTerrain();
+		else if (terrain.set > (int32_t)set)
+			terrain.set--;
+		tile.SetTerrain(terrain);
+	}
+}
+
+void Tileset::RemoveTerrain(size_t set, size_t terrainIndex)
+{
+	if (set >= m_TerrainSets.size() || terrainIndex >= m_TerrainSets[set].terrains.size())
+		return;
+	std::vector<Terrain>& terrains = m_TerrainSets[set].terrains;
+	terrains.erase(terrains.begin() + (std::ptrdiff_t)terrainIndex);
+
+	// Removed becomes none, later ones move down
+	auto renumber = [terrainIndex](int32_t& value)
 		{
-			if (tileBitmask == tile)
-				return (int)i;
+			if (value == (int32_t)terrainIndex)
+				value = TileTerrain::s_None;
+			else if (value > (int32_t)terrainIndex)
+				value--;
+		};
+	for (Tile& tile : m_Tiles)
+	{
+		TileTerrain terrain = tile.GetTerrain();
+		if (terrain.set != (int32_t)set)
+			continue;
+		renumber(terrain.centre);
+		for (int32_t& slot : terrain.slots)
+			renumber(slot);
+		tile.SetTerrain(terrain);
+	}
+	TidyTerrains();
+}
+
+void Tileset::SwapTerrains(size_t set, size_t first, size_t second)
+{
+	if (set >= m_TerrainSets.size() || first >= m_TerrainSets[set].terrains.size() || second >= m_TerrainSets[set].terrains.size())
+		return;
+	std::swap(m_TerrainSets[set].terrains[first], m_TerrainSets[set].terrains[second]);
+	auto swapped = [first, second](int32_t& value)
+		{
+			if (value == (int32_t)first)
+				value = (int32_t)second;
+			else if (value == (int32_t)second)
+				value = (int32_t)first;
+		};
+	for (Tile& tile : m_Tiles)
+	{
+		TileTerrain terrain = tile.GetTerrain();
+		if (terrain.set != (int32_t)set)
+			continue;
+		swapped(terrain.centre);
+		for (int32_t& slot : terrain.slots)
+			swapped(slot);
+		tile.SetTerrain(terrain);
+	}
+	TidyTerrains();
+}
+
+bool Tileset::IsAnimationFrame(size_t tile) const
+{
+	for (size_t i = 0; i < m_Tiles.size(); i++)
+	{
+		if (i == tile)
+			continue;
+		for (const Tile::Frame& frame : m_Tiles[i].GetFrames())
+		{
+			if (frame.tile == tile)
+				return true;
 		}
 	}
-	return 0;
+	return false;
 }
 
-void Tileset::AddBitmask(Bitmask type)
+void Tileset::TidyTerrains()
 {
-	if (type == Bitmask::TwoByTwo && m_BitmaskMap.size() != 16)
+	std::vector<bool> frames(m_Tiles.size(), false);
+	for (size_t i = 0; i < m_Tiles.size(); i++)
 	{
-		m_BitmaskMap.clear();
-		m_BitmaskMap.resize(16);
-	}
-	else if (type == Bitmask::ThreeByThree && m_BitmaskMap.size() != 48)
-	{
-		m_BitmaskMap.clear();
-		m_BitmaskMap.resize(48);
-	}
-}
-
-void Tileset::SetTileBitmask(Tile* tile, uint16_t bitmask)
-{
-	for (auto& tiles : m_BitmaskMap)
-	{
-		for (auto i = tiles.begin(); i != tiles.end();)
+		for (const Tile::Frame& frame : m_Tiles[i].GetFrames())
 		{
-			if (*i == tile)
-			{
-				i = tiles.erase(i);
-			}
-			else
-				++i;
+			if (frame.tile != i && frame.tile < frames.size())
+				frames[frame.tile] = true;
 		}
 	}
-	m_BitmaskMap.at(bitmask).insert(tile);
+	for (size_t i = 0; i < m_Tiles.size(); i++)
+		TidyTerrain(i, frames[i]);
+}
+
+void Tileset::TidyTerrain(size_t tile, bool isFrame)
+{
+	TileTerrain terrain = m_Tiles[tile].GetTerrain();
+	if (terrain.set == TileTerrain::s_None)
+		return;
+	if (isFrame)
+		terrain = TileTerrain();
+	else if ((size_t)terrain.set < m_TerrainSets.size() && m_TerrainSets[(size_t)terrain.set].mode == TerrainSet::Mode::Corners)
+		terrain.centre = TerrainSet::CornerCentre(terrain.slots);
+	m_Tiles[tile].SetTerrain(terrain);
+}
+
+void Tileset::SetTileTerrain(size_t tile, const TileTerrain& terrain)
+{
+	if (m_Tiles.size() > tile)
+	{
+		m_Tiles[tile].SetTerrain(terrain);
+		TidyTerrain(tile, IsAnimationFrame(tile));
+	}
 }
 
 uint32_t Tileset::CoordsToIndex(uint32_t x, uint32_t y) const
@@ -372,9 +618,8 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc, const std::filesystem::path& f
 	if (!pRoot)
 		return false;
 
-	// Bitmasks point into the tiles, which are made again
 	m_Tiles.clear();
-	m_BitmaskMap.clear();
+	m_TerrainSets.clear();
 	m_HasCollision = false;
 	Ref<Texture2D> texture;
 
@@ -391,6 +636,10 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc, const std::filesystem::path& f
 	}
 	else
 		m_Texture = CreateRef<SubTexture2D>();
+
+	// Before the tiles, which name them
+	for (const tinyxml2::XMLElement* pSet = pRoot->FirstChildElement("TerrainSet"); pSet; pSet = pSet->NextSiblingElement("TerrainSet"))
+		m_TerrainSets.push_back(LoadTerrainSet(pSet));
 
 	for (const tinyxml2::XMLElement* pTile = pRoot->FirstChildElement("Tile"); pTile; pTile = pTile->NextSiblingElement("Tile"))
 	{
@@ -421,6 +670,11 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc, const std::filesystem::path& f
 				tile.SetFrames(LoadFrames(pShape, tileId, m_Tiles.size()));
 				continue;
 			}
+			if (name == "Terrain")
+			{
+				tile.SetTerrain(LoadTileTerrain(pShape, tileId, m_TerrainSets));
+				continue;
+			}
 			if (hasShape && (name == "Rect" || name == "Polygon"))
 				continue;
 			if (name == "Rect")
@@ -449,6 +703,7 @@ bool Tileset::LoadXML(tinyxml2::XMLDocument* doc, const std::filesystem::path& f
 			hasShape = true;
 		}
 	}
+	TidyTerrains();
 	return true;
 }
 

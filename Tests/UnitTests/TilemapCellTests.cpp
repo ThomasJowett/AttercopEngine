@@ -2,6 +2,7 @@
 #include "TestHelpers.h"
 
 #include "AI/Astar.h"
+#include "Core/Colour.h"
 #include "Asset/Texture.h"
 #include "Asset/Tileset.h"
 #include "Core/Application.h"
@@ -12,12 +13,12 @@
 #include "Scene/Components/TilemapComponent.h"
 #include "math/Vector2f.h"
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -316,21 +317,169 @@ namespace TilemapCellTests
 		CHECK(warnings.Text().find("unknown <Animation>") == std::string::npos);
 	}
 
-	TEST_CASE("A copied tileset's bitmasks point into its own tiles")
+	// Two sets: a 3x3 one with two terrains, and a 2x2 one whose tile takes its centre from its corner
+	const char* s_TerrainTiles = R"(<TerrainSet Name="Ground" Mode="CornersAndSides" Grid="Isometric" FlipHorizontally="true" FlipVertically="false" Rotate="false" PreferDrawnTiles="false">)"
+		R"(<Terrain Name="Grass"><Colour R="0.25" G="0.5" B="0" A="1"/></Terrain><Terrain Name="Water"><Colour R="0" G="0.4" B="1" A="0.5"/></Terrain></TerrainSet>)"
+		R"(<TerrainSet Name="Roads" Mode="Corners" Grid="Square" FlipHorizontally="false" FlipVertically="false" Rotate="true" PreferDrawnTiles="true"><Terrain Name="Road"><Colour R="1" G="1" B="1" A="1"/></Terrain></TerrainSet>)"
+		R"(<Tile Id="0" Probability="1"><Terrain Set="Ground" Centre="Grass" Top="Water" BottomLeft="Grass"/></Tile>)"
+		R"(<Tile Id="1" Probability="0.5"><Terrain Set="Roads" TopRight="Road"/></Tile>)";
+
+	TEST_CASE("Tileset files: terrain sets and each tile's terrain are saved and load the same")
 	{
-		Ref<Tileset> original = CreateRef<Tileset>();
-		original->SetSubTexture(CreateRef<SubTexture2D>(CreateRef<NullTexture2D>(32, 16, Texture::Format::RGBA), 16, 16));
-		original->AddBitmask(Tileset::Bitmask::TwoByTwo);
-		original->SetTileBitmask(&original->GetTile(1, 0), 3);
+		Tileset tileset;
+		WarningCapture warnings;
+		REQUIRE(LoadTileset(tileset, s_TerrainTiles, R"( FormatVersion="2")"));
+		CHECK(warnings.Text().empty());
 
-		Tileset copy(*original);
-		const std::set<Tile*>* tiles = copy.GetTilesForBitmask(3);
-		REQUIRE(tiles);
-		REQUIRE(tiles->size() == 1);
-		CHECK(*tiles->begin() == &copy.GetTile(1, 0));
+		REQUIRE(tileset.GetTerrainSets().size() == 2);
+		const TerrainSet& ground = tileset.GetTerrainSets()[0];
+		CHECK(ground.name == "Ground");
+		CHECK(ground.mode == TerrainSet::Mode::CornersAndSides);
+		CHECK(ground.grid == TerrainSet::Grid::Isometric);
+		CHECK(ground.flipHorizontally);
+		CHECK_FALSE(ground.flipVertically);
+		CHECK_FALSE(ground.preferDrawnTiles);
+		REQUIRE(ground.terrains.size() == 2);
+		CHECK(ground.terrains[1].name == "Water");
+		CHECK(ground.terrains[1].colour.b == 1.0f);
+		CHECK(ground.terrains[1].colour.a == 0.5f);
+		CHECK(tileset.GetTerrainSets()[1].mode == TerrainSet::Mode::Corners);
+		CHECK(tileset.GetTerrainSets()[1].rotate);
 
+		const TileTerrain& grass = tileset.GetTile(0).GetTerrain();
+		CHECK(grass.IsInSet(0));
+		CHECK(grass.centre == 0);
+		CHECK(grass.slots[TileTerrain::Top] == 1);
+		CHECK(grass.slots[TileTerrain::BottomLeft] == 0);
+		CHECK(grass.slots[TileTerrain::Right] == TileTerrain::s_None);
+		const TileTerrain& road = tileset.GetTile(1).GetTerrain();
+		CHECK(road.IsInSet(1));
+		CHECK(road.centre == 0);
+		CHECK(road.slots[TileTerrain::TopRight] == 0);
+
+		const std::string saved = tileset.SaveToText();
+		CHECK(saved.find(R"(<Terrain Set="Ground" Centre="Grass" Top="Water" BottomLeft="Grass"/>)") != std::string::npos);
+		CHECK(saved.find(R"(<Colour R="0" G="0.4" B="1" A="0.5"/>)") != std::string::npos);
+		CHECK(saved.find(R"(<Terrain Set="Roads" TopRight="Road"/>)") != std::string::npos);
+		const size_t first = saved.find("<TerrainSet ");
+		REQUIRE(first != std::string::npos);
+		Tileset reloaded;
+		REQUIRE(LoadTileset(reloaded, saved.substr(first, saved.find("</Tileset>") - first), R"( FormatVersion="2")"));
+		CHECK(warnings.Text().empty());
+		CHECK(reloaded.SaveToText() == saved);
+	}
+
+	TEST_CASE("Tileset files: unknown terrain sets, terrains, slots and modes are skipped with a warning")
+	{
+		Tileset tileset;
+		WarningCapture warnings;
+		REQUIRE(LoadTileset(tileset, R"(<TerrainSet Name="Ground" Mode="Hexes" Grid="Round"><Terrain Name="Grass"/><Biome/></TerrainSet>)"
+			R"(<Tile Id="0"><Terrain Set="Ground" Centre="Lava" Top="Grass" Middle="Grass"/></Tile>)"
+			R"(<Tile Id="1"><Terrain Set="Sky" Centre="Grass"/></Tile>)", R"( FormatVersion="2")"));
+		REQUIRE(tileset.GetTerrainSets().size() == 1);
+		CHECK(tileset.GetTerrainSets()[0].mode == TerrainSet::Mode::Corners);
+		CHECK(tileset.GetTerrainSets()[0].grid == TerrainSet::Grid::Square);
+		CHECK(tileset.GetTile(0).GetTerrain().set == 0);
+		CHECK(tileset.GetTile(0).GetTerrain().centre == TileTerrain::s_None);
+		CHECK(tileset.GetTile(0).GetTerrain().slots[TileTerrain::Top] == 0);
+		CHECK(tileset.GetTile(1).GetTerrain().set == TileTerrain::s_None);
+		for (const char* expected : { "Mode \"Hexes\"", "Grid \"Round\"", "<Biome>", "\"Lava\"", "unknown Middle", "\"Sky\"" })
+			CHECK_MESSAGE(warnings.Text().find(expected) != std::string::npos, expected);
+	}
+
+	TEST_CASE("Tileset files: an old tileset has no terrain sets, and a format 1 one upgraded can be given terrain")
+	{
+		Tileset current;
+		REQUIRE(LoadTileset(current, R"(<Tile Id="0" Probability="0.5"><Rect/></Tile>)", R"( FormatVersion="2")"));
+		CHECK(current.GetTerrainSets().empty());
+		CHECK(current.SaveToText().find("Terrain") == std::string::npos);
+
+		Tileset old;
+		REQUIRE(LoadTileset(old, R"(<Tile Id="0" Probability="0.5" Shape="1"/>)"));
+		TerrainSet set;
+		set.name = "Ground";
+		set.terrains.push_back({ "Grass", Colour(0.0f, 1.0f, 0.0f, 1.0f) });
+		old.AddTerrainSet(set);
+		TileTerrain terrain;
+		terrain.set = 0;
+		terrain.centre = 0;
+		terrain.slots[TileTerrain::TopLeft] = 0;
+		old.SetTileTerrain(1, terrain);
+
+		const std::string saved = old.SaveToText();
+		CHECK(saved.find(R"(<TerrainSet Name="Ground" Mode="Corners" Grid="Square")") != std::string::npos);
+		CHECK(saved.find(R"(<Tile Id="1" Probability="1">)") != std::string::npos);
+		CHECK(saved.find(R"(<Terrain Set="Ground" TopLeft="Grass"/>)") != std::string::npos);
+		const size_t first = saved.find("<TerrainSet ");
+		REQUIRE(first != std::string::npos);
+		Tileset reloaded;
+		REQUIRE(LoadTileset(reloaded, saved.substr(first, saved.find("</Tileset>") - first), R"( FormatVersion="2")"));
+		CHECK(reloaded.GetTile(1).GetTerrain() == terrain);
+		CHECK(reloaded.GetTile(0).GetCollisionShape() == Tile::CollisionShape::Rect);
+	}
+
+	TEST_CASE("Tileset terrain: a copy keeps it, and removing a set or terrain renumbers the tiles")
+	{
+		Tileset tileset;
+		REQUIRE(LoadTileset(tileset, s_TerrainTiles, R"( FormatVersion="2")"));
+
+		Tileset copy(tileset);
+		CHECK(copy.SaveToText() == tileset.SaveToText());
 		Tileset assigned;
-		assigned = *original;
-		CHECK(*assigned.GetTilesForBitmask(3)->begin() == &assigned.GetTile(1, 0));
+		assigned = tileset;
+		CHECK(assigned.GetTile(0).GetTerrain() == tileset.GetTile(0).GetTerrain());
+
+		// Grass goes: Water becomes terrain 0, and Grass slots become none
+		copy.RemoveTerrain(0, 0);
+		CHECK(copy.GetTerrainSets()[0].terrains.size() == 1);
+		CHECK(copy.GetTile(0).GetTerrain().centre == TileTerrain::s_None);
+		CHECK(copy.GetTile(0).GetTerrain().slots[TileTerrain::Top] == 0);
+		CHECK(copy.GetTile(0).GetTerrain().slots[TileTerrain::BottomLeft] == TileTerrain::s_None);
+
+		// Ground goes: its tiles leave, and Roads becomes set 0
+		tileset.RemoveTerrainSet(0);
+		REQUIRE(tileset.GetTerrainSets().size() == 1);
+		CHECK(tileset.GetTile(0).GetTerrain() == TileTerrain());
+		CHECK(tileset.GetTile(1).GetTerrain().set == 0);
+	}
+
+	TEST_CASE("Tileset terrain: a 2x2 tile's centre is its most common corner, the later terrain on a tie")
+	{
+		std::array<int32_t, TileTerrain::SlotCount> slots;
+		slots.fill(TileTerrain::s_None);
+		CHECK(TerrainSet::CornerCentre(slots) == TileTerrain::s_None);
+		slots[TileTerrain::TopLeft] = 0;
+		CHECK(TerrainSet::CornerCentre(slots) == 0);
+		slots[TileTerrain::TopRight] = 1;
+		CHECK(TerrainSet::CornerCentre(slots) == 1);
+		slots[TileTerrain::BottomLeft] = 0;
+		CHECK(TerrainSet::CornerCentre(slots) == 0);
+		// Sides don't count
+		slots[TileTerrain::Top] = 1;
+		slots[TileTerrain::Left] = 1;
+		CHECK(TerrainSet::CornerCentre(slots) == 0);
+	}
+
+	TEST_CASE("Tileset terrain: swapping terrains renumbers the tiles, and animation frames leave their set")
+	{
+		Tileset tileset;
+		REQUIRE(LoadTileset(tileset, s_TerrainTiles, R"( FormatVersion="2")"));
+		tileset.SwapTerrains(0, 0, 1);
+		CHECK(tileset.GetTerrainSets()[0].terrains[0].name == "Water");
+		CHECK(tileset.GetTile(0).GetTerrain().centre == 1);
+		CHECK(tileset.GetTile(0).GetTerrain().slots[TileTerrain::Top] == 0);
+
+		// Tile 1 becomes a frame of tile 0's animation, so it can't be placed by terrain
+		CHECK_FALSE(tileset.IsAnimationFrame(1));
+		tileset.SetTileFrames(0, { { 0, 0.2f }, { 1, 0.2f } });
+		CHECK(tileset.IsAnimationFrame(1));
+		CHECK_FALSE(tileset.IsAnimationFrame(0));
+		CHECK(tileset.GetTile(1).GetTerrain() == TileTerrain());
+		CHECK(tileset.GetTile(0).GetTerrain().IsInSet(0));
+		TileTerrain terrain;
+		terrain.set = 1;
+		terrain.slots[TileTerrain::TopRight] = 0;
+		tileset.SetTileTerrain(1, terrain);
+		CHECK(tileset.GetTile(1).GetTerrain() == TileTerrain());
 	}
 }
