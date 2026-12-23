@@ -227,6 +227,8 @@ namespace
 		}
 		// Only empty cells and this set's cells are re-chosen
 		bool IsChangeable(uint32_t value) const { return TilemapComponent::TileOf(value) == 0 || SetTileOf(value); }
+		// A tile that isn't in the set, such as one painted by hand
+		bool IsOtherTile(Astar::GridCoord cell) const { return !IsChangeable(ValueAt(cell)); }
 		Slots ShownSlotsOf(uint32_t value) const
 		{
 			const Tile* tile = SetTileOf(value);
@@ -234,14 +236,16 @@ namespace
 		}
 
 		// A 3x3 cell's slots: each the earliest terrain of the cells sharing it, so only a later terrain's tiles draw the edge between them.
-		// Off the map is the cell's own terrain, and so is an empty cell when no tile has an edge to nothing
-		template<typename TerrainAt>
-		Slots SharedSlots(Astar::GridCoord cell, int32_t centre, TerrainAt terrainAt) const
+		// Off the map is the cell's own terrain, and so is a tile from outside the set, or an empty cell when no tile has an edge to nothing
+		template<typename TerrainAt, typename IsOther>
+		Slots SharedSlots(Astar::GridCoord cell, int32_t centre, TerrainAt terrainAt, IsOther isOtherTile) const
 		{
 			auto at = [&](int dx, int dy)
 				{
 					const Astar::GridCoord other(cell.x + dx, cell.y + dy);
-					const int32_t terrain = InMap(other) ? terrainAt(other) : centre;
+					if (!InMap(other) || isOtherTile(other))
+						return centre;
+					const int32_t terrain = terrainAt(other);
 					return terrain == TileTerrain::s_None && !m_Rules.edgesToNothing ? centre : terrain;
 				};
 			Slots raw;
@@ -366,7 +370,8 @@ namespace
 					if (centre == TileTerrain::s_None)
 						continue;
 
-					const Slots required = SharedSlots(cell, centre, terrainAt);
+					const Slots required = SharedSlots(cell, centre, terrainAt,
+						[&](Astar::GridCoord other) { return paintedTerrain.count(KeyOf(other)) == 0 && IsOtherTile(other); });
 					uint32_t chosen = current;
 					if (!Choose(cell, centre, required, AutoTile::s_Any, stroke, chosen))
 					{
@@ -536,7 +541,8 @@ namespace
 				return true;
 			}
 
-			return Canonical(m_Set, centre, shown) == SharedSlots(cell, centre, [this](Astar::GridCoord other) { return TerrainOf(ValueAt(other)); });
+			return Canonical(m_Set, centre, shown) == SharedSlots(cell, centre, [this](Astar::GridCoord other) { return TerrainOf(ValueAt(other)); },
+				[this](Astar::GridCoord other) { return IsOtherTile(other); });
 		}
 
 	private:
