@@ -4,6 +4,7 @@
 
 #include "ImGui/ImGuiUtilities.h"
 
+#include "ImGui/ImGuiTerrainPattern.h"
 #include "ImGui/ImGuiTextureEdit.h"
 #include "FileSystem/FileDialog.h"
 #include "MainDockSpace.h"
@@ -11,7 +12,12 @@
 
 #include <cmath>
 #include <algorithm>
+#include <array>
 #include <cstddef>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <string>
 #include <optional>
 #include <vector>
 #include "FileSystem/WebProject.h"
@@ -24,6 +30,9 @@
 #include "imgui/imgui.h"
 #include "math/Vector2f.h"
 #include "Asset/Tileset.h"
+#include "Scene/AutoTile.h"
+#include "Scene/Components/TilemapComponent.h"
+#include "imgui/imgui_internal.h"
 
 TilesetView::TilesetView(bool* show, std::filesystem::path filepath)
 	:View("TilesetView", filepath), m_Show(show)
@@ -175,237 +184,241 @@ void TilesetView::OnImGuiRender()
 
 			ImGui::Separator();
 
-			Tile& selectedTile = m_LocalTileset->GetTile(m_SelectedXCoord, m_SelectedYCoord);
-			
-			bool pushedColor = false;
-			if (m_AddingPolygon)
+			if (ImGui::BeginTabBar("##TileOrTerrain"))
 			{
-				ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
-				pushedColor = true;
+				if (ImGui::BeginTabItem("Tile"))
+				{
+					m_TerrainTab = false;
+					ImGui::EndTabItem();
+				}
+				if (ImGui::BeginTabItem("Terrain"))
+				{
+					m_TerrainTab = true;
+					ImGui::EndTabItem();
+				}
+				ImGui::EndTabBar();
 			}
-			if (ImGui::Button(ICON_FA_DRAW_POLYGON"##Add Polygon Collider"))
+
+			if (m_TerrainTab)
 			{
-				m_AddingPolygon = !m_AddingPolygon;
+				DrawTerrainSets();
+			}
+			else
+			{
+				Tile& selectedTile = m_LocalTileset->GetTile(m_SelectedXCoord, m_SelectedYCoord);
+			
+				bool pushedColor = false;
 				if (m_AddingPolygon)
 				{
-					selectedTile.SetCollisionShape(Tile::CollisionShape::Polygon);
-					selectedTile.SetOneWay(false);
-					m_LocalTileset->SetHasCollision(true);
-					m_History.Changed();
+					ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
+					pushedColor = true;
 				}
-			}
-			if (pushedColor)
-			{
-				ImGui::PopStyleColor();
-				pushedColor = false;
-			}
-			ImGui::Tooltip("Add Polygon Collider");
-			ImGui::SameLine();
-			if (ImGui::Button(ICON_FA_VECTOR_SQUARE"##Add Box Collider"))
-			{
-				m_History.Changed();
-				selectedTile.SetCollisionShape(Tile::CollisionShape::Rect);
-				m_LocalTileset->SetHasCollision(true);
-				m_AddingPolygon = false;
-			}
-			ImGui::Tooltip("Add Box Collider");
-			ImGui::SameLine();
-
-			if (m_SnapEnabled)
-			{
-				ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
-				pushedColor = true;
-			}
-			if (ImGui::Button(ICON_FA_MAGNET"##Snap"))
-			{
-				m_SnapEnabled = !m_SnapEnabled;
-			}
-			if (pushedColor)
-				ImGui::PopStyleColor();
-			ImGui::Tooltip("Snapping");
-			ImGui::SameLine();
-			if (ImGui::Button(ICON_FA_TRASH_CAN"##Delete Collider"))
-			{
-				m_History.Changed();
-				selectedTile.SetCollisionShape(Tile::CollisionShape::None);
-				selectedTile.SetOneWay(false);
-				selectedTile.SetVertices(std::vector<Vector2f>());
-				m_AddingPolygon = false;
-
-				bool hasCollision = false;
-				for (uint32_t i = 0; i < (uint32_t)(cellsWide * cellsTall); ++i)
+				if (ImGui::Button(ICON_FA_DRAW_POLYGON"##Add Polygon Collider"))
 				{
-					if (m_LocalTileset->GetTile(i).GetCollisionShape() != Tile::CollisionShape::None)
+					m_AddingPolygon = !m_AddingPolygon;
+					if (m_AddingPolygon)
 					{
-						hasCollision = true;
-						break;
+						selectedTile.SetCollisionShape(Tile::CollisionShape::Polygon);
+						selectedTile.SetOneWay(false);
+						m_LocalTileset->SetHasCollision(true);
+						m_History.Changed();
 					}
 				}
-				m_LocalTileset->SetHasCollision(hasCollision);
-			}
-			ImGui::Tooltip("Remove Collider");
-
-			if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Rect)
-			{
-				bool oneWay = selectedTile.IsOneWay();
-				if (ImGui::Checkbox("One Way", &oneWay))
+				if (pushedColor)
+				{
+					ImGui::PopStyleColor();
+					pushedColor = false;
+				}
+				ImGui::Tooltip("Add Polygon Collider");
+				ImGui::SameLine();
+				if (ImGui::Button(ICON_FA_VECTOR_SQUARE"##Add Box Collider"))
 				{
 					m_History.Changed();
-					selectedTile.SetOneWay(oneWay);
+					selectedTile.SetCollisionShape(Tile::CollisionShape::Rect);
+					m_LocalTileset->SetHasCollision(true);
+					m_AddingPolygon = false;
 				}
-				ImGui::Tooltip("Bodies pass up through the tile and land on its top edge");
-			}
-
-			float ratio = ImGui::GetContentRegionAvail().x / tileSize[0];
-			const ImVec2 previewPos = ImGui::GetCursorScreenPos();
-
-			ImVec2 previewSize = ImVec2(ImGui::GetContentRegionAvail().x, tileSize[1] * ratio);
-
-			m_LocalTileset->SetCurrentTile(m_SelectedXCoord, m_SelectedYCoord);
-			ImGui::Image(m_LocalTileset->GetSubTexture(), previewSize);
-
-			if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Rect)
-			{
-				ImVec2 topLeft(previewPos.x, previewPos.y);
-				ImVec2 bottomRight(previewSize.x + previewPos.x, previewSize.y + previewPos.y);
-
-				ImGui::GetWindowDrawList()->AddRectFilled(previewPos, bottomRight, ImColor(ImVec4(0.3f, 0.3f, 0.5f, 0.5f)));
-				// A one-way tile's solid top edge
-				if (selectedTile.IsOneWay())
-					ImGui::GetWindowDrawList()->AddLine(topLeft, ImVec2(bottomRight.x, topLeft.y), ImColor(ImVec4(0.0f, 1.0f, 0.0f, 1.0f)), 4.0f);
-			}
-			else if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Polygon)
-			{
-				const std::vector<Vector2f>& vertices = selectedTile.GetVertices();
-				ImDrawList* draw_list = ImGui::GetWindowDrawList();
-
-				for (size_t i = 0; i < vertices.size(); i++)
-				{
-					ImVec2 p1 = ImVec2(previewPos.x + vertices[i].x * previewSize.x, previewPos.y + vertices[i].y * previewSize.y);
-					ImVec2 p2 = ImVec2(previewPos.x + vertices[(i + 1) % vertices.size()].x * previewSize.x, previewPos.y + vertices[(i + 1) % vertices.size()].y * previewSize.y);
-					draw_list->AddLine(p1, p2, ImColor(ImVec4(0.0f, 1.0f, 0.0f, 1.0f)), 2.0f);
-					draw_list->AddCircleFilled(p1, 4.0f, ImColor(ImVec4(1.0f, 1.0f, 0.0f, 1.0f)));
-				}
-			}
-
-			if (ImGui::IsItemHovered())
-			{
-				ImVec2 mousePos = ImGui::GetMousePos();
-				Vector2f relativeMousePos = Vector2f((mousePos.x - previewPos.x) / previewSize.x, (mousePos.y - previewPos.y) / previewSize.y);
+				ImGui::Tooltip("Add Box Collider");
+				ImGui::SameLine();
 
 				if (m_SnapEnabled)
 				{
-					relativeMousePos.x = std::round(relativeMousePos.x * 2.0f) / 2.0f;
-					relativeMousePos.y = std::round(relativeMousePos.y * 2.0f) / 2.0f;
+					ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyle().Colors[ImGuiCol_ButtonActive]);
+					pushedColor = true;
+				}
+				if (ImGui::Button(ICON_FA_MAGNET"##Snap"))
+				{
+					m_SnapEnabled = !m_SnapEnabled;
+				}
+				if (pushedColor)
+					ImGui::PopStyleColor();
+				ImGui::Tooltip("Snapping");
+				ImGui::SameLine();
+				if (ImGui::Button(ICON_FA_TRASH_CAN"##Delete Collider"))
+				{
+					m_History.Changed();
+					selectedTile.SetCollisionShape(Tile::CollisionShape::None);
+					selectedTile.SetOneWay(false);
+					selectedTile.SetVertices(std::vector<Vector2f>());
+					m_AddingPolygon = false;
+
+					bool hasCollision = false;
+					for (uint32_t i = 0; i < (uint32_t)(cellsWide * cellsTall); ++i)
+					{
+						if (m_LocalTileset->GetTile(i).GetCollisionShape() != Tile::CollisionShape::None)
+						{
+							hasCollision = true;
+							break;
+						}
+					}
+					m_LocalTileset->SetHasCollision(hasCollision);
+				}
+				ImGui::Tooltip("Remove Collider");
+
+				if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Rect)
+				{
+					bool oneWay = selectedTile.IsOneWay();
+					if (ImGui::Checkbox("One Way", &oneWay))
+					{
+						m_History.Changed();
+						selectedTile.SetOneWay(oneWay);
+					}
+					ImGui::Tooltip("Bodies pass up through the tile and land on its top edge");
 				}
 
-				if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+				float ratio = ImGui::GetContentRegionAvail().x / tileSize[0];
+				const ImVec2 previewPos = ImGui::GetCursorScreenPos();
+
+				ImVec2 previewSize = ImVec2(ImGui::GetContentRegionAvail().x, tileSize[1] * ratio);
+
+				m_LocalTileset->SetCurrentTile(m_SelectedXCoord, m_SelectedYCoord);
+				ImGui::Image(m_LocalTileset->GetSubTexture(), previewSize);
+
+				if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Rect)
 				{
-					if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Polygon)
+					ImVec2 topLeft(previewPos.x, previewPos.y);
+					ImVec2 bottomRight(previewSize.x + previewPos.x, previewSize.y + previewPos.y);
+
+					ImGui::GetWindowDrawList()->AddRectFilled(previewPos, bottomRight, ImColor(ImVec4(0.3f, 0.3f, 0.5f, 0.5f)));
+					// A one-way tile's solid top edge
+					if (selectedTile.IsOneWay())
+						ImGui::GetWindowDrawList()->AddLine(topLeft, ImVec2(bottomRight.x, topLeft.y), ImColor(ImVec4(0.0f, 1.0f, 0.0f, 1.0f)), 4.0f);
+				}
+				else if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Polygon)
+				{
+					const std::vector<Vector2f>& vertices = selectedTile.GetVertices();
+					ImDrawList* draw_list = ImGui::GetWindowDrawList();
+
+					for (size_t i = 0; i < vertices.size(); i++)
 					{
-						std::vector<Vector2f> vertices = selectedTile.GetVertices();
-
-						// Check if we clicked on a vertex to drag it
-						bool clickedOnVertex = false;
-						for (size_t i = 0; i < vertices.size(); i++)
-						{
-							ImVec2 p = ImVec2(previewPos.x + vertices[i].x * previewSize.x, previewPos.y + vertices[i].y * previewSize.y);
-							float dx = mousePos.x - p.x;
-							float dy = mousePos.y - p.y;
-							if (dx * dx + dy * dy < 64.0f)
-							{
-								m_DraggedPoint = (int)i;
-								clickedOnVertex = true;
-								break;
-							}
-						}
-
-						if (!clickedOnVertex && m_AddingPolygon)
-						{
-							vertices.push_back(relativeMousePos);
-							selectedTile.SetVertices(vertices);
-							m_History.Changed();
-						}
+						ImVec2 p1 = ImVec2(previewPos.x + vertices[i].x * previewSize.x, previewPos.y + vertices[i].y * previewSize.y);
+						ImVec2 p2 = ImVec2(previewPos.x + vertices[(i + 1) % vertices.size()].x * previewSize.x, previewPos.y + vertices[(i + 1) % vertices.size()].y * previewSize.y);
+						draw_list->AddLine(p1, p2, ImColor(ImVec4(0.0f, 1.0f, 0.0f, 1.0f)), 2.0f);
+						draw_list->AddCircleFilled(p1, 4.0f, ImColor(ImVec4(1.0f, 1.0f, 0.0f, 1.0f)));
 					}
 				}
 
-				if (ImGui::IsMouseClicked(ImGuiMouseButton_Right))
+				if (ImGui::IsItemHovered())
 				{
-					if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Polygon)
+					ImVec2 mousePos = ImGui::GetMousePos();
+					Vector2f relativeMousePos = Vector2f((mousePos.x - previewPos.x) / previewSize.x, (mousePos.y - previewPos.y) / previewSize.y);
+
+					if (m_SnapEnabled)
 					{
-						std::vector<Vector2f> vertices = selectedTile.GetVertices();
-						for (size_t i = 0; i < vertices.size(); i++)
+						relativeMousePos.x = std::round(relativeMousePos.x * 2.0f) / 2.0f;
+						relativeMousePos.y = std::round(relativeMousePos.y * 2.0f) / 2.0f;
+					}
+
+					if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+					{
+						if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Polygon)
 						{
-							ImVec2 p = ImVec2(previewPos.x + vertices[i].x * previewSize.x, previewPos.y + vertices[i].y * previewSize.y);
-							float dx = mousePos.x - p.x;
-							float dy = mousePos.y - p.y;
-							if (dx * dx + dy * dy < 64.0f)
+							std::vector<Vector2f> vertices = selectedTile.GetVertices();
+
+							// Check if we clicked on a vertex to drag it
+							bool clickedOnVertex = false;
+							for (size_t i = 0; i < vertices.size(); i++)
 							{
-								vertices.erase(vertices.begin() + i);
+								ImVec2 p = ImVec2(previewPos.x + vertices[i].x * previewSize.x, previewPos.y + vertices[i].y * previewSize.y);
+								float dx = mousePos.x - p.x;
+								float dy = mousePos.y - p.y;
+								if (dx * dx + dy * dy < 64.0f)
+								{
+									m_DraggedPoint = (int)i;
+									clickedOnVertex = true;
+									break;
+								}
+							}
+
+							if (!clickedOnVertex && m_AddingPolygon)
+							{
+								vertices.push_back(relativeMousePos);
 								selectedTile.SetVertices(vertices);
 								m_History.Changed();
-								break;
+							}
+						}
+					}
+
+					if (ImGui::IsMouseClicked(ImGuiMouseButton_Right))
+					{
+						if (selectedTile.GetCollisionShape() == Tile::CollisionShape::Polygon)
+						{
+							std::vector<Vector2f> vertices = selectedTile.GetVertices();
+							for (size_t i = 0; i < vertices.size(); i++)
+							{
+								ImVec2 p = ImVec2(previewPos.x + vertices[i].x * previewSize.x, previewPos.y + vertices[i].y * previewSize.y);
+								float dx = mousePos.x - p.x;
+								float dy = mousePos.y - p.y;
+								if (dx * dx + dy * dy < 64.0f)
+								{
+									vertices.erase(vertices.begin() + i);
+									selectedTile.SetVertices(vertices);
+									m_History.Changed();
+									break;
+								}
 							}
 						}
 					}
 				}
-			}
 
-			if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
-			{
-				m_DraggedPoint = -1;
-			}
-
-			if (m_DraggedPoint != -1)
-			{
-				ImVec2 mousePos = ImGui::GetMousePos();
-				Vector2f relativeMousePos = Vector2f((mousePos.x - previewPos.x) / previewSize.x, (mousePos.y - previewPos.y) / previewSize.y);
-
-				if (m_SnapEnabled)
+				if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
 				{
-					relativeMousePos.x = std::round(relativeMousePos.x * 2.0f) / 2.0f;
-					relativeMousePos.y = std::round(relativeMousePos.y * 2.0f) / 2.0f;
+					m_DraggedPoint = -1;
 				}
 
-				std::vector<Vector2f> vertices = selectedTile.GetVertices();
-				if (m_DraggedPoint < (int)vertices.size())
+				if (m_DraggedPoint != -1)
 				{
-					vertices[m_DraggedPoint] = relativeMousePos;
-					selectedTile.SetVertices(vertices);
+					ImVec2 mousePos = ImGui::GetMousePos();
+					Vector2f relativeMousePos = Vector2f((mousePos.x - previewPos.x) / previewSize.x, (mousePos.y - previewPos.y) / previewSize.y);
+
+					if (m_SnapEnabled)
+					{
+						relativeMousePos.x = std::round(relativeMousePos.x * 2.0f) / 2.0f;
+						relativeMousePos.y = std::round(relativeMousePos.y * 2.0f) / 2.0f;
+					}
+
+					std::vector<Vector2f> vertices = selectedTile.GetVertices();
+					if (m_DraggedPoint < (int)vertices.size())
+					{
+						vertices[m_DraggedPoint] = relativeMousePos;
+						selectedTile.SetVertices(vertices);
+						m_History.Changed();
+					}
+				}
+
+				if (float probability = (float)selectedTile.GetProbability();
+					ImGui::SliderFloat("Probability", &probability, 0.0f, 1.0f, "%.2f"))
+				{
+					selectedTile.SetProbability((double)probability);
 					m_History.Changed();
 				}
-			}
 
-			if (float probability = (float)selectedTile.GetProbability();
-				ImGui::SliderFloat("Probability", &probability, 0.0f, 1.0f, "%.2f"))
-			{
-				selectedTile.SetProbability((double)probability);
-				m_History.Changed();
-			}
-
-			DrawAnimation(selectedTile);
-
-			if (m_LocalTileset->GetTilesForBitmask(1))
-			{
-				if (int bitmask = m_LocalTileset->GetBitmaskForTile(&selectedTile);
-					ImGui::InputInt("Bitmask", &bitmask))
-				{
-					m_LocalTileset->SetTileBitmask(&selectedTile, (uint16_t)bitmask);
-				}
+				DrawAnimation(selectedTile);
 			}
 
 			ImGui::TableSetColumnIndex(1);
 
 			ImGui::SliderFloat("Zoom", &m_Zoom, 0.25f, 4.0f, "%.2f");
-
-			if (ImGui::BeginCombo("## Add auto tile", ICON_FA_PLUS" Add Auto Tile", ImGuiComboFlags_NoArrowButton))
-			{
-				if (ImGui::Selectable("2X2"))
-					m_LocalTileset->AddBitmask(Tileset::Bitmask::TwoByTwo);
-				if (ImGui::Selectable("3x3"))
-					m_LocalTileset->AddBitmask(Tileset::Bitmask::ThreeByThree);
-				ImGui::EndCombo();
-			}
 
 			if (m_LocalTileset->GetSubTexture()->GetTexture())
 			{
@@ -446,7 +459,11 @@ void TilesetView::OnImGuiRender()
 					}
 				}
 
-				if (ImGui::IsItemHovered())
+				if (m_TerrainTab)
+				{
+					DrawTerrainGrids(p, tileSizeZoomed);
+				}
+				else if (ImGui::IsItemHovered())
 				{
 					static float s_TileBeginClickPosX;
 					static float s_TileBeginClickPosY;
@@ -476,14 +493,17 @@ void TilesetView::OnImGuiRender()
 					}
 				}
 
-				ImVec2 topLeft(m_SelectedXCoord * tileSizeZoomed.x + p.x, m_SelectedYCoord * tileSizeZoomed.y + p.y);
-				ImVec2 bottomRight(m_SelectedXCoord * tileSizeZoomed.x + p.x + tileSizeZoomed.x, m_SelectedYCoord * tileSizeZoomed.y + p.y + tileSizeZoomed.y);
-				draw_list->AddRectFilled(topLeft, bottomRight, selectionColour);
-				draw_list->AddRect(topLeft, bottomRight, selectionColourOutline);
+				if (!m_TerrainTab)
+				{
+					ImVec2 topLeft(m_SelectedXCoord * tileSizeZoomed.x + p.x, m_SelectedYCoord * tileSizeZoomed.y + p.y);
+					ImVec2 bottomRight(m_SelectedXCoord * tileSizeZoomed.x + p.x + tileSizeZoomed.x, m_SelectedYCoord * tileSizeZoomed.y + p.y + tileSizeZoomed.y);
+					draw_list->AddRectFilled(topLeft, bottomRight, selectionColour);
+					draw_list->AddRect(topLeft, bottomRight, selectionColourOutline);
+				}
 
 				// The selected tile's frames, as the sprite sheet viewer shows an animation's cells
 				const uint32_t frameColumns = std::max(1u, m_LocalTileset->GetSubTexture()->GetCellsWide());
-				for (const Tile::Frame& frame : m_LocalTileset->GetTile(m_SelectedXCoord, m_SelectedYCoord).GetFrames())
+				for (const Tile::Frame& frame : m_TerrainTab ? std::vector<Tile::Frame>() : m_LocalTileset->GetTile(m_SelectedXCoord, m_SelectedYCoord).GetFrames())
 				{
 					const ImVec2 frameTopLeft((float)(frame.tile % frameColumns) * tileSizeZoomed.x + p.x, (float)(frame.tile / frameColumns) * tileSizeZoomed.y + p.y);
 					draw_list->AddRect(frameTopLeft, ImVec2(frameTopLeft.x + tileSizeZoomed.x, frameTopLeft.y + tileSizeZoomed.y), selectionColourOutline, 0.0f, 0, 2.0f);
@@ -701,7 +721,7 @@ void TilesetView::OnReferenceRenamed(const std::filesystem::path& oldPath, const
 
 void TilesetView::CloseEdit(bool force)
 {
-	if (m_LocalTileset && m_History.IsEditing() && (force || (!ImGui::IsAnyItemActive() && m_DraggedPoint == -1)))
+	if (m_LocalTileset && m_History.IsEditing() && (force || (!ImGui::IsAnyItemActive() && m_DraggedPoint == -1 && !m_PaintingSlots)))
 		m_History.Close(m_LocalTileset->SaveToText());
 }
 
@@ -712,6 +732,7 @@ void TilesetView::ApplyState(const std::string& state)
 	m_AddingPolygon = false;
 	m_DraggedPoint = -1;
 	m_PickingFrame = -1;
+	m_PaintingSlots = false;
 	if ((size_t)m_SelectedYCoord * m_LocalTileset->GetSubTexture()->GetCellsWide() + m_SelectedXCoord >= m_LocalTileset->GetNumberOfTiles())
 	{
 		m_SelectedXCoord = 0;
@@ -749,4 +770,618 @@ bool TilesetView::CanUndo() const
 bool TilesetView::CanRedo() const
 {
 	return m_History.CanRedo();
+}
+
+namespace
+{
+	// Colours for new terrains, in turn
+	const Colour s_TerrainColours[] = {
+		Colour(0.30f, 0.69f, 0.31f, 1.0f),
+		Colour(0.13f, 0.59f, 0.95f, 1.0f),
+		Colour(0.91f, 0.65f, 0.35f, 1.0f),
+		Colour(0.61f, 0.15f, 0.69f, 1.0f),
+		Colour(0.96f, 0.26f, 0.21f, 1.0f),
+		Colour(0.62f, 0.62f, 0.62f, 1.0f),
+	};
+
+	// The first of the colours above, then of the named colours, that no terrain in the set has; random once they're all taken
+	Colour NextTerrainColour(const TerrainSet& set)
+	{
+		auto taken = [&set](const Colour& colour)
+			{
+				return std::any_of(set.terrains.begin(), set.terrains.end(), [&colour](const Terrain& terrain) { return terrain.colour == colour; });
+			};
+		for (const Colour& colour : s_TerrainColours)
+		{
+			if (!taken(colour))
+				return colour;
+		}
+		for (int named = 0; named < (int)Colours::RANDOM; named++)
+		{
+			const Colour colour((Colours)named);
+			if (!taken(colour))
+				return colour;
+		}
+		return Colour(Colours::RANDOM);
+	}
+
+	// The name with the lowest number after it that isn't taken
+	template<typename Taken>
+	std::string UniqueName(const std::string& name, Taken taken)
+	{
+		if (!taken(name))
+			return name;
+		for (int number = 2;; number++)
+		{
+			const std::string candidate = name + " " + std::to_string(number);
+			if (!taken(candidate))
+				return candidate;
+		}
+	}
+
+	// A text box for a name; a name that's empty or taken isn't kept, and says why
+	template<typename Taken>
+	bool EditName(const char* label, std::string& name, Taken taken, std::string& warning)
+	{
+		char buffer[128];
+		std::snprintf(buffer, sizeof(buffer), "%s", name.c_str());
+		if (!ImGui::InputText(label, buffer, sizeof(buffer)))
+			return false;
+		const std::string edited = buffer;
+		if (edited.empty())
+			warning = "A name can't be empty";
+		else if (edited != name && taken(edited))
+			warning = "\"" + edited + "\" is already taken";
+		else
+		{
+			warning.clear();
+			name = edited;
+			return true;
+		}
+		return false;
+	}
+
+	const char* s_ModeNames[] = { "Corners (2x2)", "Corners and Sides (3x3)" };
+	const char* s_ModeTooltips[] = {
+		"Paint each tile's 4 corners: 16 tiles join two terrains",
+		"Paint each tile's centre and the 8 cells around it: 47 tiles join two terrains",
+	};
+
+	const ImVec4 s_HalfPaintedColour(1.0f, 0.6f, 0.1f, 1.0f);
+	const ImU32 s_MissingColour = IM_COL32(235, 60, 50, 255);
+
+	// A tile with some of its slots painted and some not
+	bool IsHalfPainted(const TerrainSet& set, const TileTerrain& terrain)
+	{
+		bool anyPainted = false;
+		bool anyEmpty = false;
+		for (size_t slot = 0; slot < TileTerrain::SlotCount; slot++)
+		{
+			if (!set.UsesSlot(slot))
+				continue;
+			anyPainted |= terrain.slots[slot] != TileTerrain::s_None;
+			anyEmpty |= terrain.slots[slot] == TileTerrain::s_None;
+		}
+		// One terrain's edges may be painted as none, meeting nothing
+		const bool oneTerrain = set.terrains.size() < 2;
+		if (set.mode == TerrainSet::Mode::Corners)
+			return !oneTerrain && anyPainted && anyEmpty;
+		if (terrain.centre == TileTerrain::s_None)
+			return anyPainted;
+		return !oneTerrain && anyEmpty;
+	}
+}
+
+void TilesetView::DrawTerrainSets()
+{
+	const std::vector<TerrainSet>& sets = m_LocalTileset->GetTerrainSets();
+	if (m_SelectedTerrainSet >= (int)sets.size() || (m_SelectedTerrainSet < 0 && !sets.empty()))
+		m_SelectedTerrainSet = sets.empty() ? -1 : 0;
+	if (!ImGui::IsAnyItemActive())
+		m_NameWarning.clear();
+
+	auto setTaken = [&sets](const std::string& name)
+		{
+			return std::any_of(sets.begin(), sets.end(), [&name](const TerrainSet& set) { return set.name == name; });
+		};
+
+	if (sets.empty())
+		ImGui::TextWrapped("A terrain set lets the Tilemap Editor pick each tile to fit its neighbours as you paint terrain.");
+	if (ImGui::Button(ICON_FA_PLUS " Add Terrain Set"))
+	{
+		TerrainSet set;
+		set.name = UniqueName("Terrain Set", setTaken);
+		set.terrains.push_back({ "Terrain", s_TerrainColours[0] });
+		m_LocalTileset->AddTerrainSet(set);
+		m_SelectedTerrainSet = (int)sets.size() - 1;
+		m_SelectedTerrain = 0;
+		m_History.Changed();
+	}
+	if (m_SelectedTerrainSet < 0)
+		return;
+
+	if (sets.size() > 1)
+	{
+		if (ImGui::BeginCombo("Set", sets[(size_t)m_SelectedTerrainSet].name.c_str()))
+		{
+			for (size_t i = 0; i < sets.size(); i++)
+			{
+				ImGui::PushID((int)i);
+				if (ImGui::Selectable(sets[i].name.c_str(), (int)i == m_SelectedTerrainSet))
+				{
+					m_SelectedTerrainSet = (int)i;
+					m_SelectedTerrain = -1;
+				}
+				ImGui::PopID();
+			}
+			ImGui::EndCombo();
+		}
+	}
+
+	const size_t setIndex = (size_t)m_SelectedTerrainSet;
+	TerrainSet& set = m_LocalTileset->GetTerrainSet(setIndex);
+
+	ImGui::SetNextItemWidth(ImGui::CalcItemWidth() - ImGui::GetFrameHeight() - ImGui::GetStyle().ItemInnerSpacing.x);
+	if (EditName("##SetName", set.name, setTaken, m_NameWarning))
+		m_History.Changed();
+	ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+	if (ImGui::Button(ICON_FA_TRASH_CAN "##Delete Terrain Set"))
+	{
+		m_LocalTileset->RemoveTerrainSet(setIndex);
+		m_SelectedTerrainSet = -1;
+		m_SelectedTerrain = -1;
+		m_History.Changed();
+		return;
+	}
+	ImGui::Tooltip("Delete Terrain Set");
+	ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+	ImGui::TextUnformatted("Name");
+
+	int mode = (int)set.mode;
+	if (ImGui::Combo("Mode", &mode, s_ModeNames, IM_ARRAYSIZE(s_ModeNames)))
+	{
+		set.mode = (TerrainSet::Mode)mode;
+		m_LocalTileset->TidyTerrains();
+		m_History.Changed();
+	}
+	ImGui::Tooltip(s_ModeTooltips[mode]);
+
+	int grid = (int)set.grid;
+	const char* gridNames[] = { "Square", "Isometric" };
+	if (ImGui::Combo("Grid", &grid, gridNames, IM_ARRAYSIZE(gridNames)))
+	{
+		set.grid = (TerrainSet::Grid)grid;
+		m_History.Changed();
+	}
+	ImGui::Tooltip("How each tile's slots are drawn here: as a square, or as a diamond for isometric art");
+
+	// Flips: off by default, as shaded art looks wrong mirrored
+	const bool isometric = set.grid == TerrainSet::Grid::Isometric;
+	const Ref<SubTexture2D> subTexture = m_LocalTileset->GetSubTexture();
+	const bool squareTiles = subTexture->GetSpriteWidth() == subTexture->GetSpriteHeight();
+	auto flipBox = [&](const char* label, bool& value)
+		{
+			if (ImGui::Checkbox(label, &value))
+				m_History.Changed();
+		};
+	flipBox("Flip horizontally", set.flipHorizontally);
+	if (!isometric)
+	{
+		ImGui::SameLine();
+		flipBox("Flip vertically", set.flipVertically);
+		if (squareTiles)
+		{
+			ImGui::SameLine();
+			flipBox("Rotate", set.rotate);
+		}
+	}
+	flipBox("Prefer drawn tiles", set.preferDrawnTiles);
+	ImGui::Tooltip("Flipped tiles are only used where no drawn tile fits");
+	ImGui::TextDisabled("Flips fill gaps in a set with mirrored or turned tiles.");
+
+	if (m_SelectedTerrain >= (int)set.terrains.size())
+		m_SelectedTerrain = -1;
+	if (m_SelectedTerrain < 0 && !set.terrains.empty())
+		m_SelectedTerrain = 0;
+
+	DrawTerrains(set);
+	DrawCoverage(setIndex, squareTiles);
+
+	if (!m_NameWarning.empty())
+		ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.3f, 1.0f), "%s", m_NameWarning.c_str());
+}
+
+void TilesetView::DrawCoverage(size_t setIndex, bool squareTiles)
+{
+	const TerrainSet& set = m_LocalTileset->GetTerrainSets()[setIndex];
+	if (set.terrains.empty())
+		return;
+	ImGui::SeparatorText("Tiles");
+
+	size_t halfPainted = 0;
+	bool anyFrames = false;
+	for (uint32_t i = 0; i < m_LocalTileset->GetNumberOfTiles(); i++)
+	{
+		const TileTerrain& terrain = m_LocalTileset->GetTile(i).GetTerrain();
+		halfPainted += terrain.set == (int32_t)setIndex && IsHalfPainted(set, terrain) ? 1 : 0;
+		anyFrames |= m_LocalTileset->GetTile(i).IsAnimated();
+	}
+	if (halfPainted > 0)
+		ImGui::TextColored(s_HalfPaintedColour, "%zu %s half painted, outlined in orange", halfPainted, halfPainted == 1 ? "tile is" : "tiles are");
+	if (anyFrames)
+		ImGui::TextDisabled("Animation frames are greyed out: an animation's first tile stands for it.");
+
+	// What each pair of terrains has, and the patterns it lacks
+	TerrainSet allFlips = set;
+	allFlips.flipHorizontally = true;
+	allFlips.flipVertically = true;
+	allFlips.rotate = true;
+	const std::vector<AutoTile::PairCoverage> pairs = AutoTile::GetCoverage(*m_LocalTileset, setIndex);
+	// A picked pattern the set no longer has, after its mode or terrains changed, is dropped
+	if (m_PendingPattern && std::none_of(pairs.begin(), pairs.end(), [this](const AutoTile::PairCoverage& pair)
+		{
+			return std::any_of(pair.patterns.begin(), pair.patterns.end(), [this](const AutoTile::Pattern& pattern)
+				{
+					return pattern.centre == m_PendingPattern->centre && pattern.slots == m_PendingPattern->slots;
+				});
+		}))
+		m_PendingPattern.reset();
+	if (m_PendingPattern)
+		ImGui::TextColored(ImGui::GetStyleColorVec4(ImGuiCol_CheckMark), "Click a tile to give it the picked pattern; right-click cancels.");
+	const std::vector<AutoTile::PairCoverage> possible = AutoTile::GetCoverage(*m_LocalTileset, setIndex, AutoTile::AllowedFlips(allFlips, squareTiles));
+	const float size = ImGui::GetFrameHeight() * 1.25f;
+	const ImGuiStyle& style = ImGui::GetStyle();
+	for (size_t p = 0; p < pairs.size(); p++)
+	{
+		const AutoTile::PairCoverage& pair = pairs[p];
+		const std::string second = set.terrains[(size_t)pair.second].name;
+		const std::string names = pair.first == TileTerrain::s_None ? second : set.terrains[(size_t)pair.first].name + " and " + second;
+		ImGui::PushID((int)p);
+		if (pair.joined)
+		{
+			std::string text = names + ": " + std::to_string(pair.withFlips) + " of " + std::to_string(pair.total);
+			if (pair.withFlips > pair.drawn)
+				text += ", " + std::to_string(pair.withFlips - pair.drawn) + " from flips";
+			else if (p < possible.size() && possible[p].withFlips > pair.withFlips)
+				text += ", " + std::to_string(possible[p].withFlips - pair.withFlips) + " more if flipped";
+			ImGui::TextUnformatted(text.c_str());
+		}
+		else
+			ImGui::TextDisabled("%s: no tiles join them yet, so they can't meet", names.c_str());
+
+		// Every pattern, wrapped to the panel's width, outlined in red where no tile has it
+		const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+		for (size_t m = 0; m < pair.patterns.size(); m++)
+		{
+			if (m > 0)
+			{
+				ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
+				if (ImGui::GetCursorScreenPos().x + size > right)
+					ImGui::NewLine();
+			}
+			ImGui::PushID((int)m);
+			const AutoTile::Pattern& pattern = pair.patterns[m];
+			const bool picked = m_PendingPattern && m_PendingPattern->centre == pattern.centre && m_PendingPattern->slots == pattern.slots;
+			const ImVec2 topLeft = ImGui::GetCursorScreenPos();
+			if (ImGui::TerrainPattern("##Pattern", set, pattern, size))
+			{
+				if (picked)
+					m_PendingPattern.reset();
+				else
+					m_PendingPattern = pattern;
+			}
+			ImDrawList* drawList = ImGui::GetWindowDrawList();
+			if (!pair.has[m])
+				drawList->AddRect(ImVec2(topLeft.x - 1.0f, topLeft.y - 1.0f), ImVec2(topLeft.x + size + 1.0f, topLeft.y + size + 1.0f), s_MissingColour, 0.0f, 0, 2.0f);
+			if (picked)
+				drawList->AddRect(ImVec2(topLeft.x - 3.0f, topLeft.y - 3.0f), ImVec2(topLeft.x + size + 3.0f, topLeft.y + size + 3.0f),
+					ImGui::GetColorU32(ImGuiCol_CheckMark), 0.0f, 0, 2.0f);
+			// "No Grass tile with ..." becomes "Has a Grass tile with ..." where there's one
+			const std::string description = pair.has[m] ? "Has a " + AutoTile::Describe(set, pattern).substr(3) : AutoTile::Describe(set, pattern);
+			ImGui::Tooltip((description + "\nClick, then click a tile to give it these slots").c_str());
+			ImGui::PopID();
+		}
+		ImGui::PopID();
+	}
+}
+
+void TilesetView::DrawTerrains(TerrainSet& set)
+{
+	ImGui::SeparatorText("Terrains");
+	auto terrainTaken = [&set](const std::string& name) { return set.FindTerrain(name) != TileTerrain::s_None; };
+
+	const ImGuiStyle& style = ImGui::GetStyle();
+	for (size_t i = 0; i < set.terrains.size(); i++)
+	{
+		Terrain& terrain = set.terrains[i];
+		ImGui::PushID((int)i);
+		if (ImGui::RadioButton("##Paint", m_SelectedTerrain == (int)i))
+			m_SelectedTerrain = (int)i;
+		ImGui::Tooltip("Paint this terrain on the tiles' grids");
+		ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
+		float colour[4] = { terrain.colour.r, terrain.colour.g, terrain.colour.b, terrain.colour.a };
+		if (ImGui::ColorEdit4("##Colour", colour, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel))
+		{
+			terrain.colour = Colour(colour[0], colour[1], colour[2], colour[3]);
+			m_History.Changed();
+		}
+		ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
+		const float buttonWidth = ImGui::GetFrameHeight();
+		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 2.0f * (buttonWidth + style.ItemInnerSpacing.x));
+		if (EditName("##Name", terrain.name, terrainTaken, m_NameWarning))
+			m_History.Changed();
+		ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
+		ImGui::BeginDisabled(i == 0);
+		const bool movedUp = ImGui::Button(ICON_FA_ARROW_UP "##Move Up", ImVec2(buttonWidth, 0.0f));
+		ImGui::EndDisabled();
+		ImGui::Tooltip("Move up, under the terrains below it");
+		ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
+		const bool removed = ImGui::Button(ICON_FA_TRASH_CAN "##Delete Terrain");
+		ImGui::Tooltip("Delete Terrain");
+		ImGui::PopID();
+		if (movedUp)
+		{
+			m_LocalTileset->SwapTerrains((size_t)m_SelectedTerrainSet, i - 1, i);
+			if (m_SelectedTerrain == (int)i || m_SelectedTerrain == (int)i - 1)
+				m_SelectedTerrain = m_SelectedTerrain == (int)i ? (int)i - 1 : (int)i;
+			m_History.Changed();
+			break;
+		}
+		if (removed)
+		{
+			m_LocalTileset->RemoveTerrain((size_t)m_SelectedTerrainSet, i);
+			if (m_SelectedTerrain >= (int)i)
+				m_SelectedTerrain--;
+			m_History.Changed();
+			break;
+		}
+	}
+
+	if (ImGui::Button(ICON_FA_PLUS " Add Terrain"))
+	{
+		set.terrains.push_back({ UniqueName("Terrain", terrainTaken), NextTerrainColour(set) });
+		m_SelectedTerrain = (int)set.terrains.size() - 1;
+		m_History.Changed();
+	}
+	ImGui::TextDisabled("Paint the grid over each tile on the right; right-click clears.");
+	if (set.mode == TerrainSet::Mode::CornersAndSides)
+	{
+		ImGui::TextDisabled("A tile's centre puts it in the set.");
+		if (set.terrains.size() > 1)
+			ImGui::TextDisabled("A terrain lies under the ones below it in the list: their tiles draw the edge between them.");
+	}
+}
+
+void TilesetView::DrawTerrainGrids(const ImVec2& imageTopLeft, const ImVec2& tileSize)
+{
+	const bool hovered = ImGui::IsItemHovered();
+	if (!ImGui::IsMouseDown(ImGuiMouseButton_Left) && !ImGui::IsMouseDown(ImGuiMouseButton_Right))
+	{
+		m_PaintingSlots = false;
+		m_IgnoreUntilRelease = false;
+	}
+	if (m_SelectedTerrainSet < 0 || m_SelectedTerrainSet >= (int)m_LocalTileset->GetTerrainSets().size())
+		return;
+
+	const size_t setIndex = (size_t)m_SelectedTerrainSet;
+	const TerrainSet& set = m_LocalTileset->GetTerrainSets()[setIndex];
+	const Ref<SubTexture2D> subTexture = m_LocalTileset->GetSubTexture();
+	const uint32_t cellsWide = subTexture->GetCellsWide();
+	const uint32_t cellsTall = subTexture->GetCellsTall();
+
+	// Each tile's slots in the grid's space, mapped as a tilemap maps its cells; an isometric diamond sits at the image's bottom
+	const bool isometric = set.grid == TerrainSet::Grid::Isometric;
+	const TilemapComponent::Orientation orientation = isometric ? TilemapComponent::Orientation::isometric : TilemapComponent::Orientation::orthogonal;
+	const float width = tileSize.x;
+	const float groundHeight = isometric ? std::min(tileSize.y, tileSize.x * 0.5f) : tileSize.y;
+	const float top = tileSize.y - groundHeight;
+	const float cellHeight = groundHeight / width;
+	const float shiftX = isometric ? 0.5f : 0.0f;
+	auto gridToScreen = [&](ImVec2 origin, float gridX, float gridY)
+		{
+			const Vector2f local = TilemapComponent::GridToLocal(orientation, cellHeight, Vector2f(gridX, gridY));
+			return ImVec2(origin.x + width * (shiftX + local.x), origin.y + top - local.y * width);
+		};
+	// The inverse of GridToLocal for the two layouts
+	auto screenToGrid = [&](ImVec2 offset)
+		{
+			const float x = offset.x / width - shiftX;
+			const float y = -(offset.y - top) / width;
+			if (isometric)
+				return Vector2f(x - y / cellHeight, -x - y / cellHeight);
+			return Vector2f(x, -y / cellHeight);
+		};
+
+	// Regions of the unit grid square: a slot, the centre, or unused
+	constexpr int s_Centre = -1;
+	constexpr int s_Unused = -2;
+	struct Region
+	{
+		float x0, y0, x1, y1;
+		int slot;
+	};
+	std::vector<Region> regions;
+	if (set.mode == TerrainSet::Mode::Corners)
+	{
+		const int quadrants[2][2] = { { TileTerrain::TopLeft, TileTerrain::TopRight }, { TileTerrain::BottomLeft, TileTerrain::BottomRight } };
+		for (int row = 0; row < 2; row++)
+			for (int column = 0; column < 2; column++)
+				regions.push_back({ column * 0.5f, row * 0.5f, (column + 1) * 0.5f, (row + 1) * 0.5f, quadrants[row][column] });
+	}
+	else
+	{
+		const int cells[3][3] = {
+			{ TileTerrain::TopLeft, TileTerrain::Top, TileTerrain::TopRight },
+			{ TileTerrain::Left, s_Centre, TileTerrain::Right },
+			{ TileTerrain::BottomLeft, TileTerrain::Bottom, TileTerrain::BottomRight } };
+		for (int row = 0; row < 3; row++)
+		{
+			for (int column = 0; column < 3; column++)
+			{
+				const int slot = cells[row][column];
+				const bool unused = slot != s_Centre && !set.UsesSlot((size_t)slot);
+				regions.push_back({ column / 3.0f, row / 3.0f, (column + 1) / 3.0f, (row + 1) / 3.0f, unused ? s_Unused : slot });
+			}
+		}
+	}
+
+	ImDrawList* drawList = ImGui::GetWindowDrawList();
+	const ImU32 lineColour = ImColor(ImVec4(1.0f, 1.0f, 1.0f, 0.25f));
+	const ImU32 tileLineColour = ImColor(ImVec4(0.05f, 0.05f, 0.05f, 0.9f));
+	const ImU32 unusedColour = ImColor(ImVec4(0.1f, 0.1f, 0.1f, 0.6f));
+	const ImU32 otherSetColour = ImColor(ImVec4(0.0f, 0.0f, 0.0f, 0.35f));
+	const ImU32 frameColour = ImColor(ImVec4(0.0f, 0.0f, 0.0f, 0.6f));
+	std::vector<bool> isFrame(m_LocalTileset->GetNumberOfTiles(), false);
+	for (uint32_t i = 0; i < m_LocalTileset->GetNumberOfTiles(); i++)
+	{
+		for (const Tile::Frame& frame : m_LocalTileset->GetTile(i).GetFrames())
+		{
+			if (frame.tile != i && frame.tile < isFrame.size())
+				isFrame[frame.tile] = true;
+		}
+	}
+	const ImU32 halfPaintedColour = ImColor(s_HalfPaintedColour);
+
+	for (uint32_t row = 0; row < cellsTall; row++)
+	{
+		for (uint32_t column = 0; column < cellsWide; column++)
+		{
+			const ImVec2 origin(imageTopLeft.x + column * tileSize.x, imageTopLeft.y + row * tileSize.y);
+			const ImVec2 end(origin.x + tileSize.x, origin.y + tileSize.y);
+			const size_t tileIndex = (size_t)row * cellsWide + column;
+			if (tileIndex < isFrame.size() && isFrame[tileIndex])
+			{
+				drawList->AddRectFilled(origin, end, frameColour);
+				continue;
+			}
+			const TileTerrain& terrain = m_LocalTileset->GetTile(column, row).GetTerrain();
+			const bool inThisSet = terrain.set == (int32_t)setIndex;
+			if (terrain.set != TileTerrain::s_None && !inThisSet)
+				drawList->AddRectFilled(origin, end, otherSetColour);
+
+			for (const Region& region : regions)
+			{
+				const ImVec2 a = gridToScreen(origin, region.x0, region.y0);
+				const ImVec2 b = gridToScreen(origin, region.x1, region.y0);
+				const ImVec2 c = gridToScreen(origin, region.x1, region.y1);
+				const ImVec2 d = gridToScreen(origin, region.x0, region.y1);
+				const int32_t value = !inThisSet || region.slot == s_Unused ? TileTerrain::s_None
+					: region.slot == s_Centre ? terrain.centre : terrain.slots[(size_t)region.slot];
+				if (region.slot == s_Unused)
+					drawList->AddQuadFilled(a, b, c, d, unusedColour);
+				else if (value >= 0 && (size_t)value < set.terrains.size())
+					drawList->AddQuadFilled(a, b, c, d, ImGui::TerrainColour(set, value, 0.7f));
+				drawList->AddQuad(a, b, c, d, lineColour);
+			}
+			drawList->AddRect(origin, end, tileLineColour);
+			if (inThisSet && IsHalfPainted(set, terrain))
+				drawList->AddRect(ImVec2(origin.x + 1.0f, origin.y + 1.0f), ImVec2(end.x - 1.0f, end.y - 1.0f), halfPaintedColour, 0.0f, 0, 2.0f);
+		}
+	}
+
+	// A picked missing pattern goes on the tile clicked next; right-click cancels it
+	if (m_PendingPattern && hovered)
+	{
+		if (ImGui::IsMouseClicked(ImGuiMouseButton_Right))
+		{
+			m_PendingPattern.reset();
+			m_IgnoreUntilRelease = true;
+			return;
+		}
+		if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+		{
+			const ImVec2 mouse = ImGui::GetMousePos();
+			const int column = (int)std::floor((mouse.x - imageTopLeft.x) / tileSize.x);
+			const int row = (int)std::floor((mouse.y - imageTopLeft.y) / tileSize.y);
+			m_IgnoreUntilRelease = true;
+			if (column < 0 || row < 0 || column >= (int)cellsWide || row >= (int)cellsTall)
+				return;
+			const uint32_t tileIndex = (uint32_t)row * cellsWide + (uint32_t)column;
+			if (m_LocalTileset->IsAnimationFrame(tileIndex))
+				return;
+			TileTerrain terrain;
+			terrain.set = (int32_t)setIndex;
+			terrain.centre = m_PendingPattern->centre == AutoTile::s_Any ? TileTerrain::s_None : m_PendingPattern->centre;
+			for (size_t slot = 0; slot < TileTerrain::SlotCount; slot++)
+			{
+				int32_t value = m_PendingPattern->slots[slot];
+				// A corner that matches any terrain takes the earlier of its two sides, as the pattern shows it
+				if (value == AutoTile::s_Any)
+					value = std::min(m_PendingPattern->slots[(slot + TileTerrain::SlotCount - 1) % TileTerrain::SlotCount], m_PendingPattern->slots[(slot + 1) % TileTerrain::SlotCount]);
+				terrain.slots[slot] = set.UsesSlot(slot) ? value : TileTerrain::s_None;
+			}
+			m_PendingPattern.reset();
+			if (terrain != m_LocalTileset->GetTile(tileIndex).GetTerrain())
+			{
+				m_LocalTileset->SetTileTerrain(tileIndex, terrain);
+				m_History.Changed();
+			}
+			return;
+		}
+	}
+
+	if (m_IgnoreUntilRelease)
+		return;
+
+	// Left paints the selected terrain, right clears; dragging paints each region it reaches
+	const bool paint = ImGui::IsMouseDown(ImGuiMouseButton_Left) && m_SelectedTerrain >= 0 && m_SelectedTerrain < (int)set.terrains.size();
+	const bool clear = ImGui::IsMouseDown(ImGuiMouseButton_Right);
+	const bool starting = ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right);
+	if (!(paint || clear) || !(hovered && (starting || m_PaintingSlots)))
+		return;
+
+	const ImVec2 mouse = ImGui::GetMousePos();
+	const int column = (int)std::floor((mouse.x - imageTopLeft.x) / tileSize.x);
+	const int row = (int)std::floor((mouse.y - imageTopLeft.y) / tileSize.y);
+	if (column < 0 || row < 0 || column >= (int)cellsWide || row >= (int)cellsTall)
+		return;
+	const ImVec2 origin(imageTopLeft.x + column * tileSize.x, imageTopLeft.y + row * tileSize.y);
+	const Vector2f grid = screenToGrid(ImVec2(mouse.x - origin.x, mouse.y - origin.y));
+	const Region* hit = nullptr;
+	for (const Region& region : regions)
+	{
+		if (grid.x >= region.x0 && grid.x < region.x1 && grid.y >= region.y0 && grid.y < region.y1)
+		{
+			hit = &region;
+			break;
+		}
+	}
+	m_PaintingSlots = true;
+	if (!hit || hit->slot == s_Unused)
+		return;
+
+	const uint32_t tileIndex = (uint32_t)row * cellsWide + (uint32_t)column;
+	if (m_LocalTileset->IsAnimationFrame(tileIndex))
+		return;
+	const TileTerrain old = m_LocalTileset->GetTile(tileIndex).GetTerrain();
+	TileTerrain changed = old;
+	if (paint)
+	{
+		// Painting a tile of another set moves it into this one
+		if (changed.set != (int32_t)setIndex)
+		{
+			changed = TileTerrain();
+			changed.set = (int32_t)setIndex;
+		}
+		if (hit->slot == s_Centre)
+			changed.centre = m_SelectedTerrain;
+		else
+			changed.slots[(size_t)hit->slot] = m_SelectedTerrain;
+	}
+	else if (changed.set == (int32_t)setIndex)
+	{
+		// Clearing the centre takes the tile out of the set
+		if (hit->slot == s_Centre)
+			changed = TileTerrain();
+		else
+			changed.slots[(size_t)hit->slot] = TileTerrain::s_None;
+		// A Corners tile with no corners left leaves the set
+		if (set.mode == TerrainSet::Mode::Corners && TerrainSet::CornerCentre(changed.slots) == TileTerrain::s_None)
+			changed = TileTerrain();
+	}
+	if (changed != old)
+	{
+		m_LocalTileset->SetTileTerrain(tileIndex, changed);
+		m_History.Changed();
+	}
 }
