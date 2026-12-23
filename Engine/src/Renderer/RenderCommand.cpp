@@ -11,6 +11,13 @@
 
 #include <string>
 
+#ifdef ATTERCOP_WEBGPU_DLL
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
+#endif
+
 Scope<RendererAPI> RenderCommand::s_RendererAPI = nullptr;
 
 int RenderCommand::CreateRendererAPI()
@@ -34,6 +41,15 @@ int RenderCommand::CreateRendererAPI()
 
 	if (Application::IsHeadless())
 		api = "None";
+
+#ifdef ATTERCOP_WEBGPU_DLL
+	// Delay-loaded: fall back to OpenGL when the DLL is missing
+	if (api == "WebGPU" && !LoadLibraryA(ATTERCOP_WEBGPU_DLL))
+	{
+		ENGINE_WARN("{0} not found, using OpenGL instead of WebGPU", ATTERCOP_WEBGPU_DLL);
+		api = "OpenGL";
+	}
+#endif
 
 	if (api == "OpenGL")
 	{
