@@ -7,6 +7,9 @@ frames. This component plays one of the animations on a 1×1 quad, the same size
 [Sprite](SpriteComponent.md). Change `Animation` from a script to switch between animations, for
 example from "Idle" to "Run".
 
+With `YSort` on, it sorts by its lowest corner against other Y-sorted things at the same `Z`, like a
+sprite. See [Y sorting](TilemapComponent.md#y-sorting).
+
 ## Animation events
 
 An animation in a `.spritesheet` can have named events on any of its frames. Frames are counted from 0
@@ -40,7 +43,7 @@ In the `.spritesheet` file each event is an `<Event>` inside its `<Animation>`:
 Saved as a `<AnimatedSprite>` element inside the entity's `<Entity>` element. Attributes that are left out keep their default. See [Scene Files](../../scene-files.md) for how values like vectors, colours and file paths are written.
 
 ```xml
-<AnimatedSprite Animation="Run">
+<AnimatedSprite Animation="Run" YSort="false">
     <SpriteSheet Filepath="Sprites/Player.spritesheet"/>
     <Tint R="1" G="1" B="1" A="1"/>
 </AnimatedSprite>

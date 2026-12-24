@@ -13,7 +13,7 @@ Saved as a `<Tilemap>` element inside the entity's `<Entity>` element. Attribute
 
 ```xml
 <Tilemap Filepath="Tilesets/Dungeon.tileset" TilesWide="4" TilesHigh="3"
-         TileWidth="16" TileHeight="16" Orientation="Orthogonal" Visible="true" IsTrigger="false" Layer="Default" Mask="Everything">
+         TileWidth="16" TileHeight="16" Orientation="Orthogonal" Visible="true" YSort="false" IsTrigger="false" Layer="Default" Mask="Everything">
 1,2,2h,3,
 4,0,0,6,
 7,8v,8hvd,9
@@ -71,6 +71,33 @@ whole. Alt-clicking a cell picks up its tile and its flips.
 
 With `Visible` off the tilemap isn't drawn, but it still collides and finds paths: a hidden layer
 can hold a level's collision while other tilemaps show the art.
+
+## Y sorting
+
+Sprites and tilemaps are drawn with the higher `Z` in front. Things at the same `Z` draw in no
+particular order, so a character and a tilemap of trees at the same `Z` can't pass in front of and
+behind each other by `Z` alone. Turn on `YSort` on the tilemap and on the
+[Sprites](SpriteComponent.md) and [Animated Sprites](AnimatedSpriteComponent.md) that walk among
+it: among Y-sorted things at the same `Z`, the one whose sort point is lower on screen is in front.
+
+- **The sort point** is the bottom of what's drawn: a sprite's lowest corner, and on a tilemap each
+  cell's own bottom (a whole row on orthogonal maps, each cell on isometric and hex maps). A sprite
+  is centred on its entity, so a tall sprite sorts by its feet, not its middle.
+- **A tile taller than its cell,** such as a tree's canopy painted in the cell above its trunk, can
+  sort with the trunk: give the canopy tile a sort offset of one tile's height (for example 16 on a
+  16 pixel tileset) in the tileset viewer. A positive offset moves the sort point down by that many
+  of the tile's pixels. A character whose feet are behind the trunk is then behind the canopy too.
+- **Only the drawn depth changes.** The transform's `Z` is untouched, so scripts, physics and
+  children see the real value. Clicking in the viewport picks what's drawn in front.
+- **Layers stay layers.** Y sorting moves something at most 0.004 from its `Z`, so things at least
+  0.01 apart in `Z` keep their order: a roof or a canopy layer above the characters stays in front
+  wherever they stand. Circles, text, lines and ropes aren't Y-sorted; they layer by `Z` as usual.
+- Sorting is by world Y and relative to the camera. It keeps things one screen pixel apart with the
+  camera's default `OrthoNear` and `OrthoFar` of -1 and 1; the further apart those are, the less
+  precise it gets, so keep them small for Y-sorted scenes.
+
+Without `YSort`, an isometric or hex map still draws its lower cells over the ones above, within the
+same 0.004 of its `Z`.
 
 ## Collision
 
@@ -162,7 +189,7 @@ A `.tileset` file is XML, written by the tileset viewer.
     <Tile Id="1" Probability="1">
         <Rect OneWay="true"/>
     </Tile>
-    <Tile Id="2" Probability="0.5">
+    <Tile Id="2" Probability="0.5" SortOffset="16">
         <Polygon>
             <Vertex X="0" Y="1"/>
             <Vertex X="1" Y="1"/>
@@ -189,7 +216,8 @@ A `.tileset` file is XML, written by the tileset viewer.
 
 - **`<Tile>`** sets a tile's options by its `Id`, counting from `0` along the rows of the image.
   Tiles without one are not solid and have a `Probability` of `1`, the weight the Random brush
-  picks them by.
+  picks them by. `SortOffset` moves the tile's [Y sorting](#y-sorting) point down by that many of
+  its pixels; it's `0` if left out.
 - **`<Rect/>`** makes the tile solid across its cell. `OneWay="true"` makes it a platform.
 - **`<Polygon>`** makes the tile solid inside its `<Vertex>` points, which are 0 to 1 across the
   tile's image, y down from its top left.
