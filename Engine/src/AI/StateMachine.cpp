@@ -8,6 +8,7 @@
 #include "Scripting/Lua/LuaManager.h"
 #include "Logging/Logger.h"
 #include "Asset/LuaScript.h"
+#include "Scripting/Lua/LuaScriptInstance.h"
 
 #include <algorithm>
 #include <memory>
@@ -48,7 +49,7 @@ bool LuaState::Bind(Entity entity, StateMachine* stateMachine)
 	}
 
 	sol::state& lua = LuaManager::GetState();
-	m_SolEnvironment = CreateRef<sol::environment>(lua, sol::create, lua.globals());
+	m_SolEnvironment = CreateRef<sol::environment>(Lua::CreateScriptEnvironment(*m_LuaScript));
 
 	(*m_SolEnvironment)["CurrentScene"] = SceneManager::CurrentScene();
 	(*m_SolEnvironment)["CurrentEntity"] = entity;
@@ -75,16 +76,8 @@ bool LuaState::Bind(Entity entity, StateMachine* stateMachine)
 	(*m_SolEnvironment)["StateMachine"] = stateMachineTable;
 	(*m_SolEnvironment)["Blackboard"] = stateMachine->GetBlackboard();
 
-	sol::protected_function_result result = lua.script(m_LuaScript->GetSource(), *m_SolEnvironment, sol::script_pass_on_error);
-
-	if (!result.valid())
-	{
-		sol::error error = result;
-
-		auto event = LuaErrorEvent(m_ScriptPath.string(), error.what());
-		Application::CallEvent(event);
+	if (!Lua::RunScript(*m_LuaScript, *m_SolEnvironment))
 		return false;
-	}
 
 	m_OnStateEntryFunc = CreateRef<sol::protected_function>((*m_SolEnvironment)["OnStateEntry"]);
 	if (!m_OnStateEntryFunc->valid())
@@ -98,7 +91,6 @@ bool LuaState::Bind(Entity entity, StateMachine* stateMachine)
 	if (!m_OnStateExitFunc->valid())
 		m_OnStateExitFunc.reset();
 
-	lua.collect_garbage();
 	return true;
 }
 

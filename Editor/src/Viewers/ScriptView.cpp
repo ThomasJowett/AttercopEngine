@@ -9,8 +9,6 @@
 #include "Core/Settings.h"
 #include "ViewerManager.h"
 #include "Scripting/Lua/LuaManager.h"
-#include "Scene/Entity.h"
-#include "Scene/Components/LuaScriptComponent.h"
 #include "Scene/AssetManager.h"
 #include "imgui.h"
 #include <cstddef>
@@ -29,7 +27,6 @@
 #include "ImGui/ImGuiShortcut.h"
 #include "Core/Application.h"
 #include "Logging/Instrumentor.h"
-#include "Scene/Scene.h"
 #include "Scripting/Lua/LuaErrorEvent.h"
 #include "Utilities/StringUtils.h"
 #include "Asset/LuaScript.h"
@@ -349,12 +346,12 @@ void ScriptView::Save()
 		m_TextEditor.SaveTextToFile(absolutePath);
 	}
 
+	m_Script->Load(m_Filepath);
+
 	if (m_Filepath.extension() == ".lua")
 	{
 		ParseLuaScript();
 	}
-
-	m_Script->Load(m_Filepath);
 
 	WebProject::Sync();
 }
@@ -402,14 +399,14 @@ TextEditor::LanguageDefinition ScriptView::DetermineLanguageDefinition()
 
 void ScriptView::ParseLuaScript()
 {
+	// Compiles without running it; an error already reported this run is marked here too
 	TextEditor::ErrorMarkers errorMarkers;
+	if (m_Script && !m_Script->Compile() && !m_Script->GetCompileError().empty())
+	{
+		LuaErrorEvent error(m_Script->GetFilepath().string(), m_Script->GetCompileError().c_str());
+		errorMarkers.emplace(error.GetLine(), error.GetErrorMessage());
+	}
 	m_TextEditor.SetErrorMarkers(errorMarkers);
-	Scene testScene("");
-	
-	Entity entity = testScene.CreateEntity("lua script");
-	
-	LuaScriptComponent& luaComp = entity.AddComponent<LuaScriptComponent>(m_Filepath);
-	luaComp.ParseScript(entity);
 }
 
 // Globals at the start of an expression, members after a "." or ":"

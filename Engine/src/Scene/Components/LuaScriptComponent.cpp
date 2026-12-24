@@ -4,6 +4,7 @@
 #include "Scripting/Lua/LuaManager.h"
 #include "Scripting/Lua/LuaCoroutines.h"
 #include "Scripting/Lua/LuaErrorEvent.h"
+#include "Scripting/Lua/LuaScriptInstance.h"
 #include "Scene/SceneManager.h"
 #include "Scene/Entity.h"
 #include "Scene/AssetManager.h"
@@ -82,33 +83,17 @@ void LuaScriptComponent::Create(Entity entity)
 bool LuaScriptComponent::ParseScript(Entity entity)
 {
 	PROFILE_FUNCTION();
-
-	LuaManager::GetState().collect_garbage();
 	if (!script)
-	{
 		return false;
-	}
 
-	m_SolEnvironment = CreateRef<sol::environment>(LuaManager::GetState(), sol::create, LuaManager::GetState().globals());
 	m_Coroutines = CreateRef<Lua::CoroutineScheduler>();
-	Lua::InstallCoroutines(*m_SolEnvironment, m_Coroutines);
-	// Lets errors from functions defined in this script be reported against its file
-	(*m_SolEnvironment)["__ScriptFile"] = script->GetFilepath().string();
-
-	sol::protected_function_result result = LuaManager::GetState().script(script->GetSource(), *m_SolEnvironment, sol::script_pass_on_error);
-
-	if (!result.valid())
-	{
-		sol::error error = result;
-
-		auto event = LuaErrorEvent(script->GetFilepath().string(), error.what());
-		Application::CallEvent(event);
-
-		return false;
-	}
-
+	m_SolEnvironment = CreateRef<sol::environment>(Lua::CreateScriptEnvironment(*script, m_Coroutines));
 	(*m_SolEnvironment)["CurrentScene"] = SceneManager::CurrentScene();
 	(*m_SolEnvironment)["CurrentEntity"] = entity;
+
+	// The globals it sets are the defaults
+	if (!Lua::RunScript(*script, *m_SolEnvironment))
+		return false;
 
 	m_OnCreateFunc = CreateRef<sol::protected_function>((*m_SolEnvironment)["OnCreate"]);
 	if (!m_OnCreateFunc->valid())
@@ -166,7 +151,6 @@ bool LuaScriptComponent::ParseScript(Entity entity)
 	if (!m_OnAnimationFinishedFunc->valid())
 		m_OnAnimationFinishedFunc.reset();
 
-	LuaManager::GetState().collect_garbage();
 	return true;
 }
 

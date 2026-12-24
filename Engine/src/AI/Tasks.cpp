@@ -14,6 +14,7 @@
 #include "Core/Application.h"
 #include "Logging/Logger.h"
 #include "Asset/LuaScript.h"
+#include "Scripting/Lua/LuaScriptInstance.h"
 
 #include <functional>
 #include <algorithm>
@@ -43,22 +44,14 @@ bool BehaviourTree::CustomTask::Bind(Entity entity, Ref<Blackboard> blackboard)
 		return false;
 	}
 
-	m_SolEnvironment = CreateRef<sol::environment>(LuaManager::GetState(), sol::create, LuaManager::GetState().globals());
+	m_SolEnvironment = CreateRef<sol::environment>(Lua::CreateScriptEnvironment(*m_LuaScript));
 
 	(*m_SolEnvironment)["CurrentScene"] = SceneManager::CurrentScene();
 	(*m_SolEnvironment)["CurrentEntity"] = entity;
 	(*m_SolEnvironment)["Blackboard"] = blackboard;
 
-	sol::protected_function_result result = LuaManager::GetState().script(m_LuaScript->GetSource(), *m_SolEnvironment, sol::script_pass_on_error);
-
-	if (!result.valid())
-	{
-		sol::error error = result;
-
-		auto event = LuaErrorEvent(m_ScriptPath.string(), error.what());
-		Application::CallEvent(event);
+	if (!Lua::RunScript(*m_LuaScript, *m_SolEnvironment))
 		return false;
-	}
 
 	m_OnStateEntryFunc = CreateRef<sol::protected_function>((*m_SolEnvironment)["OnStateEntry"]);
 	if (!m_OnStateEntryFunc->valid())
@@ -72,7 +65,6 @@ bool BehaviourTree::CustomTask::Bind(Entity entity, Ref<Blackboard> blackboard)
 	if (!m_OnStateExitFunc->valid())
 		m_OnStateExitFunc.reset();
 
-	LuaManager::GetState().collect_garbage();
 	return true;
 }
 

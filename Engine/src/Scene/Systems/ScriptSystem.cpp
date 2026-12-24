@@ -14,6 +14,8 @@ void ScriptSystem::OnRuntimeStart()
 {
 	PROFILE_SCOPE("ScriptSystem::OnRuntimeStart");
 	InputActionSystem::ResetState();
+	// The error list was cleared for this run
+	LuaScript::ReportErrorsAgain();
 
 	m_Scene.GetRegistry().view<LuaScriptComponent>().each(
 		[this](const auto entity, auto& scriptComponent)
@@ -24,15 +26,11 @@ void ScriptSystem::OnRuntimeStart()
 				return;
 			}
 
-			bool result = scriptComponent.ParseScript(Entity{ entity, &m_Scene });
-			if (result)
+			// A script that fails reports its own error
+			if (scriptComponent.ParseScript(Entity{ entity, &m_Scene }))
 			{
 				scriptComponent.OnCreate();
 				scriptComponent.created = true;
-			}
-			else
-			{
-				ENGINE_ERROR("Failed to parse lua script {0}", scriptComponent.script->GetFilepath().string());
 			}
 		});
 }
@@ -43,10 +41,7 @@ void ScriptSystem::OnEntitiesAdded(const std::vector<Entity>& roots)
 	for (Entity& entity : WithDescendants(roots))
 	{
 		if (LuaScriptComponent* scriptComponent = entity.TryGetComponent<LuaScriptComponent>(); scriptComponent && scriptComponent->script)
-		{
-			if (!scriptComponent->ParseScript(entity))
-				ENGINE_ERROR("Failed to parse lua script {0}", scriptComponent->script->GetFilepath());
-		}
+			scriptComponent->ParseScript(entity);
 	}
 }
 
