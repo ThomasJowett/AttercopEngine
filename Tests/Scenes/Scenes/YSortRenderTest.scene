@@ -1,0 +1,123 @@
+<Scene FormatVersion="2">
+    <Gravity X="0" Y="-9.8"/>
+    <Entity Name="Camera" ID="8200-8201">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <Camera Primary="true" FixedAspectRatio="false" Projection="Orthographic" OrthoSize="18" OrthoNear="-1" OrthoFar="1" PerspectiveNear="0.0099999998" PerspectiveFar="1000" Fov="45"/>
+    </Entity>
+    <Entity Name="Ground" ID="8202-8203">
+        <Transform>
+            <Position X="-16" Y="9.6" Z="-0.1"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="3.2" Y="3.2" Z="1"/>
+        </Transform>
+        <Tilemap Filepath="Tilesets/YSort.tileset" TilesWide="10" TilesHigh="6" TileWidth="32" TileHeight="32" Orientation="Orthogonal" Visible="true" IsTrigger="false" YSort="false">
+1,1,1,1,1,1,1,1,1,1,
+1,1,1,1,1,1,1,1,1,1,
+1,1,1,1,1,1,1,1,1,1,
+1,1,1,1,1,1,1,1,1,1,
+1,1,1,1,1,1,1,1,1,1,
+1,1,1,1,1,1,1,1,1,1
+<Tint R="1" G="1" B="1" A="1"/></Tilemap>
+    </Entity>
+    <Entity Name="Crossing High" ID="8204-8205">
+        <Transform>
+            <Position X="10.4" Y="6.4" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="3.2" Y="3.2" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1" YSort="true">
+            <Tint R="0.9" G="0.2" B="0.2" A="1"/>
+        </Sprite>
+    </Entity>
+    <Entity Name="Crossing Low" ID="8206-8207">
+        <Transform>
+            <Position X="12" Y="5.6" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="3.2" Y="3.2" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1" YSort="true">
+            <Tint R="0.2" G="0.3" B="0.9" A="1"/>
+        </Sprite>
+    </Entity>
+    <Entity Name="Front" ID="8208-8209">
+        <Transform>
+            <Position X="-7.2" Y="-1.3" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1.8" Y="4.6" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1" YSort="true">
+            <Texture Filepath="Sprites/Adventurer.png"/>
+            <Tint R="1" G="1" B="1" A="1"/>
+        </Sprite>
+    </Entity>
+    <Entity Name="Behind" ID="8210-8211">
+        <Transform>
+            <Position X="2.4" Y="-0.3" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1.8" Y="4.6" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1" YSort="true">
+            <Texture Filepath="Sprites/Adventurer.png"/>
+            <Tint R="1" G="1" B="1" A="1"/>
+        </Sprite>
+    </Entity>
+    <Entity Name="Spinner" ID="8212-8213">
+        <Transform>
+            <Position X="11.2" Y="-1.8" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1.6" Y="1.6" Z="1"/>
+        </Transform>
+        <AnimatedSprite Animation="Cycle" YSort="true">
+            <SpriteSheet Filepath="Sprites/Atlas.spritesheet"/>
+            <Tint R="1" G="1" B="1" A="1"/>
+        </AnimatedSprite>
+    </Entity>
+    <Entity Name="Under Roof" ID="8214-8215">
+        <Transform>
+            <Position X="-12.8" Y="4.7" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1.8" Y="4.6" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1" YSort="true">
+            <Texture Filepath="Sprites/Adventurer.png"/>
+            <Tint R="1" G="1" B="1" A="1"/>
+        </Sprite>
+    </Entity>
+    <Entity Name="Roof" ID="8216-8217">
+        <Transform>
+            <Position X="-12.8" Y="5.6" Z="0.01"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="4.8" Y="1.6" Z="1"/>
+        </Transform>
+        <Sprite TilingFactor="1" YSort="true">
+            <Tint R="0.85" G="0.45" B="0.15" A="1"/>
+        </Sprite>
+    </Entity>
+    <Entity Name="Trees" ID="8218-8219">
+        <Transform>
+            <Position X="-16" Y="9.6" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="3.2" Y="3.2" Z="1"/>
+        </Transform>
+        <Tilemap Filepath="Tilesets/YSort.tileset" TilesWide="10" TilesHigh="6" TileWidth="32" TileHeight="32" Orientation="Orthogonal" Visible="true" IsTrigger="false" YSort="true">
+0,0,0,4,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,
+0,0,3,0,0,3,0,0,3,0,
+0,0,2,0,0,2,0,0,2,0,
+0,4,0,0,0,0,4,0,0,0,
+0,0,0,0,0,0,0,0,0,0
+<Tint R="1" G="1" B="1" A="1"/></Tilemap>
+    </Entity>
+    <Entity Name="YSort" ID="8220-8221">
+        <Transform>
+            <Position X="0" Y="0" Z="0"/>
+            <Rotation X="0" Y="0" Z="0"/>
+            <Scale X="1" Y="1" Z="1"/>
+        </Transform>
+        <LuaScript Filepath="Scripts/Screenshot.lua"/>
+    </Entity>
+</Scene>

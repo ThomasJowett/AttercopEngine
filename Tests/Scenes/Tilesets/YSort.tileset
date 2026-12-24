@@ -1,0 +1,4 @@
+<Tileset FormatVersion="2" TileWidth="32" TileHeight="32">
+    <Texture Filepath="Sprites/Tiles/YSort_Tile.png" FilterMethod="1" WrapMethod="2"/>
+    <Tile Id="2" Probability="1" SortOffset="32"/>
+</Tileset>
