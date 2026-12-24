@@ -1,6 +1,6 @@
--- Sol2 only checks argument and self types in unoptimised builds. In Release, common mistakes
--- such as calling with "." instead of ":" or passing nil reach C++ as null pointers and crash.
--- Each mistake runs in pcall and should raise a Lua error in every build.
+-- Common mistakes, such as calling with "." instead of ":" or passing nil, must raise a Lua error
+-- rather than reach C++ as null pointers. Sol2 checks argument and self types because the engine
+-- sets SOL_ALL_SAFETIES_ON for every build. Each mistake runs in pcall.
 
 local frame = 0
 
