@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <system_error>
 #include <utility>
 
 // Load a clip into sound, from the bundle when there is one, otherwise from the project directory
@@ -33,6 +34,13 @@ static bool InitSound(ma_engine* engine, const AudioClip& clip, ma_uint32 flags,
 	else
 	{
 		std::filesystem::path absolutePath = std::filesystem::absolute(Application::GetOpenDocumentDirectory() / clip.GetFilepath());
+		// miniaudio leaks its data source when it can't open the file
+		std::error_code error;
+		if (!std::filesystem::is_regular_file(absolutePath, error))
+		{
+			ENGINE_ERROR("Audio file not found: {0}", clip.GetFilepath());
+			return false;
+		}
 		result = ma_sound_init_from_file(engine, absolutePath.string().c_str(), flags, NULL, NULL, sound);
 	}
 

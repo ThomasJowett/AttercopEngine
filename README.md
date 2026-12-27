@@ -154,7 +154,7 @@ cmake -B build_asan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DATTERCOP_ENABLE_ASAN=ON
 cmake --build build_asan --target UnitTests SceneTest
 cd build_asan && ctest -L "unit|scene" --output-on-failure
 ```
-Any AddressSanitizer report fails the test. On Linux, LeakSanitizer also checks for leaks when a test exits, which `ASAN_OPTIONS=detect_leaks=0` turns off; macOS has no LeakSanitizer. Its suppressions for known vendor leaks are in `Tests/LeakSanitizer.supp`. The option isn't supported with MSVC or in the web build.
+Any AddressSanitizer report fails the test. On Linux, LeakSanitizer also checks for leaks when a test exits, which `ASAN_OPTIONS=detect_leaks=0` turns off; macOS has no LeakSanitizer. The option isn't supported with MSVC or in the web build.
 
 ### Running
 Once built, run the `Editor` executable to open the editor.
