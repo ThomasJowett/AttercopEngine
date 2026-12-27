@@ -10,6 +10,7 @@ class AudioClip;
 class BundleAudioStream;
 class Entity;
 class Scene;
+struct AudioSourceComponent;
 struct ma_engine;
 struct ma_sound;
 
@@ -22,6 +23,8 @@ public:
 
 	// Creates the audio engine and loads every audio source's clip
 	void OnRuntimeStart() override;
+	// Loads the clips of audio sources instantiated while running
+	void OnEntitiesAdded(const std::vector<Entity>& roots) override;
 	void OnRuntimeStop() override;
 
 	void OnUpdate(float deltaTime) override;
@@ -35,6 +38,8 @@ public:
 	void OnEntityDestroyed(Entity entity);
 
 private:
+	void StartSource(Entity entity, AudioSourceComponent& audioSourceComponent);
+
 	Scope<ma_engine> m_Engine;
 
 	struct OneShotSound

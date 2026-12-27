@@ -20,6 +20,7 @@
 #include <filesystem>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 // Load a clip into sound, from the bundle when there is one, otherwise from the project directory
 static bool InitSound(ma_engine* engine, const AudioClip& clip, ma_uint32 flags, ma_sound* sound, Ref<BundleAudioStream>& bundleStream)
@@ -72,41 +73,55 @@ void AudioSystem::OnRuntimeStart()
 		ENGINE_CRITICAL("Failed to initialize MiniAudio engine");
 	}
 
-	entt::registry& registry = m_Scene.GetRegistry();
-	registry.view<AudioSourceComponent>().each(
-		[this, &registry](const auto entity, auto& audioSourceComponent)
-		{
-			if (audioSourceComponent.audioClip)
-			{
-				audioSourceComponent.sound = CreateRef<ma_sound>();
-				ma_uint32 flags = audioSourceComponent.stream ? MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_STREAM : MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE;
-				if (audioSourceComponent.loop)
-					flags |= MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_LOOPING;
-				InitSound(m_Engine.get(), *audioSourceComponent.audioClip, flags, audioSourceComponent.sound.get(), audioSourceComponent.bundleStream);
+	m_Scene.GetRegistry().view<AudioSourceComponent>().each(
+		[this](const auto entity, auto& audioSourceComponent) { StartSource(Entity{ entity, &m_Scene }, audioSourceComponent); });
+}
 
-				if (audioSourceComponent.sound)
-				{
-					ma_sound_set_volume(audioSourceComponent.sound.get(), audioSourceComponent.volume);
-					ma_sound_set_pitch(audioSourceComponent.sound.get(), audioSourceComponent.pitch);
-					ma_sound_set_min_distance(audioSourceComponent.sound.get(), audioSourceComponent.minDistance);
-					ma_sound_set_max_distance(audioSourceComponent.sound.get(), audioSourceComponent.maxDistance);
-					ma_sound_set_rolloff(audioSourceComponent.sound.get(), audioSourceComponent.rolloff);
-					ma_sound_set_attenuation_model(audioSourceComponent.sound.get(), ma_attenuation_model_linear);
+void AudioSystem::OnEntitiesAdded(const std::vector<Entity>& roots)
+{
+	PROFILE_SCOPE("AudioSystem::OnEntitiesAdded");
+	for (Entity& entity : WithDescendants(roots))
+	{
+		if (AudioSourceComponent* audioSourceComponent = entity.TryGetComponent<AudioSourceComponent>())
+			StartSource(entity, *audioSourceComponent);
+	}
+}
 
-					if (auto* transformComponent = registry.try_get<TransformComponent>(entity))
-					{
-						auto position = transformComponent->GetWorldPosition();
-						ma_sound_set_position(audioSourceComponent.sound.get(), position.x, position.y, position.z);
-					}
-					else {
-						ma_sound_set_spatialization_enabled(audioSourceComponent.sound.get(), false);
-					}
+// A sound of its own, even for a copy of a running source, which shares the original's
+void AudioSystem::StartSource(Entity entity, AudioSourceComponent& audioSourceComponent)
+{
+	audioSourceComponent.sound.reset();
+	audioSourceComponent.bundleStream.reset();
+	if (!audioSourceComponent.audioClip)
+		return;
 
-					if (audioSourceComponent.playOnStart)
-						audioSourceComponent.play = true;
-				}
-			}
-		});
+	Ref<ma_sound> sound = CreateRef<ma_sound>();
+	ma_uint32 flags = audioSourceComponent.stream ? MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_STREAM : MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE;
+	if (audioSourceComponent.loop)
+		flags |= MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_LOOPING;
+	if (!InitSound(m_Engine.get(), *audioSourceComponent.audioClip, flags, sound.get(), audioSourceComponent.bundleStream))
+		return;
+	audioSourceComponent.sound = sound;
+
+	ma_sound_set_volume(sound.get(), audioSourceComponent.volume);
+	ma_sound_set_pitch(sound.get(), audioSourceComponent.pitch);
+	ma_sound_set_min_distance(sound.get(), audioSourceComponent.minDistance);
+	ma_sound_set_max_distance(sound.get(), audioSourceComponent.maxDistance);
+	ma_sound_set_rolloff(sound.get(), audioSourceComponent.rolloff);
+	ma_sound_set_attenuation_model(sound.get(), ma_attenuation_model_linear);
+
+	if (TransformComponent* transformComponent = entity.TryGetComponent<TransformComponent>())
+	{
+		Vector3f position = transformComponent->GetWorldPosition();
+		ma_sound_set_position(sound.get(), position.x, position.y, position.z);
+	}
+	else
+	{
+		ma_sound_set_spatialization_enabled(sound.get(), false);
+	}
+
+	if (audioSourceComponent.playOnStart)
+		audioSourceComponent.play = true;
 }
 
 void AudioSystem::OnRuntimeStop()
