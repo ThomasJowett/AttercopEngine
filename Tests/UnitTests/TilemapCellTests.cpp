@@ -237,6 +237,17 @@ namespace TilemapCellTests
 		}
 	}
 
+	TEST_CASE("Tileset files: One Way loads from a tile's Rect, and is off without it")
+	{
+		Tileset tileset;
+		REQUIRE(LoadTileset(tileset, R"(<Tile Id="0"><Rect/></Tile><Tile Id="1"><Rect OneWay="true"/></Tile>)", R"( FormatVersion="2")"));
+		CHECK(tileset.HasCollision());
+		CHECK(tileset.GetTile(0).GetCollisionShape() == Tile::CollisionShape::Rect);
+		CHECK_FALSE(tileset.GetTile(0).IsOneWay());
+		CHECK(tileset.GetTile(1).GetCollisionShape() == Tile::CollisionShape::Rect);
+		CHECK(tileset.GetTile(1).IsOneWay());
+	}
+
 	TEST_CASE("Tileset files: a format 1 tileset loads with its shapes, and saves as format 2, which loads the same")
 	{
 		Tileset old;
