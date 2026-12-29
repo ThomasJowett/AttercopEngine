@@ -6,6 +6,7 @@ nav:
   - lua-scripting.md
   - collision-layers.md
   - lighting.md
+  - tiled-import.md
   - Components
   - scene-files.md
   - LuaAPI

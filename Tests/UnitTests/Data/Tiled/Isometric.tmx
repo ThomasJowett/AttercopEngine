@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.10.2" orientation="isometric" renderorder="right-down" width="2" height="2" tilewidth="32" tileheight="16" infinite="0">
+ <tileset firstgid="1" source="Ground.tsx"/>
+ <layer id="1" name="L" width="2" height="2">
+  <data encoding="csv">1,2,3,4</data>
+ </layer>
+ <objectgroup id="2" name="Objects">
+  <object id="1" name="Corner" x="16" y="0">
+   <point/>
+  </object>
+  <object id="2" name="Area" x="0" y="0" width="16" height="16"/>
+ </objectgroup>
+</map>
