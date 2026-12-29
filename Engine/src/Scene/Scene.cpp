@@ -14,6 +14,7 @@
 #include "SceneGraph.h"
 #include "Scripting/Lua/LuaManager.h"
 #include "Scripting/Lua/LuaCoroutines.h"
+#include "AI/Pathfinding.h"
 #include "Physics/HitResult2D.h"
 #include "Physics/PhysicsEngine2D.h"
 #include "Scene/Systems/AnimationSystem.h"
@@ -101,6 +102,7 @@ Scene::~Scene()
 {
 	m_Registry.on_construct<IDComponent>().disconnect(this);
 	m_Registry.on_destroy<IDComponent>().disconnect(this);
+	Pathfinding::ClearCache(this);
 	LuaManager::CleanUp();
 }
 
@@ -343,6 +345,7 @@ void Scene::OnRuntimeStop()
 	PROFILE_FUNCTION();
 
 	m_IsRunning = false;
+	Pathfinding::ClearCache(this);
 
 	for (auto system = m_StartOrder.rbegin(); system != m_StartOrder.rend(); ++system)
 		(*system)->OnRuntimeStop();

@@ -1,10 +1,13 @@
 #pragma once
 
+#include "AI/Astar.h"
+#include "Core/core.h"
 #include "math/Vector2f.h"
 
 #include <vector>
 
 class Entity;
+class Scene;
 
 namespace Pathfinding
 {
@@ -13,4 +16,17 @@ namespace Pathfinding
 
 	// World-space centre of the tile at the given column and row, or the origin if the entity has no usable tilemap
 	Vector2f GetTileCentre(Entity tilemapEntity, int column, int row);
+
+	// The grid searched for a list of tilemaps, on the first map's cells; its cell (0, 0) is the first map's cell origin
+	struct CombinedGrid
+	{
+		Astar::AstarGrid grid;
+		Astar::GridCoord origin;
+	};
+
+	// Built, or reused while no map has changed tiles or moved; null if the list can't be pathfound
+	Ref<const CombinedGrid> GetCombinedGrid(const std::vector<Entity>& tilemapEntities);
+
+	// Drops the combined grids of a scene's tilemaps
+	void ClearCache(const Scene* scene);
 }
