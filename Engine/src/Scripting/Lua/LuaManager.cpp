@@ -154,6 +154,13 @@ void LuaManager::Init()
 
 	s_State->script(lua_function_script);
 
+	// SceneTest replaces this with the real Test table; elsewhere using it explains why it's missing
+	s_State->script(R"(
+		Test = setmetatable({}, { __index = function(_, name)
+			error("Test." .. tostring(name) .. " is only available when SceneTest runs the scene, as the automated scene tests do", 2)
+		end })
+	)");
+
 	s_UnrequireFunction = (*s_State)["unrequire"];
 
 	s_State->add_package_loader(LoadFileRequire);
