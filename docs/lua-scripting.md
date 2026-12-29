@@ -178,6 +178,27 @@ never cut the corner of a wall. A tilemap marked `isTrigger` doesn't block anyth
 
 On hex maps every step moves to one of the six neighbouring hexes, so the fourth argument has no effect.
 
+### Several tilemaps
+
+Pass a table of tilemap entities instead of one to search them together, for example a ground map
+with a decoration map over it, chunks of a large world, or a town map over the middle of a bigger one:
+
+```lua
+local maps = { CurrentScene:FindEntity("Level"), CurrentScene:FindEntity("Decoration") }
+path = Pathfinding.FindPath(Vec2.new(from.x, from.y), Vec2.new(to.x, to.y), maps)
+```
+
+- The path follows the first map's cells, so put the map with the smallest cells first; a map with
+  smaller cells logs a warning, because its small obstacles can fall between the first map's cell centres.
+- A cell is a wall if a colliding tile of any listed map is under its centre, walkable if its centre
+  is on at least one map and nothing blocks it, and a wall if its centre is on no map (the gaps
+  between chunks, or outside the world).
+- The maps can be anywhere: offset, rotated, scaled, a different tile size or layout. Hidden maps
+  still count; `isTrigger` maps don't block. Staggered maps are left out with a warning.
+- The combined grid is kept between calls and only made again when one of the maps changes its
+  tiles or moves, so finding a path every few frames stays cheap. It covers the box around all the
+  maps, so maps far apart cost memory for the space between them.
+
 ## Coroutines
 
 A coroutine is a function that can pause part-way through and carry on later, which makes

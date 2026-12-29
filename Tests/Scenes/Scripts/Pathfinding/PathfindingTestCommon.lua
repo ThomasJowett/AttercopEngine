@@ -1,7 +1,9 @@
 -- Shared driver for the pathfinding scenes. CreatePathfindingTest(level, agent, goals) returns an object whose
--- Update() is called every frame. For each goal, in order, it asks Pathfinding.FindPath for a route from the agent's
--- current position, checks a route exists exactly when the goal says so, then drives the agent along it and checks
--- it arrives. A goal is { name, column, row, reachable } for a tile, or { name, x, y, reachable } for a world position.
+-- Update() is called every frame. level is a tilemap entity or a table of them. For each goal, in order, it asks
+-- Pathfinding.FindPath for a route from the agent's current position, checks a route exists exactly when the goal says
+-- so, then drives the agent along it and checks it arrives. A goal is { name, column, row, reachable } for a tile (of
+-- goal.map, or the first map), or { name, x, y, reachable } for a world position. Optional: before(), run first, and
+-- walk = false to only check the route.
 -- DrawPath(), from OnDebugRender, draws the rest of the route as a poly line.
 -- The agent needs a dynamic RigidBody2D with gravity scale 0 and a CircleCollider2D.
 
@@ -22,9 +24,11 @@ function CreatePathfindingTest(level, agent, goals)
 		return position.x, position.y
 	end
 
+	local firstMap = type(level) == "table" and level[1] or level
+
 	local function GoalPosition(goal)
 		if goal.column then
-			local centre = Pathfinding.GetTileCentre(level, goal.column, goal.row)
+			local centre = Pathfinding.GetTileCentre(goal.map or firstMap, goal.column, goal.row)
 			return centre.x, centre.y
 		end
 		return goal.x, goal.y
@@ -46,12 +50,15 @@ function CreatePathfindingTest(level, agent, goals)
 		end
 
 		local goal = test.goal
+		if goal.before then
+			goal.before()
+		end
 		local goalX, goalY = GoalPosition(goal)
 		local x, y = Position()
 		test.path = Pathfinding.FindPath(Vec2.new(x, y), Vec2.new(goalX, goalY), level)
 
 		Test.Equal(#test.path > 0, goal.reachable, goal.name .. (goal.reachable and ": a path exists" or ": there is no path"))
-		if #test.path == 0 or not goal.reachable then
+		if #test.path == 0 or not goal.reachable or goal.walk == false then
 			test.path = {}
 			NextGoal()
 			return
