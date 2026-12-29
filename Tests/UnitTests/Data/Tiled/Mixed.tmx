@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="3" height="2" tilewidth="16" tileheight="16" infinite="0">
+ <tileset firstgid="1" source="Ground.tsx"/>
+ <tileset firstgid="9" name="Props" tilewidth="16" tileheight="16" tilecount="2" columns="2">
+  <image source="Props.png" width="32" height="16"/>
+ </tileset>
+ <properties>
+  <property name="music" value="theme.ogg"/>
+ </properties>
+ <layer id="1" name="Ground" width="3" height="2" offsetx="8" offsety="16">
+  <data encoding="csv">
+1,2147483650,9,
+1610612739,10,268435460
+</data>
+ </layer>
+ <group id="2" name="Decor" offsetx="16" offsety="-32" opacity="0.5" tintcolor="#ff8000">
+  <layer id="3" name="Hidden" width="3" height="2" visible="0" opacity="0.5" tintcolor="#80ffffff" parallaxx="0.5">
+   <data encoding="csv">0,0,0,0,0,1</data>
+  </layer>
+  <objectgroup id="4" name="Things">
+   <object id="1" name="Spawn" x="16" y="16">
+    <point/>
+   </object>
+   <object id="2" name="Area" x="0" y="0" width="32" height="16" rotation="90"/>
+   <object id="3" name="Round" x="0" y="0" width="16" height="16">
+    <ellipse/>
+   </object>
+   <object id="4" name="Oval" x="0" y="0" width="32" height="16">
+    <ellipse/>
+   </object>
+   <object id="5" name="Shape" x="16" y="16">
+    <polygon points="0,0 16,0 0,16"/>
+   </object>
+   <object id="6" name="Line" x="0" y="32">
+    <polyline points="0,0 16,0 16,16"/>
+   </object>
+   <object id="7" name="Crate" gid="2147483658" x="32" y="32" width="32" height="32"/>
+   <object id="8" name="Sign" x="0" y="0" width="64" height="16">
+    <text>Hello</text>
+   </object>
+  </objectgroup>
+ </group>
+ <imagelayer id="5" name="Sky" offsetx="32" offsety="16">
+  <image source="Backdrop.png" width="64" height="32"/>
+ </imagelayer>
+</map>
