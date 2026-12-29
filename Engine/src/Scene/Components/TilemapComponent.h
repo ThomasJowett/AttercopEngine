@@ -221,9 +221,14 @@ struct TilemapComponent
 
 	// Built on first use from the tileset's collision shapes, with regions labelled; cleared whenever the tiles change
 	const Astar::AstarGrid& GetPathfindingGrid();
+	// The same grid, shared; it's freed, so weak pointers to it expire, when the tiles change
+	Ref<const Astar::AstarGrid> SharePathfindingGrid();
 
 	// A cell is 1 unit wide and TileHeight / TileWidth high: a rectangle, a diamond or a flat-top hex
 	Vector2f GetCellSize() const;
+
+	// A local-space point's column and row, unrounded on orthogonal and isometric maps, the hex containing it on hex maps
+	Vector2f LocalToGrid(Vector2f local) const;
 
 	// Tile containing a point in the tilemap's local space, set even off the map; false if off the map or the layout has no cells
 	bool LocalToCell(Vector2f local, Astar::GridCoord& cell) const;

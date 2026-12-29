@@ -579,8 +579,13 @@ size_t TilemapComponent::Animate(float deltaTime)
 
 const Astar::AstarGrid& TilemapComponent::GetPathfindingGrid()
 {
+	return *SharePathfindingGrid();
+}
+
+Ref<const Astar::AstarGrid> TilemapComponent::SharePathfindingGrid()
+{
 	if (m_PathfindingGrid)
-		return *m_PathfindingGrid;
+		return m_PathfindingGrid;
 
 	m_PathfindingGrid = CreateRef<Astar::AstarGrid>((int)tilesWide, (int)tilesHigh);
 	if (orientation == Orientation::hexagonal)
@@ -603,29 +608,30 @@ const Astar::AstarGrid& TilemapComponent::GetPathfindingGrid()
 	}
 
 	m_PathfindingGrid->LabelRegions();
-	return *m_PathfindingGrid;
+	return m_PathfindingGrid;
+}
+
+Vector2f TilemapComponent::LocalToGrid(Vector2f local) const
+{
+	const float cellHeight = GetCellSize().y;
+	switch (orientation)
+	{
+	case Orientation::isometric:
+		// Inverse of GridToLocal
+		return Vector2f(local.x - local.y / cellHeight, -local.x - local.y / cellHeight);
+	case Orientation::hexagonal:
+		return LocalToHex(local, cellHeight);
+	default:
+		return Vector2f(local.x, -local.y / cellHeight);
+	}
 }
 
 bool TilemapComponent::LocalToCell(Vector2f local, Astar::GridCoord& cell) const
 {
-	const float cellHeight = GetCellSize().y;
-	Vector2f coords;
-	switch (orientation)
-	{
-	case Orientation::orthogonal:
-		coords = Vector2f(local.x, -local.y / cellHeight);
-		break;
-	case Orientation::isometric:
-		// Inverse of GridToLocal
-		coords = Vector2f(local.x - local.y / cellHeight, -local.x - local.y / cellHeight);
-		break;
-	case Orientation::hexagonal:
-		coords = LocalToHex(local, cellHeight);
-		break;
-	default:
+	if (!SupportsPathfinding())
 		return false;
-	}
 
+	const Vector2f coords = LocalToGrid(local);
 	cell = { (int)std::floor(coords.x), (int)std::floor(coords.y) };
 	return cell.x >= 0 && cell.y >= 0 && cell.x < (int)tilesWide && cell.y < (int)tilesHigh;
 }
