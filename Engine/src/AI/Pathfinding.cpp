@@ -332,6 +332,36 @@ std::vector<Vector2f> FindPath(Vector2f start, Vector2f goal, Entity tilemapEnti
 	return path;
 }
 
+std::vector<Vector2f> FindPath(Vector2f start, Vector2f goal, const std::vector<Entity>& tilemapEntities, bool diagonalMovement)
+{
+	if (tilemapEntities.size() == 1)
+		return FindPath(start, goal, tilemapEntities.front(), diagonalMovement);
+
+	std::vector<Vector2f> path;
+	std::vector<ListedMap> maps;
+	if (!ReadMaps("Pathfinding.FindPath", tilemapEntities, maps))
+		return path;
+
+	Ref<const CombinedGrid> combined = CombinedGridOf(maps);
+	if (!combined)
+		return path;
+
+	// Out of the grid or on no map counts as blocked, so gives no path
+	const ListedMap& first = maps.front();
+	auto toCell = [&](Vector2f world)
+	{
+		const Vector2f grid = first.tilemap->LocalToGrid(first.space.WorldToLocal(world));
+		return Astar::GridCoord((int)std::floor(grid.x), (int)std::floor(grid.y)) - combined->origin;
+	};
+
+	std::vector<Astar::GridCoord> cells = Astar::FindPath(combined->grid, toCell(start), toCell(goal), diagonalMovement);
+	path.reserve(cells.size());
+	for (const Astar::GridCoord& cell : cells)
+		path.push_back(first.space.LocalToWorld(first.tilemap->CellToLocal(cell + combined->origin)));
+
+	return path;
+}
+
 Ref<const CombinedGrid> GetCombinedGrid(const std::vector<Entity>& tilemapEntities)
 {
 	std::vector<ListedMap> maps;

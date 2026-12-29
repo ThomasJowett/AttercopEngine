@@ -14,6 +14,9 @@ namespace Pathfinding
 	// World-space tile centres from start to goal across an orthogonal, isometric or hexagonal tilemap; tiles with a collision shape are blocked
 	std::vector<Vector2f> FindPath(Vector2f start, Vector2f goal, Entity tilemapEntity, bool diagonalMovement = true);
 
+	// As above across several tilemaps, on the first map's cells; a colliding tile on any map blocks, and cells on no map are blocked
+	std::vector<Vector2f> FindPath(Vector2f start, Vector2f goal, const std::vector<Entity>& tilemapEntities, bool diagonalMovement = true);
+
 	// World-space centre of the tile at the given column and row, or the origin if the entity has no usable tilemap
 	Vector2f GetTileCentre(Entity tilemapEntity, int column, int row);
 
