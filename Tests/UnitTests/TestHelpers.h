@@ -10,6 +10,7 @@
 #include <sstream>
 #include <string>
 #include <memory>
+#include <utility>
 #include <spdlog/common.h>
 #include <vector>
 
@@ -32,25 +33,26 @@ inline Vector3f AtRunTime(const Vector3f& value)
 	return Vector3f(AtRunTime(value.x), AtRunTime(value.y), AtRunTime(value.z));
 }
 
-// Collects the engine's warnings while it exists
+// Collects a logger's warnings, the engine's by default, while it exists
 struct WarningCapture
 {
 	std::ostringstream stream;
 	std::shared_ptr<spdlog::sinks::ostream_sink_mt> sink = std::make_shared<spdlog::sinks::ostream_sink_mt>(stream);
+	std::shared_ptr<spdlog::logger> logger;
 
-	WarningCapture()
+	explicit WarningCapture(std::shared_ptr<spdlog::logger> logger = Logger::GetEngineLogger()) : logger(std::move(logger))
 	{
 		sink->set_level(spdlog::level::warn);
-		Logger::GetEngineLogger()->sinks().push_back(sink);
+		this->logger->sinks().push_back(sink);
 	}
 	~WarningCapture()
 	{
-		std::vector<spdlog::sink_ptr>& sinks = Logger::GetEngineLogger()->sinks();
+		std::vector<spdlog::sink_ptr>& sinks = logger->sinks();
 		sinks.erase(std::remove(sinks.begin(), sinks.end(), sink), sinks.end());
 	}
 	std::string Text()
 	{
-		Logger::GetEngineLogger()->flush();
+		logger->flush();
 		return stream.str();
 	}
 };

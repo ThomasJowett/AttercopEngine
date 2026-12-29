@@ -5,7 +5,8 @@ A grid of tiles drawn from a tileset, with optional collision.
 A tilemap draws a grid of tiles from a `.tileset` asset, and builds 2D physics collision from
 each tile's collision shape. It can lay tiles out orthogonally, isometrically, staggered or as
 hexagons. Tilemaps can be imported from Tiled, and
-[Pathfinding](../../LuaAPI/Pathfinding.md) can search across them.
+[Pathfinding](../../LuaAPI/Pathfinding.md) can search across one or several of them together
+(see [Several tilemaps](../../lua-scripting.md#several-tilemaps)).
 
 ## Scene file
 
