@@ -192,15 +192,18 @@ public:
 	{
 		const ContactShape a = m_Engine.GetShape(contact->GetFixtureA());
 		const ContactShape b = m_Engine.GetShape(contact->GetFixtureB());
+		const int32 childA = contact->GetChildIndexA();
+		const int32 childB = contact->GetChildIndexB();
 		// Box2D only presolves solid contacts, which may still turn out to pass through a one-way tile
-		m_Engine.m_Contacts.Begin(a, b, !contact->GetFixtureA()->IsSensor() && !contact->GetFixtureB()->IsSensor());
-		UpdatePoints(a.id, b.id, contact);
+		m_Engine.m_Contacts.Begin(a, b, !contact->GetFixtureA()->IsSensor() && !contact->GetFixtureB()->IsSensor(), childA, childB);
+		UpdatePoints(a.id, b.id, childA, childB, contact);
 	}
 
 	void EndContact(b2Contact* contact) override
 	{
 		m_Engine.m_PassingThrough.erase(contact);
-		m_Engine.m_Contacts.End(m_Engine.GetShape(contact->GetFixtureA()).id, m_Engine.GetShape(contact->GetFixtureB()).id);
+		m_Engine.m_Contacts.End(m_Engine.GetShape(contact->GetFixtureA()).id, m_Engine.GetShape(contact->GetFixtureB()).id,
+			contact->GetChildIndexA(), contact->GetChildIndexB());
 	}
 
 	void PreSolve(b2Contact* contact, const b2Manifold* oldManifold) override
@@ -209,12 +212,14 @@ public:
 			contact->SetEnabled(false);
 		const uint32_t shapeA = m_Engine.GetShape(contact->GetFixtureA()).id;
 		const uint32_t shapeB = m_Engine.GetShape(contact->GetFixtureB()).id;
-		UpdatePoints(shapeA, shapeB, contact);
-		m_Engine.m_Contacts.SetEnabled(shapeA, shapeB, contact->IsEnabled());
+		const int32 childA = contact->GetChildIndexA();
+		const int32 childB = contact->GetChildIndexB();
+		UpdatePoints(shapeA, shapeB, childA, childB, contact);
+		m_Engine.m_Contacts.SetEnabled(shapeA, shapeB, contact->IsEnabled(), childA, childB);
 	}
 
 private:
-	void UpdatePoints(uint32_t shapeA, uint32_t shapeB, b2Contact* contact)
+	void UpdatePoints(uint32_t shapeA, uint32_t shapeB, int32 childA, int32 childB, b2Contact* contact)
 	{
 		int32 pointCount = contact->GetManifold()->pointCount;
 		if (pointCount == 0)
@@ -225,7 +230,7 @@ private:
 		b2Vec2 point = worldManifold.points[0];
 		if (pointCount > 1)
 			point = 0.5f * (worldManifold.points[0] + worldManifold.points[1]);
-		m_Engine.m_Contacts.Update(shapeA, shapeB, Vector2f(worldManifold.normal.x, worldManifold.normal.y), Vector2f(point.x, point.y));
+		m_Engine.m_Contacts.Update(shapeA, shapeB, Vector2f(worldManifold.normal.x, worldManifold.normal.y), Vector2f(point.x, point.y), childA, childB);
 	}
 
 	PhysicsEngine2D& m_Engine;

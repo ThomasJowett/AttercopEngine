@@ -8,6 +8,7 @@
 #include "Renderer/SubTexture2D.h"
 #include "Scene/Components.h"
 #include "Scene/Components/BoxCollider2DComponent.h"
+#include "Scene/Components/CapsuleCollider2DComponent.h"
 #include "Scene/Components/RigidBody2DComponent.h"
 #include "Scene/Components/TilemapComponent.h"
 #include "Scene/Components/TransformComponent.h"
@@ -184,6 +185,64 @@ namespace GroundedTests
 		Step(scene, 300);
 		CHECK(Height(crate) == doctest::Approx(0.5f).epsilon(0.05));
 		CHECK(Grounded(scene, crate));
+		scene.OnRuntimeStop();
+	}
+
+	TEST_CASE("A capsule on a tilemap stays grounded when touching and leaving a wall of the same outline")
+	{
+		Ref<Tileset> tileset = CreateRef<Tileset>();
+		tileset->SetSubTexture(CreateRef<SubTexture2D>(CreateRef<NullTexture2D>(32, 16, Texture::Format::RGBA), 16, 16));
+		tileset->GetTile(1, 0).SetCollisionShape(Tile::CollisionShape::Rect);
+		tileset->SetHasCollision(true);
+
+		Scene scene("");
+		Entity map = scene.CreateEntity("FloorAndWall");
+		map.AddComponent<TransformComponent>().SetPosition(Vector3f(0.0f, 0.0f, 0.0f));
+		TilemapComponent& tilemapComp = map.AddComponent<TilemapComponent>();
+		tilemapComp.tileset = tileset;
+		tilemapComp.tilesWide = 6;
+		tilemapComp.tilesHigh = 4;
+		// L-shaped connected region so the floor and wall share one b2ChainShape fixture
+		tilemapComp.tiles = {
+			{ 0, 0, 0, 0, 0, 2 },
+			{ 0, 0, 0, 0, 0, 2 },
+			{ 0, 0, 0, 0, 0, 2 },
+			{ 2, 2, 2, 2, 2, 2 },
+		};
+
+		Entity player = scene.CreateEntity("Player");
+		player.AddComponent<TransformComponent>().SetPosition(Vector3f(2.5f, -1.5f, 0.0f));
+		RigidBody2DComponent& rigidBody = player.AddComponent<RigidBody2DComponent>();
+		rigidBody.type = RigidBody2DComponent::BodyType::DYNAMIC;
+		rigidBody.fixedRotation = true;
+		CapsuleCollider2DComponent& capsule = player.AddComponent<CapsuleCollider2DComponent>();
+		capsule.direction = CapsuleCollider2DComponent::Direction::Vertical;
+		capsule.radius = 0.5f;
+		capsule.height = 2.0f;
+
+		scene.OnRuntimeStart(false);
+		Step(scene, 60);
+		REQUIRE(Grounded(scene, player));
+
+		// Slide right into the wall so the capsule touches both the floor and wall edges of the chain
+		for (int i = 0; i < 80; ++i)
+		{
+			rigidBody.SetLinearVelocity(scene, Vector2f(5.0f, rigidBody.GetLinearVelocity(scene).y));
+			Step(scene, 1);
+			CHECK(Grounded(scene, player));
+		}
+
+		// Slide back left so the wall contact ends while the floor contact remains active
+		for (int i = 0; i < 80; ++i)
+		{
+			rigidBody.SetLinearVelocity(scene, Vector2f(-5.0f, rigidBody.GetLinearVelocity(scene).y));
+			Step(scene, 1);
+			CHECK(Grounded(scene, player));
+		}
+
+		rigidBody.SetLinearVelocity(scene, Vector2f(0.0f, rigidBody.GetLinearVelocity(scene).y));
+		Step(scene, 20);
+		CHECK(Grounded(scene, player));
 		scene.OnRuntimeStop();
 	}
 }

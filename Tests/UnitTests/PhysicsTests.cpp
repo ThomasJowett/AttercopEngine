@@ -329,6 +329,45 @@ TEST_CASE("The contact map finds support under an entity from either side of a c
 	CHECK_FALSE(contacts.HasSupport(body, up, 0.7f));
 }
 
+TEST_CASE("The contact map keeps distinct child edges of the same shape pair separate")
+{
+	ContactMap2D contacts;
+	const entt::entity body = (entt::entity)1, tilemap = (entt::entity)2;
+	const Vector2f up(0.0f, 1.0f);
+	Sent sent;
+
+	// Floor edge (child 0) and wall edge (child 1) on the same tilemap chain shape
+	contacts.Begin(Shape(10, tilemap), Shape(1, body), true, 0, 0);
+	contacts.Update(10, 1, Vector2f(0.0f, 1.0f), Vector2f(), 0, 0);
+	contacts.SetEnabled(10, 1, true, 0, 0);
+	CHECK(contacts.HasSupport(body, up, 0.7f));
+
+	contacts.Begin(Shape(10, tilemap), Shape(1, body), true, 1, 0);
+	contacts.Update(10, 1, Vector2f(-1.0f, 0.0f), Vector2f(), 1, 0);
+	contacts.SetEnabled(10, 1, true, 1, 0);
+	CHECK(contacts.HasSupport(body, up, 0.7f));
+
+	sent.Dispatch(contacts);
+	CHECK(sent.events.size() == 4);
+	sent.events.clear();
+
+	// Ending the wall edge leaves the floor edge active and supporting the body
+	contacts.End(10, 1, 1, 0);
+	sent.Dispatch(contacts);
+	CHECK(sent.events == std::vector<std::string>{ "2 end 1", "1 end 2" });
+	contacts.RemoveEnded();
+	CHECK(contacts.HasSupport(body, up, 0.7f));
+
+	// Subsequent updates to the floor edge still apply, and ending it drops support
+	contacts.SetEnabled(10, 1, false, 0, 0);
+	CHECK_FALSE(contacts.HasSupport(body, up, 0.7f));
+	contacts.SetEnabled(10, 1, true, 0, 0);
+	CHECK(contacts.HasSupport(body, up, 0.7f));
+	contacts.End(10, 1, 0, 0);
+	contacts.RemoveEnded();
+	CHECK_FALSE(contacts.HasSupport(body, up, 0.7f));
+}
+
 TEST_CASE("A scene with no 2D physics components runs without a world, and its queries find nothing")
 {
 	Scene scene("");

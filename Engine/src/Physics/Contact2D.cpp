@@ -2,10 +2,11 @@
 
 #include <algorithm>
 
-void ContactMap2D::Begin(const ContactShape& a, const ContactShape& b, bool solid)
+void ContactMap2D::Begin(const ContactShape& a, const ContactShape& b, bool solid, int32_t childA, int32_t childB)
 {
-	// Box2D has one contact per pair, so one still keyed is over
-	if (Record* existing = Find(a.id, b.id))
+	const ShapeKey key{ a.id, b.id, childA, childB };
+	// Box2D has one contact per pair of shapes and child indices, so one still keyed is over
+	if (Record* existing = Find(key))
 	{
 		const uint32_t existingId = (uint32_t)(existing - m_Records.data());
 		MarkEnded(existingId);
@@ -30,10 +31,11 @@ void ContactMap2D::Begin(const ContactShape& a, const ContactShape& b, bool soli
 	record.contact.entityB = b.entity;
 	record.sides[0].shape = a;
 	record.sides[1].shape = b;
+	record.key = key;
 	record.solid = solid;
 	++m_Count;
 
-	m_ByShapes[Key(a.id, b.id)] = id;
+	m_ByShapes[key] = id;
 	m_ByEntity[a.entity].push_back(id);
 	m_ByEntity[b.entity].push_back(id);
 	if (!solid)
@@ -43,24 +45,24 @@ void ContactMap2D::Begin(const ContactShape& a, const ContactShape& b, bool soli
 	}
 }
 
-void ContactMap2D::End(uint32_t shapeA, uint32_t shapeB)
+void ContactMap2D::End(uint32_t shapeA, uint32_t shapeB, int32_t childA, int32_t childB)
 {
-	if (Record* record = Find(shapeA, shapeB))
+	if (Record* record = Find({ shapeA, shapeB, childA, childB }))
 		MarkEnded((uint32_t)(record - m_Records.data()));
 }
 
-void ContactMap2D::Update(uint32_t shapeA, uint32_t shapeB, Vector2f normal, Vector2f point)
+void ContactMap2D::Update(uint32_t shapeA, uint32_t shapeB, Vector2f normal, Vector2f point, int32_t childA, int32_t childB)
 {
-	if (Record* record = Find(shapeA, shapeB))
+	if (Record* record = Find({ shapeA, shapeB, childA, childB }))
 	{
 		record->contact.normal = normal;
 		record->contact.point = point;
 	}
 }
 
-void ContactMap2D::SetEnabled(uint32_t shapeA, uint32_t shapeB, bool enabled)
+void ContactMap2D::SetEnabled(uint32_t shapeA, uint32_t shapeB, bool enabled, int32_t childA, int32_t childB)
 {
-	Record* record = Find(shapeA, shapeB);
+	Record* record = Find({ shapeA, shapeB, childA, childB });
 	if (!record)
 		return;
 	record->enabled = enabled;
@@ -133,9 +135,9 @@ void ContactMap2D::RemoveEnded()
 	m_Ended.clear();
 }
 
-ContactMap2D::Record* ContactMap2D::Find(uint32_t shapeA, uint32_t shapeB)
+ContactMap2D::Record* ContactMap2D::Find(const ShapeKey& key)
 {
-	auto found = m_ByShapes.find(Key(shapeA, shapeB));
+	auto found = m_ByShapes.find(key);
 	return found == m_ByShapes.end() ? nullptr : &m_Records[found->second];
 }
 
@@ -153,5 +155,5 @@ void ContactMap2D::Unkey(uint32_t id)
 	if (!record.keyed)
 		return;
 	record.keyed = false;
-	m_ByShapes.erase(Key(record.sides[0].shape.id, record.sides[1].shape.id));
+	m_ByShapes.erase(record.key);
 }

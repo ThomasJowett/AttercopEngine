@@ -27,19 +27,19 @@ struct ContactShape
 	bool reportsContacts = false;
 };
 
-// The world's contacts, keyed by the pair of shapes and indexed by entity. A contact that ends stays until
-// RemoveEnded, so its end can still be sent. A solid contact's begin is only sent once a step first collides it,
-// so one a one-way tile turns off before then is never sent
+// The world's contacts, keyed by the pair of shapes and child indices (so multiple edges of a chain shape stay
+// distinct) and indexed by entity. A contact that ends stays until RemoveEnded, so its end can still be sent. A solid
+// contact's begin is only sent once a step first collides it, so one a one-way tile turns off before then is never sent
 class ContactMap2D
 {
 public:
 	// A sensor's contact begins at once; a solid one waits for SetEnabled
-	void Begin(const ContactShape& a, const ContactShape& b, bool solid);
-	void End(uint32_t shapeA, uint32_t shapeB);
+	void Begin(const ContactShape& a, const ContactShape& b, bool solid, int32_t childA = 0, int32_t childB = 0);
+	void End(uint32_t shapeA, uint32_t shapeB, int32_t childA = 0, int32_t childB = 0);
 	// Sets a contact's normal and point
-	void Update(uint32_t shapeA, uint32_t shapeB, Vector2f normal, Vector2f point);
+	void Update(uint32_t shapeA, uint32_t shapeB, Vector2f normal, Vector2f point, int32_t childA = 0, int32_t childB = 0);
 	// Whether a solid contact collides this step; the first time it does, it begins
-	void SetEnabled(uint32_t shapeA, uint32_t shapeB, bool enabled);
+	void SetEnabled(uint32_t shapeA, uint32_t shapeB, bool enabled, int32_t childA = 0, int32_t childB = 0);
 	// Whether the entity has a colliding contact whose normal, pointing out of the other shape, is at least minDot
 	// along up
 	bool HasSupport(entt::entity entity, Vector2f up, float minDot) const;
@@ -55,6 +55,29 @@ public:
 	void Dispatch(CanReceive canReceive, Exists exists, OnBegin onBegin, OnEnd onEnd);
 
 private:
+	struct ShapeKey
+	{
+		uint32_t shapeA = 0;
+		uint32_t shapeB = 0;
+		int32_t childA = 0;
+		int32_t childB = 0;
+
+		bool operator==(const ShapeKey& other) const
+		{
+			return shapeA == other.shapeA && shapeB == other.shapeB && childA == other.childA && childB == other.childB;
+		}
+	};
+
+	struct ShapeKeyHash
+	{
+		size_t operator()(const ShapeKey& key) const
+		{
+			size_t seed = std::hash<uint64_t>{}(((uint64_t)key.shapeA << 32) | key.shapeB);
+			seed ^= std::hash<uint64_t>{}(((uint64_t)(uint32_t)key.childA << 32) | (uint32_t)key.childB) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+			return seed;
+		}
+	};
+
 	struct Side
 	{
 		ContactShape shape;
@@ -68,17 +91,17 @@ private:
 	{
 		Contact2D contact;
 		Side sides[2];
+		ShapeKey key;
 		bool solid = true;
 		// Collided in the last step that updated it
 		bool enabled = false;
 		bool begun = false;
 		bool ended = false;
-		// Still found by its pair of shapes
+		// Still found by its pair of shapes and child indices
 		bool keyed = true;
 	};
 
-	static uint64_t Key(uint32_t shapeA, uint32_t shapeB) { return ((uint64_t)shapeA << 32) | shapeB; }
-	Record* Find(uint32_t shapeA, uint32_t shapeB);
+	Record* Find(const ShapeKey& key);
 	void MarkEnded(uint32_t id);
 	void Unkey(uint32_t id);
 
@@ -86,7 +109,7 @@ private:
 	std::vector<uint32_t> m_FreeRecords;
 	uint32_t m_Count = 0;
 
-	std::unordered_map<uint64_t, uint32_t> m_ByShapes;
+	std::unordered_map<ShapeKey, uint32_t, ShapeKeyHash> m_ByShapes;
 	// Each entity's contacts in the order they began
 	std::unordered_map<entt::entity, std::vector<uint32_t>> m_ByEntity;
 	// Begun since the last dispatch, in the order they were reported
